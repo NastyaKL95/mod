@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 $config = require __DIR__ . '/config/config.php';
+if (is_file(__DIR__ . "/config/config.local.php")) {
+    $config = array_replace_recursive($config, require __DIR__ . "/config/config.local.php");
+}
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/helpers.php';
@@ -9,7 +12,17 @@ require_once __DIR__ . '/lib/helpers.php';
 $messages = [];
 $error = null;
 
+$missing = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip'], static function ($ext) {
+    return !extension_loaded($ext);
+}));
+
 try {
+    if (version_compare(PHP_VERSION, '7.1.0', '<')) {
+        throw new RuntimeException('Нужен PHP 7.1 или новее, сейчас ' . PHP_VERSION . '. Выберите другую версию PHP в настройках OpenServer.');
+    }
+    if ($missing) {
+        throw new RuntimeException('Включите расширения PHP: ' . implode(', ', $missing));
+    }
     $server = db_connect_server($config['db']);
     $dbName = $config['db']['name'];
     $server->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -24,6 +37,7 @@ try {
             $server->exec($statement);
         }
     }
+    $messages[] = 'PHP ' . PHP_VERSION . ', MySQL ' . $server->query('SELECT VERSION()')->fetchColumn() . ' — ок.';
     $messages[] = 'Таблицы созданы.';
 
     $pdo = db_connect($config['db']);

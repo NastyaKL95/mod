@@ -1,5 +1,6 @@
 <?php
-/** @var string $courseId */
+/** @var array $course */
+/** @var array $user */
 /** @var string $tab */
 $tabs = [
     'course' => 'Курс',
@@ -8,11 +9,14 @@ $tabs = [
     'schedule' => 'Расписание',
     'reports' => 'Отчеты',
 ];
+if (!can_manage($user)) {
+    $tabs = ['schedule' => 'Расписание'];
+}
 ?>
 <div class="tabs">
   <?php foreach ($tabs as $id => $label): ?>
     <a class="tab <?= ($tab ?? '') === $id ? 'active' : '' ?>"
-       href="<?= h(url_for('/?page=course&id=' . urlencode($courseId) . '&tab=' . $id)) ?>">
+       href="<?= h(url_for('/?page=course&id=' . urlencode((string)$course['id']) . '&tab=' . $id)) ?>">
       <?= h($label) ?>
     </a>
   <?php endforeach; ?>

@@ -34,7 +34,8 @@ function get_course(PDO $pdo, string $id): ?array
 
 function list_groups(PDO $pdo, string $courseId): array
 {
-    $stmt = $pdo->prepare('SELECT * FROM course_groups WHERE course_id=? ORDER BY name');
+    $stmt = $pdo->prepare('SELECT g.*, (SELECT COUNT(*) FROM applications a WHERE a.group_id=g.id) AS members
+        FROM course_groups g WHERE g.course_id=? ORDER BY g.name');
     $stmt->execute([$courseId]);
     return $stmt->fetchAll();
 }
@@ -103,8 +104,34 @@ function schedule_totals(array $items): array
         $t = mb_strtolower((string)$item['session_type']);
         if (str_contains($t, 'лекц')) $totals['lecture'] += $h;
         elseif (str_contains($t, 'практ')) $totals['practice'] += $h;
-        elseif (str_contains($t, 'итов') || str_contains($t, 'аттест')) $totals['exam'] += $h;
+        elseif (str_contains($t, 'итог') || str_contains($t, 'аттест')) $totals['exam'] += $h;
         elseif (str_contains($t, 'самост')) $totals['self'] += $h;
     }
     return $totals;
+}
+
+function search_courses(PDO $pdo, string $q): array
+{
+    $like = '%' . $q . '%';
+    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
+        FROM courses c JOIN programs p ON p.id=c.program_id
+        LEFT JOIN users u ON u.id=c.manager_id
+        WHERE c.code LIKE ? OR c.utp_title LIKE ? OR p.title LIKE ?
+        ORDER BY c.start_date DESC LIMIT 50');
+    $stmt->execute([$like, $like, $like]);
+    return $stmt->fetchAll();
+}
+
+function search_applications(PDO $pdo, string $q): array
+{
+    $like = '%' . $q . '%';
+    $stmt = $pdo->prepare('SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title
+        FROM applications a
+        JOIN users u ON u.id=a.user_id
+        JOIN courses c ON c.id=a.course_id
+        JOIN programs p ON p.id=c.program_id
+        WHERE u.full_name LIKE ? OR u.email LIKE ?
+        ORDER BY u.full_name LIMIT 50');
+    $stmt->execute([$like, $like]);
+    return $stmt->fetchAll();
 }

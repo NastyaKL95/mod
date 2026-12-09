@@ -4,7 +4,7 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!can_manage($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
-$empty = static fn(?string $v) => ($v === null || $v === '') ? null : $v;
+$empty = static function (?string $v) { return ($v === null || $v === '') ? null : $v; };
 $pdo->prepare('UPDATE courses SET
   code=?, program_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
   start_date=?, end_date=?, funding_type=?, format=?, listener_category=?, groups_planned=?,

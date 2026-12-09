@@ -23,7 +23,13 @@
         <h1 class="display" style="margin:0;font-size:1.9rem;font-weight:800"><?= h($title ?? '') ?></h1>
         <p class="muted" style="margin:.35rem 0 0"><?= h($subtitle ?? 'ГУ ДПО «ИРО Забайкальского края»') ?></p>
       </div>
-      <div class="search-pill"><span>⌕</span><span style="font-size:.9rem">Поиск по курсам и слушателям…</span></div>
+      <?php if (can_manage($user)): ?>
+      <form class="search-pill" method="get" action="<?= h(url_for('/')) ?>">
+        <input type="hidden" name="page" value="search">
+        <span>⌕</span>
+        <input name="q" value="<?= h($q ?? '') ?>" placeholder="Поиск по курсам и слушателям…" style="border:none;background:transparent;outline:none;font:inherit;font-size:.9rem;min-width:220px">
+      </form>
+      <?php endif; ?>
     </div>
     <?php if ($flash): ?>
       <div class="flash <?= h($flash['type']) ?>"><?= h($flash['message']) ?></div>

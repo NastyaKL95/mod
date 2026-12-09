@@ -8,6 +8,13 @@
   </p>
 
   <?php if (can_manage($user)): ?>
+  <form method="post" action="<?= h(url_for('/actions/schedule_check_set.php')) ?>" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.75rem 0">
+    <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
+    <input type="hidden" name="back" value="course">
+    <span class="muted">Проверка расписания: <span class="badge"><?= h($course['schedule_check']) ?></span></span>
+    <button class="btn btn-primary" name="schedule_check" value="проверено" type="submit">Проверено</button>
+    <button class="btn btn-danger" name="schedule_check" value="есть замечания" type="submit">Есть замечания</button>
+  </form>
   <form method="post" action="<?= h(url_for('/actions/schedule_add.php')) ?>" class="panel" style="padding:1rem;margin:1rem 0;background:#f8fafc;box-shadow:none">
     <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
     <div class="grid-2">

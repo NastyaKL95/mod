@@ -39,23 +39,39 @@ switch ($page) {
     case 'courses':
         if (!can_manage($user) && $user['role'] !== 'printer') redirect('/');
         $status = $_GET['status'] ?? null;
-        $title = match ($status) {
+        $titles = [
             'текущий' => 'Текущие курсы',
             'отменен' => 'Отмененные курсы',
             'завершен' => 'Завершенные курсы',
             'комплектование' => 'Комплектование',
-            default => 'Все курсы',
-        };
+        ];
+        $title = $titles[(string)$status] ?? 'Все курсы';
         render('courses', [
             'user' => $user,
             'title' => $title,
             'active' => $status ? '/?page=courses&status=' . urlencode($status) : '/?page=courses',
             'view' => 'courses',
             'courses' => list_courses($pdo, $status),
+            'programs' => list_programs($pdo),
+            'filterStatus' => $status,
         ]);
         break;
     case 'course':
         require __DIR__ . '/pages/_course_controller.php';
+        break;
+    case 'search':
+        if (!can_manage($user)) redirect('/');
+        $q = trim((string)($_GET['q'] ?? ''));
+        render('search', [
+            'user' => $user,
+            'title' => 'Поиск',
+            'subtitle' => $q === '' ? 'Введите запрос' : '«' . $q . '»',
+            'active' => '',
+            'view' => 'search',
+            'q' => $q,
+            'foundCourses' => $q === '' ? [] : search_courses($pdo, $q),
+            'foundApps' => $q === '' ? [] : search_applications($pdo, $q),
+        ]);
         break;
     case 'planning':
     case 'schedule-check':

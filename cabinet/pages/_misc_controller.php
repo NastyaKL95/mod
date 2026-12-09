@@ -10,12 +10,14 @@ switch ($page) {
             'active' => '/?page=planning',
             'view' => 'courses',
             'courses' => array_merge(list_courses($pdo, 'планирование'), list_courses($pdo, 'комплектование')),
+            'programs' => list_programs($pdo),
+            'filterStatus' => 'планирование',
         ]);
         break;
 
     case 'schedule-check':
         if (!can_manage($user)) redirect('/');
-        $courses = array_values(array_filter(list_courses($pdo), static fn($c) => $c['schedule_check'] !== 'проверено'));
+        $courses = array_values(array_filter(list_courses($pdo), static function ($c) { return $c['schedule_check'] !== 'проверено'; }));
         render('schedule_check', [
             'user' => $user,
             'title' => 'Проверка расписания',
@@ -32,8 +34,8 @@ switch ($page) {
             $apps = list_applications($pdo, $course['id']);
             $rows[] = [
                 'course' => $course,
-                'pending' => count(array_filter($apps, static fn($a) => $a['status'] === 'pending')),
-                'unverified' => count(array_filter($apps, static fn($a) => !empty($a['statement_data']) && !(int)$a['statement_verified'])),
+                'pending' => count(array_filter($apps, static function ($a) { return $a['status'] === 'pending'; })),
+                'unverified' => count(array_filter($apps, static function ($a) { return !empty($a['statement_data']) && !(int)$a['statement_verified']; })),
             ];
         }
         render('course_check', [
@@ -71,8 +73,7 @@ switch ($page) {
         if ($user['role'] !== 'listener') redirect('/');
         $available = array_values(array_filter(
             list_courses($pdo),
-            static fn($c) => in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true)
-        ));
+            static function ($c) { return in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true); }));
         $mine = user_applications($pdo, $user['id']);
         $mineIds = array_column($mine, 'course_id');
         render('apply', [

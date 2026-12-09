@@ -26,7 +26,7 @@ if ($user['role'] === 'listener') {
         ['/?page=my-schedule', 'Расписание', '◷'],
     ];
 } elseif ($user['role'] === 'printer') {
-    $nav = array_values(array_filter($managerNav, static fn($i) => str_contains($i[0], 'print') || $i[0] === '/'));
+    $nav = array_values(array_filter($managerNav, static function ($i) { return str_contains($i[0], 'print') || $i[0] === '/'; }));
 } else {
     $nav = $managerNav;
 }

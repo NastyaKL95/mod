@@ -17,7 +17,7 @@ function require_login(PDO $pdo): array
 {
     $user = current_user($pdo);
     if (!$user) {
-        redirect('/login.php');
+        redirect('/?page=login');
     }
     return $user;
 }

@@ -1,9 +1,60 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+
+function app_error_page(string $title, string $details): void
+{
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    echo '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Ошибка</title></head>'
+        . '<body style="font-family:sans-serif;padding:2rem;max-width:900px;margin:0 auto">'
+        . '<h1 style="color:#b91c1c">' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</h1>'
+        . '<p>Пришлите текст ниже разработчику — по нему видно, что сломалось.</p>'
+        . '<pre style="background:#f1f5f9;padding:1rem;border-radius:8px;white-space:pre-wrap">'
+        . htmlspecialchars($details, ENT_QUOTES, 'UTF-8') . '</pre>'
+        . '<p><a href="javascript:history.back()">← Назад</a></p></body></html>';
+}
+
+register_shutdown_function(static function (): void {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        app_error_page('Ошибка на сайте', $err['message'] . "\n" . $err['file'] . ':' . $err['line'] . "\nPHP " . PHP_VERSION);
+    }
+});
+
+set_exception_handler(static function (Throwable $e): void {
+    app_error_page(
+        'Ошибка на сайте',
+        get_class($e) . ': ' . $e->getMessage() . "\n" . $e->getFile() . ':' . $e->getLine()
+            . "\nPHP " . PHP_VERSION . "\n\n" . $e->getTraceAsString()
+    );
+});
+
+$missingExtensions = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip'], static function ($ext) {
+    return !extension_loaded($ext);
+}));
+if ($missingExtensions && php_sapi_name() !== 'cli') {
+    app_error_page(
+        'Не хватает расширений PHP',
+        'Включите в OpenServer (Настройки → Модули / php.ini) расширения: ' . implode(', ', $missingExtensions)
+            . "\nТекущая версия PHP: " . PHP_VERSION
+    );
+    exit;
+}
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 
 $config = require __DIR__ . '/../config/config.php';
+$localConfig = __DIR__ . '/../config/config.local.php';
+if (is_file($localConfig)) {
+    $config = array_replace_recursive($config, require $localConfig);
+}
 $BASE = rtrim((string)($config['base_url'] ?? ''), '/');
 
 require_once __DIR__ . '/db.php';

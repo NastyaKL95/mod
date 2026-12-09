@@ -1,6 +1,20 @@
 <?php
 declare(strict_types=1);
 
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
 function h(?string $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -18,7 +32,7 @@ function url_for(string $path = '/'): string
     return ($BASE ?: '') . $path;
 }
 
-function redirect(string $path): never
+function redirect(string $path): void
 {
     header('Location: ' . url_for($path));
     exit;
@@ -50,27 +64,27 @@ function format_date(?string $value): string
 
 function role_label(string $role): string
 {
-    return match ($role) {
+    $labels = [
         'listener' => 'Слушатель',
         'manager' => 'Руководитель курсов',
         'printer' => 'Сотрудник печати',
         'teacher' => 'Преподаватель',
         'admin' => 'Администратор',
-        default => $role,
-    };
+    ];
+    return $labels[$role] ?? $role;
 }
 
 function app_status_label(string $status): string
 {
-    return match ($status) {
+    $labels = [
         'pending' => 'На рассмотрении',
         'accepted' => 'Подтверждена',
         'rejected' => 'Отклонена',
         'enrolled' => 'Зачислен',
         'expelled' => 'Отчислен',
         'completed' => 'Завершил',
-        default => $status,
-    };
+    ];
+    return $labels[$status] ?? $status;
 }
 
 function request_method(): string
@@ -91,7 +105,7 @@ function post_bool(string $key): int
     return isset($_POST[$key]) ? 1 : 0;
 }
 
-function json_decode_array(mixed $value): array
+function json_decode_array($value): array
 {
     if (is_array($value)) {
         return $value;

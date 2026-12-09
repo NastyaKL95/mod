@@ -31,16 +31,16 @@ if ($user['role'] === 'printer') {
         'title' => 'Рабочий стол печати',
         'active' => '/',
         'view' => 'dashboard_printer',
-        'waiting' => count(array_filter($queue, static fn($q) => empty($q['printed_at']))),
+        'waiting' => count(array_filter($queue, static function ($q) { return empty($q['printed_at']); })),
     ]);
     return;
 }
 
 $courses = list_courses($pdo);
-$staffing = array_values(array_filter($courses, static fn($c) => $c['status'] === 'комплектование'));
-$current = array_values(array_filter($courses, static fn($c) => $c['status'] === 'текущий'));
-$planning = array_values(array_filter($courses, static fn($c) => $c['status'] === 'планирование'));
-$completed = array_values(array_filter($courses, static fn($c) => $c['status'] === 'завершен'));
+$staffing = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'комплектование'; }));
+$current = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'текущий'; }));
+$planning = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'планирование'; }));
+$completed = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'завершен'; }));
 
 $pendingApps = 0;
 $unverified = 0;
@@ -51,8 +51,8 @@ foreach ($staffing as $course) {
         if (!empty($a['statement_data']) && !(int)$a['statement_verified']) $unverified++;
     }
 }
-$scheduleIssues = count(array_filter($courses, static fn($c) => $c['schedule_check'] !== 'проверено'));
-$printWaiting = count(array_filter(list_print_queue($pdo), static fn($q) => empty($q['printed_at'])));
+$scheduleIssues = count(array_filter($courses, static function ($c) { return $c['schedule_check'] !== 'проверено'; }));
+$printWaiting = count(array_filter(list_print_queue($pdo), static function ($q) { return empty($q['printed_at']); }));
 
 render('dashboard_manager', [
     'user' => $user,

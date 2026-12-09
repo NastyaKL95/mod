@@ -6,8 +6,7 @@ function build_report_docx(string $reportId, array $course, array $applications,
     $title = reports_list()[$reportId] ?? 'Отчет';
     $enrolled = array_values(array_filter(
         $applications,
-        static fn($a) => in_array($a['status'], ['accepted', 'enrolled', 'completed'], true)
-    ));
+        static function ($a) { return in_array($a['status'], ['accepted', 'enrolled', 'completed'], true); }));
 
     $rowsHtml = '';
     if (in_array($reportId, ['vedomost_udst', 'vedomost_diplom'], true)) {
