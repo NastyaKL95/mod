@@ -19,6 +19,16 @@ npm run dev
 
 Откройте http://127.0.0.1:3000
 
+### OpenServer (Windows)
+
+Это Next.js-приложение: одной папки в OpenServer недостаточно (будет «Index of /»).
+
+1. Установите [Node.js LTS](https://nodejs.org/).
+2. В `cabinet` запустите `start.bat`.
+3. Откройте http://127.0.0.1:3000
+
+Подробнее: [`OPENSERVER.md`](./OPENSERVER.md). Файл `index.php` убирает листинг каталога и подсказывает запуск.
+
 ### Демо-вход (пароль `demo1234`)
 
 | Роль | Email |

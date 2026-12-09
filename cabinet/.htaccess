@@ -1,0 +1,13 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# Не отдавать исходники и служебные папки через Apache/OpenServer
+RedirectMatch 404 (?i)/(node_modules|\.next|\.pglite|\.git)(/|$)
+RedirectMatch 404 (?i)\.(env|log|md|ts|tsx|mjs|json|lock)$
+
+# Разрешаем только точку входа и публичные шаблоны
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Статика из public/ — если запросят напрямую
+  RewriteRule ^templates/(.*)$ public/templates/$1 [L]
+</IfModule>
