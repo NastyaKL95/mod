@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../lib/bootstrap.php';
+$user = require_login($pdo);
+if ($user['role'] !== 'listener' || request_method() !== 'POST') redirect('/');
+$courseId = post('course_id') ?? '';
+$check = $pdo->prepare('SELECT id FROM applications WHERE course_id=? AND user_id=?');
+$check->execute([$courseId, $user['id']]);
+if ($check->fetch()) redirect('/');
+$id = new_id('app_');
+$pdo->prepare('INSERT INTO applications (id,course_id,user_id,status) VALUES (?,?,?,\'pending\')')
+    ->execute([$id, $courseId, $user['id']]);
+redirect('/?page=application&id=' . urlencode($id));

@@ -1,0 +1,113 @@
+CREATE DATABASE IF NOT EXISTS iro_cabinet CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE iro_cabinet;
+
+CREATE TABLE IF NOT EXISTS users (
+  id VARCHAR(40) PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NULL,
+  full_name VARCHAR(255) NOT NULL,
+  role ENUM('listener','manager','printer','teacher','admin') NOT NULL,
+  phone VARCHAR(64) NULL,
+  yandex_id VARCHAR(64) NULL UNIQUE,
+  email_verified TINYINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS programs (
+  id VARCHAR(40) PRIMARY KEY,
+  code VARCHAR(64) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  kind VARCHAR(32) NOT NULL DEFAULT 'ПК',
+  hours INT NOT NULL DEFAULT 0,
+  department VARCHAR(255) NOT NULL DEFAULT 'Кафедра общего образования',
+  active TINYINT NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS courses (
+  id VARCHAR(40) PRIMARY KEY,
+  code VARCHAR(64) NOT NULL UNIQUE,
+  program_id VARCHAR(40) NOT NULL,
+  utp_title VARCHAR(255) NOT NULL,
+  manager_id VARCHAR(40) NULL,
+  academic_year VARCHAR(16) NOT NULL,
+  estimated_period VARCHAR(64) NULL,
+  start_date DATE NULL,
+  end_date DATE NULL,
+  offsite TINYINT NOT NULL DEFAULT 0,
+  distance TINYINT NOT NULL DEFAULT 0,
+  external_flag TINYINT NOT NULL DEFAULT 0,
+  funding_type VARCHAR(128) NOT NULL DEFAULT 'госзадание',
+  format VARCHAR(128) NOT NULL DEFAULT 'очная с применением ДО',
+  listener_category TEXT NULL,
+  groups_planned INT NOT NULL DEFAULT 0,
+  listeners_planned INT NOT NULL DEFAULT 0,
+  location VARCHAR(255) NULL,
+  hours INT NOT NULL DEFAULT 0,
+  enroll_order_number VARCHAR(128) NULL,
+  enroll_order_date DATE NULL,
+  end_order_number VARCHAR(128) NULL,
+  end_order_date DATE NULL,
+  expel_order_number VARCHAR(128) NULL,
+  expel_order_date DATE NULL,
+  status ENUM('планирование','комплектование','текущий','отменен','завершен') NOT NULL DEFAULT 'комплектование',
+  schedule_check VARCHAR(64) NOT NULL DEFAULT 'не проверено',
+  applications_closed TINYINT NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_courses_program FOREIGN KEY (program_id) REFERENCES programs(id),
+  CONSTRAINT fk_courses_manager FOREIGN KEY (manager_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS course_groups (
+  id VARCHAR(40) PRIMARY KEY,
+  course_id VARCHAR(40) NOT NULL,
+  name VARCHAR(128) NOT NULL,
+  capacity INT NOT NULL DEFAULT 25,
+  CONSTRAINT fk_groups_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS course_teachers (
+  id VARCHAR(40) PRIMARY KEY,
+  course_id VARCHAR(40) NOT NULL,
+  teacher_id VARCHAR(40) NOT NULL,
+  UNIQUE KEY uq_course_teacher (course_id, teacher_id),
+  CONSTRAINT fk_ct_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ct_teacher FOREIGN KEY (teacher_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS applications (
+  id VARCHAR(40) PRIMARY KEY,
+  course_id VARCHAR(40) NOT NULL,
+  user_id VARCHAR(40) NOT NULL,
+  group_id VARCHAR(40) NULL,
+  status ENUM('pending','accepted','rejected','enrolled','expelled','completed') NOT NULL DEFAULT 'pending',
+  statement_data JSON NULL,
+  contract_accepted TINYINT NOT NULL DEFAULT 0,
+  contract_data JSON NULL,
+  statement_verified TINYINT NOT NULL DEFAULT 0,
+  statement_verified_by VARCHAR(40) NULL,
+  statement_verified_at DATETIME NULL,
+  certificate_number VARCHAR(64) NULL,
+  diploma_number VARCHAR(64) NULL,
+  printed_at DATETIME NULL,
+  printed_by VARCHAR(40) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_app_course_user (course_id, user_id),
+  CONSTRAINT fk_app_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_app_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS schedule_items (
+  id VARCHAR(40) PRIMARY KEY,
+  course_id VARCHAR(40) NOT NULL,
+  group_id VARCHAR(40) NULL,
+  topic VARCHAR(255) NOT NULL,
+  session_type VARCHAR(128) NOT NULL,
+  subgroup VARCHAR(64) NOT NULL DEFAULT 'нет',
+  session_date DATE NOT NULL,
+  hours DECIMAL(5,1) NOT NULL DEFAULT 2,
+  start_time VARCHAR(16) NOT NULL,
+  teacher_id VARCHAR(40) NULL,
+  CONSTRAINT fk_sch_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

@@ -1,0 +1,15 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../lib/bootstrap.php';
+$user = require_login($pdo);
+if (request_method() !== 'POST') redirect('/');
+$id = post('id') ?? '';
+$stmt = $pdo->prepare('SELECT * FROM applications WHERE id=?');
+$stmt->execute([$id]);
+$app = $stmt->fetch();
+if (!$app || ($user['role'] === 'listener' && $app['user_id'] !== $user['id'])) redirect('/');
+$accepted = post_bool('accepted');
+$pdo->prepare('UPDATE applications SET contract_accepted=?, contract_data=? WHERE id=?')
+    ->execute([$accepted, json_encode(['accepted' => (bool)$accepted, 'accepted_at' => date('c')], JSON_UNESCAPED_UNICODE), $id]);
+flash_set('ok', 'Договор принят');
+redirect('/?page=application&id=' . urlencode($id));
