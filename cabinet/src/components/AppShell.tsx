@@ -2,106 +2,139 @@ import Link from "next/link";
 import type { User } from "@/lib/types";
 import { ROLE_LABELS } from "@/lib/types";
 
-const MANAGER_NAV = [
-  { href: "/cabinet/programs", label: "Образовательные программы" },
-  { href: "/cabinet", label: "Рабочий стол" },
-  { href: "/cabinet/schedule-check", label: "Проверка расписания" },
-  { href: "/cabinet/course-check", label: "Проверка курсов" },
-  { href: "/cabinet/reports", label: "Отчеты" },
-  { href: "/cabinet/planning", label: "Планирование" },
-  { href: "/cabinet/courses?status=текущий", label: "Текущие курсы" },
-  { href: "/cabinet/courses?status=отменен", label: "Отмененные курсы" },
-  { href: "/cabinet/courses?status=завершен", label: "Завершенные курсы" },
-  { href: "/cabinet/print", label: "Печать удостоверений" },
+type NavItem = { href: string; label: string; icon: string };
+
+const MANAGER_NAV: NavItem[] = [
+  { href: "/cabinet", label: "Рабочий стол", icon: "⌂" },
+  { href: "/cabinet/programs", label: "Программы", icon: "▣" },
+  { href: "/cabinet/schedule-check", label: "Проверка расписания", icon: "◷" },
+  { href: "/cabinet/course-check", label: "Проверка курсов", icon: "✓" },
+  { href: "/cabinet/reports", label: "Отчеты", icon: "▦" },
+  { href: "/cabinet/planning", label: "Планирование", icon: "✎" },
+  { href: "/cabinet/courses?status=текущий", label: "Текущие курсы", icon: "▶" },
+  { href: "/cabinet/courses?status=отменен", label: "Отмененные", icon: "✕" },
+  { href: "/cabinet/courses?status=завершен", label: "Завершенные", icon: "★" },
+  { href: "/cabinet/print", label: "Печать удостоверений", icon: "⎙" },
 ];
+
+const LISTENER_NAV: NavItem[] = [
+  { href: "/cabinet", label: "Мои заявки", icon: "☰" },
+  { href: "/cabinet/apply", label: "Подать заявку", icon: "+" },
+];
+
+const TEACHER_NAV: NavItem[] = [
+  { href: "/cabinet", label: "Мои курсы", icon: "▣" },
+  { href: "/cabinet/schedule", label: "Расписание", icon: "◷" },
+];
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
+}
 
 export function AppShell({
   user,
   title,
   children,
   activeHref,
+  subtitle,
 }: {
   user: User;
   title: string;
   children: React.ReactNode;
   activeHref?: string;
+  subtitle?: string;
 }) {
-  const showManagerNav =
-    user.role === "manager" || user.role === "admin" || user.role === "printer";
+  const nav =
+    user.role === "listener"
+      ? LISTENER_NAV
+      : user.role === "teacher"
+        ? TEACHER_NAV
+        : user.role === "printer"
+          ? MANAGER_NAV.filter(
+              (item) => item.href.includes("print") || item.href === "/cabinet",
+            )
+          : MANAGER_NAV;
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--panel)_88%,white)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+    <div className="shell">
+      <aside className="sidebar fade-slide">
+        <div className="sidebar-brand">
+          <div className="sidebar-logo">ИР</div>
           <div>
-            <div className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand)]">
-              ИРО Забайкальского края
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-200/90">
+              ИРО Забайкалья
             </div>
-            <div className="display text-xl font-semibold tracking-tight">
+            <div className="display text-[15px] font-semibold leading-tight text-white">
               Кабинет комплектования
             </div>
           </div>
-          <div className="flex items-center gap-3 text-sm">
-            <div className="hidden text-right sm:block">
-              <div className="font-semibold">{user.full_name}</div>
-              <div className="text-[var(--muted)]">{ROLE_LABELS[user.role]}</div>
+        </div>
+
+        <nav className="sidebar-nav">
+          {nav.map((item) => {
+            const active =
+              activeHref === item.href ||
+              (!activeHref && item.href === "/cabinet");
+            return (
+              <Link
+                key={item.href}
+                className={`nav-link ${active ? "active" : ""}`}
+                href={item.href}
+              >
+                <span className="nav-ico">{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-user">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 text-sm font-bold text-white">
+              {initials(user.full_name)}
             </div>
-            <form action="/api/auth/logout" method="post">
-              <button className="btn btn-ghost" type="submit">
-                Выйти
-              </button>
-            </form>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-white">
+                {user.full_name}
+              </div>
+              <div className="truncate text-xs text-blue-100/80">
+                {ROLE_LABELS[user.role]}
+              </div>
+            </div>
+          </div>
+          <form action="/api/auth/logout" method="post">
+            <button className="btn btn-soft w-full" type="submit">
+              Выйти
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="content">
+        <div className="topbar">
+          <div>
+            <h1 className="display text-3xl font-bold tracking-tight text-slate-900">
+              {title}
+            </h1>
+            {subtitle ? (
+              <p className="mt-1 text-sm text-[var(--muted)]">{subtitle}</p>
+            ) : (
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                ГУ ДПО «ИРО Забайкальского края»
+              </p>
+            )}
+          </div>
+          <div className="search-pill">
+            <span aria-hidden>⌕</span>
+            <span className="text-sm">Поиск по курсам и слушателям…</span>
           </div>
         </div>
-      </header>
-
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 md:grid-cols-[260px_1fr] md:px-6">
-        <aside className="panel fade-slide h-fit p-3">
-          <div className="mb-2 rounded-xl bg-[#4a5560] px-3 py-2 text-sm font-semibold text-white">
-            Кабинет
-          </div>
-          <nav className="space-y-0.5">
-            {user.role === "listener" && (
-              <>
-                <Link className="nav-link" href="/cabinet">
-                  Мои заявки
-                </Link>
-                <Link className="nav-link" href="/cabinet/apply">
-                  Подать заявку
-                </Link>
-              </>
-            )}
-            {user.role === "teacher" && (
-              <>
-                <Link className="nav-link" href="/cabinet">
-                  Мои курсы
-                </Link>
-                <Link className="nav-link" href="/cabinet/schedule">
-                  Расписание
-                </Link>
-              </>
-            )}
-            {showManagerNav &&
-              MANAGER_NAV.filter((item) =>
-                user.role === "printer" ? item.href.includes("print") || item.href === "/cabinet" : true,
-              ).map((item) => (
-                <Link
-                  key={item.href}
-                  className={`nav-link ${activeHref === item.href ? "active" : ""}`}
-                  href={item.href}
-                >
-                  Комплектование. {item.label}
-                </Link>
-              ))}
-          </nav>
-        </aside>
-
-        <main className="rise space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h1 className="display text-3xl font-semibold tracking-tight">{title}</h1>
-          </div>
-          {children}
-        </main>
+        <main className="rise space-y-4">{children}</main>
       </div>
     </div>
   );
