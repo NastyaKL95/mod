@@ -93,13 +93,13 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="sidebar-user">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 text-sm font-bold text-white">
+        <div className="sidebar-user min-w-0 overflow-hidden">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold text-white">
               {initials(user.full_name)}
             </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-white">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <div className="truncate text-sm font-semibold text-white" title={user.full_name}>
                 {user.full_name}
               </div>
               <div className="truncate text-xs text-blue-100/80">
@@ -107,8 +107,8 @@ export function AppShell({
               </div>
             </div>
           </div>
-          <form action="/api/auth/logout" method="post">
-            <button className="btn btn-soft w-full" type="submit">
+          <form action="/api/auth/logout" method="post" className="min-w-0">
+            <button className="btn btn-soft w-full max-w-full" type="submit">
               Выйти
             </button>
           </form>

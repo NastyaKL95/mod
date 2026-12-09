@@ -80,6 +80,8 @@ textarea {
   top: 0;
   height: 100vh;
   overflow: auto;
+  min-width: 0;
+  max-width: 280px;
 }
 
 @media (max-width: 960px) {
@@ -329,6 +331,9 @@ textarea {
   background: rgba(255, 255, 255, 0.18);
   color: white;
   border-color: rgba(255, 255, 255, 0.22);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
 }
 
 .btn-danger {

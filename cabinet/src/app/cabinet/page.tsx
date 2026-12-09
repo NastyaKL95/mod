@@ -213,6 +213,7 @@ export default async function CabinetHomePage() {
             value: staffing.length,
             href: "/cabinet/courses?status=комплектование",
             tone: "bg-blue-100 text-blue-700",
+            icon: "◎",
             bar: "bg-blue-500",
             width: Math.min(100, staffing.length * 35),
           },
@@ -221,6 +222,7 @@ export default async function CabinetHomePage() {
             value: current.length,
             href: "/cabinet/courses?status=текущий",
             tone: "bg-teal-100 text-teal-700",
+            icon: "▶",
             bar: "bg-teal-500",
             width: Math.min(100, current.length * 35),
           },
@@ -229,6 +231,7 @@ export default async function CabinetHomePage() {
             value: planning.length,
             href: "/cabinet/planning",
             tone: "bg-orange-100 text-orange-700",
+            icon: "✎",
             bar: "bg-orange-500",
             width: Math.min(100, planning.length * 35 + 20),
           },
@@ -237,6 +240,7 @@ export default async function CabinetHomePage() {
             value: completed.length,
             href: "/cabinet/courses?status=завершен",
             tone: "bg-slate-100 text-slate-700",
+            icon: "★",
             bar: "bg-slate-500",
             width: Math.min(100, completed.length * 35 + 10),
           },
@@ -244,7 +248,7 @@ export default async function CabinetHomePage() {
           <Link key={m.label} href={m.href} className="metric-card">
             <div className="flex items-center justify-between">
               <div className="text-sm text-[var(--muted)]">{m.label}</div>
-              <div className={`metric-ico ${m.tone}`}>●</div>
+              <div className={`metric-ico ${m.tone}`}>{m.icon}</div>
             </div>
             <div className="display mt-2 text-3xl font-bold">{m.value}</div>
             <div className="progress mt-3">
