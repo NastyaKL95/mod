@@ -1,30 +1,30 @@
 <div class="space-y">
   <div class="panel" style="overflow:hidden">
-    <div style="padding:.9rem 1rem;border-bottom:1px solid var(--line)"><strong>Курсы</strong> <span class="muted">(<?= count($foundCourses) ?>)</span></div>
-    <table class="table"><tbody>
+    <div class="panel-head"><strong>Курсы</strong><span class="badge"><?= count($foundCourses) ?></span></div>
+    <div class="table-wrap"><table class="table"><tbody>
       <?php foreach ($foundCourses as $c): ?>
         <tr>
-          <td style="font-weight:700"><?= h($c['code']) ?></td>
-          <td><?= h($c['program_title']) ?><div class="muted"><?= h($c['utp_title']) ?></div></td>
-          <td><span class="badge"><?= h($c['status']) ?></span></td>
-          <td><a class="btn btn-ghost" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>
+          <td class="t-code"><?= h($c['code']) ?></td>
+          <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.86rem"><?= h($c['utp_title']) ?></div></td>
+          <td><?= course_status_badge($c['status']) ?></td>
+          <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$foundCourses): ?><tr><td class="muted">Ничего не найдено.</td></tr><?php endif; ?>
-    </tbody></table>
+      <?php if (!$foundCourses): ?><tr><td class="empty">Ничего не найдено.</td></tr><?php endif; ?>
+    </tbody></table></div>
   </div>
   <div class="panel" style="overflow:hidden">
-    <div style="padding:.9rem 1rem;border-bottom:1px solid var(--line)"><strong>Слушатели</strong> <span class="muted">(<?= count($foundApps) ?>)</span></div>
-    <table class="table"><tbody>
+    <div class="panel-head"><strong>Слушатели</strong><span class="badge"><?= count($foundApps) ?></span></div>
+    <div class="table-wrap"><table class="table"><tbody>
       <?php foreach ($foundApps as $a): ?>
         <tr>
-          <td><div style="font-weight:700"><?= h($a['full_name']) ?></div><div class="muted"><?= h($a['email']) ?></div></td>
-          <td><?= h($a['course_code']) ?> — <?= h($a['course_title']) ?></td>
-          <td><span class="badge"><?= h(app_status_label($a['status'])) ?></span></td>
-          <td><a class="btn btn-ghost" href="<?= h(url_for('/?page=application&id=' . urlencode($a['id']))) ?>">Заявка</a></td>
+          <td><div class="t-strong"><?= h($a['full_name']) ?></div><div class="muted" style="font-size:.86rem"><?= h($a['email']) ?></div></td>
+          <td><span class="t-code"><?= h($a['course_code']) ?></span> <?= h($a['course_title']) ?></td>
+          <td><?= app_status_badge($a['status']) ?></td>
+          <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=application&id=' . urlencode($a['id']))) ?>">Заявка</a></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$foundApps): ?><tr><td class="muted">Ничего не найдено.</td></tr><?php endif; ?>
-    </tbody></table>
+      <?php if (!$foundApps): ?><tr><td class="empty">Ничего не найдено.</td></tr><?php endif; ?>
+    </tbody></table></div>
   </div>
 </div>

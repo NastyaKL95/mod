@@ -18,9 +18,12 @@ if (!can_manage($user) && $tab !== 'schedule') {
 
 $vars = [
     'user' => $user,
-    'title' => 'Работа с курсом',
-    'subtitle' => $course['code'] . ' · ' . $course['program_title'],
+    'title' => $course['program_title'],
+    'subtitle' => 'Курс ' . $course['code'] . ' · ' . $course['utp_title'],
     'active' => '/?page=courses',
+    'crumbs' => can_manage($user)
+        ? [['/?page=courses', 'Курсы'], [null, 'Курс ' . $course['code']]]
+        : [['/', 'Мои курсы'], [null, 'Курс ' . $course['code']]],
     'course' => $course,
     'tab' => $tab,
 ];

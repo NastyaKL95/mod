@@ -1,12 +1,14 @@
 <?php $s = $statement; ?>
-<div class="panel" style="padding:1.25rem" class="space-y">
-  <div>
-    <div class="muted"><?= h($app['course_code']) ?></div>
-    <h2 class="display" style="margin:.25rem 0;font-size:1.8rem"><?= h($app['course_title']) ?></h2>
-    <span class="badge"><?= h(app_status_label($app['status'])) ?></span>
+<div class="panel panel-pad">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-start">
+    <div>
+      <div class="eyebrow">Курс <?= h($app['course_code']) ?> · <?= (int)$app['hours'] ?> ч.</div>
+      <h2 style="margin:.3rem 0 0;font-size:1.6rem"><?= h($app['course_title']) ?></h2>
+    </div>
+    <?= app_status_badge($app['status']) ?>
   </div>
 
-  <h3 style="margin-top:1.5rem">Заявление</h3>
+  <div class="form-section" style="margin-top:1.6rem">Заявление</div>
   <form method="post" action="<?= h(url_for('/actions/statement_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($app['id']) ?>">
     <div class="grid-2">
@@ -29,16 +31,16 @@
       <div class="field"><label>Ученая степень / звание</label><input name="degree_title" value="<?= h($s['degree_title'] ?? 'нет') ?>" required></div>
       <div class="field"><label>Телефон</label><input name="phone" value="<?= h($s['phone'] ?? '') ?>" required></div>
     </div>
-    <label style="display:flex;gap:.5rem;align-items:center;margin:1rem 0"><input type="checkbox" name="confirmaccuracy" <?= !empty($s['confirmaccuracy'])?'checked':'' ?> required> Достоверность сведений подтверждаю</label>
+    <label class="check"><input type="checkbox" name="confirmaccuracy" <?= !empty($s['confirmaccuracy'])?'checked':'' ?> required> Достоверность сведений подтверждаю</label>
     <button class="btn btn-primary" type="submit">Сохранить заявление</button>
   </form>
 
-  <hr style="border:none;border-top:1px solid var(--line);margin:1.5rem 0">
-  <h3>Договор</h3>
-  <p class="muted">Слушатель принимает условия договора на обучение по программе ДПО объёмом <?= (int)$app['hours'] ?> академических часов в ГУ ДПО «ИРО Забайкальского края».</p>
+  <hr class="divider">
+  <div class="form-section">Договор</div>
+  <p class="note-box">Слушатель принимает условия договора на обучение по программе ДПО объёмом <?= (int)$app['hours'] ?> академических часов в ГУ ДПО «ИРО Забайкальского края».</p>
   <form method="post" action="<?= h(url_for('/actions/contract_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($app['id']) ?>">
-    <label style="display:flex;gap:.5rem;align-items:center;margin:1rem 0"><input type="checkbox" name="accepted" <?= !empty($app['contract_accepted'])?'checked':'' ?> required> С условиями договора ознакомлен(а) и согласен(на)</label>
+    <label class="check"><input type="checkbox" name="accepted" <?= !empty($app['contract_accepted'])?'checked':'' ?> required> С условиями договора ознакомлен(а) и согласен(на)</label>
     <button class="btn btn-primary" type="submit">Принять договор</button>
   </form>
 </div>

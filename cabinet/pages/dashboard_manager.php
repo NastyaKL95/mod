@@ -1,86 +1,98 @@
 <?php
 $parts = preg_split('/\s+/u', trim($user['full_name'])) ?: [];
 $firstName = $parts[1] ?? ($parts[0] ?? $user['full_name']);
+$attention = (int)($pendingApps + $unverified + $scheduleIssues);
 ?>
 <div class="space-y">
-  <div class="hero-card">
-    <div style="position:relative;z-index:1;display:grid;gap:1rem;grid-template-columns:1.4fr 1fr">
-      <div>
-        <div style="color:#dbeafe;font-size:.9rem">С возвращением</div>
-        <div class="display" style="font-size:2rem;font-weight:800;margin-top:.25rem"><?= h($firstName) ?>, сегодня в работе</div>
-        <p style="color:#dbeafe;margin:.75rem 0 0;max-width:36rem">Подтверждайте заявки, проверяйте расписание и формируйте отчёты по курсам ДПО.</p>
-      </div>
-      <div class="grid-2">
-        <div style="background:rgba(255,255,255,.12);border-radius:16px;padding:.9rem">
-          <div style="font-size:.75rem;color:#dbeafe">Заявки</div>
-          <div class="display" style="font-size:1.7rem;font-weight:800"><?= (int)$pendingApps ?></div>
-        </div>
-        <div style="background:rgba(255,255,255,.12);border-radius:16px;padding:.9rem">
-          <div style="font-size:.75rem;color:#dbeafe">Текущие курсы</div>
-          <div class="display" style="font-size:1.7rem;font-weight:800"><?= count($current) ?></div>
-        </div>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Рабочий стол руководителя</div>
+      <h2><?= h($firstName) ?>, добрый день!</h2>
+      <p>Подтверждайте заявки слушателей, проверяйте расписание и формируйте документы по курсам ДПО.</p>
+      <form class="search-form" method="get" action="<?= h(url_for('/')) ?>" style="margin-top:1.3rem;max-width:520px">
+        <input type="hidden" name="page" value="search">
+        <input name="q" placeholder="Поиск курса, программы или слушателя">
+        <button class="btn btn-primary" type="submit">Поиск</button>
+      </form>
+      <div class="hero-stats">
+        <div class="hero-stat"><b><?= (int)$pendingApps ?></b><span>новых заявок</span></div>
+        <div class="hero-stat"><b><?= count($current) ?></b><span>курсов идёт</span></div>
+        <div class="hero-stat"><b><?= (int)$printWaiting ?></b><span>к печати</span></div>
       </div>
     </div>
-  </div>
+    <div class="hero-art"><?php require __DIR__ . '/../views/partials/hero_art.php'; ?></div>
+  </section>
 
   <div class="grid-4">
     <?php
     $metrics = [
-        ['Комплектование', count($staffing), '/?page=courses&status=' . urlencode('комплектование'), '◎', 'bg:#dbeafe;color:#1d4ed8', '#3b82f6'],
-        ['Текущие курсы', count($current), '/?page=courses&status=' . urlencode('текущий'), '▶', 'bg:#ccfbf1;color:#0f766e', '#14b8a6'],
-        ['Планирование', count($planning), '/?page=planning', '✎', 'bg:#ffedd5;color:#c2410c', '#f97316'],
-        ['Завершённые', count($completed), '/?page=courses&status=' . urlencode('завершен'), '★', 'bg:#e2e8f0;color:#334155', '#64748b'],
+        ['Комплектование', count($staffing), '/?page=courses&status=' . urlencode('комплектование'), '◎', 'sand'],
+        ['Текущие курсы', count($current), '/?page=courses&status=' . urlencode('текущий'), '▶', 'sage'],
+        ['Планирование', count($planning), '/?page=planning', '✎', 'sky'],
+        ['Завершённые', count($completed), '/?page=courses&status=' . urlencode('завершен'), '★', 'rose'],
     ];
-    foreach ($metrics as [$label, $value, $href, $icon, $tone, $bar]): ?>
+    foreach ($metrics as [$label, $value, $href, $icon, $tone]): ?>
       <a class="metric-card" href="<?= h(url_for($href)) ?>">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <div class="muted" style="font-size:.9rem"><?= h($label) ?></div>
-          <div class="metric-ico" style="<?= h($tone) ?>"><?= h($icon) ?></div>
+        <div class="metric-top">
+          <span class="muted" style="font-weight:600"><?= h($label) ?></span>
+          <span class="metric-ico tone-<?= $tone ?>"><?= h($icon) ?></span>
         </div>
-        <div class="display" style="font-size:2rem;font-weight:800;margin-top:.4rem"><?= (int)$value ?></div>
-        <div class="progress" style="margin-top:.75rem"><span style="width:<?= min(100, max(12, $value * 35)) ?>%;background:<?= h($bar) ?>"></span></div>
+        <div class="metric-value"><?= (int)$value ?></div>
+        <div class="progress"><span class="bar-<?= $tone ?>" style="width:<?= min(100, max(10, $value * 30)) ?>%"></span></div>
       </a>
     <?php endforeach; ?>
   </div>
 
   <div class="dash-main">
     <div class="grid-2">
-      <a class="action-card action-blue" href="<?= h(url_for('/?page=course-check')) ?>"><div><div style="opacity:.85;font-size:.9rem">Проверка</div><div class="display" style="font-size:1.2rem;font-weight:800;margin-top:.25rem">Заявки слушателей</div></div><div style="font-size:.9rem"><?= (int)$pendingApps ?> на рассмотрении</div></a>
-      <a class="action-card action-teal" href="<?= h(url_for('/?page=schedule-check')) ?>"><div><div style="opacity:.85;font-size:.9rem">Контроль</div><div class="display" style="font-size:1.2rem;font-weight:800;margin-top:.25rem">Расписание</div></div><div style="font-size:.9rem"><?= (int)$scheduleIssues ?> к проверке</div></a>
-      <a class="action-card action-orange" href="<?= h(url_for('/?page=reports')) ?>"><div><div style="opacity:.85;font-size:.9rem">Документы</div><div class="display" style="font-size:1.2rem;font-weight:800;margin-top:.25rem">Сформировать отчёты</div></div><div style="font-size:.9rem">Приказы, ведомости, УТП</div></a>
-      <a class="action-card action-slate" href="<?= h(url_for('/?page=print')) ?>"><div><div style="opacity:.85;font-size:.9rem">Выдача</div><div class="display" style="font-size:1.2rem;font-weight:800;margin-top:.25rem">Печать удостоверений</div></div><div style="font-size:.9rem"><?= (int)$printWaiting ?> в очереди</div></a>
+      <?php
+      $actions = [
+          ['/?page=course-check', 'Проверка', 'Заявки слушателей', '✓', 'sage', $pendingApps . ' на рассмотрении'],
+          ['/?page=schedule-check', 'Контроль', 'Расписание', '◷', 'sky', $scheduleIssues . ' к проверке'],
+          ['/?page=reports', 'Документы', 'Приказы и ведомости', '▦', 'sand', 'DOCX по курсу'],
+          ['/?page=print', 'Выдача', 'Печать удостоверений', '⎙', 'rose', $printWaiting . ' в очереди'],
+      ];
+      foreach ($actions as [$href, $eyebrow, $label, $icon, $tone, $foot]): ?>
+        <a class="action-card" href="<?= h(url_for($href)) ?>">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
+            <div><div class="eyebrow"><?= h($eyebrow) ?></div><div class="a-title"><?= h($label) ?></div></div>
+            <span class="a-ico tone-<?= $tone ?>"><?= h($icon) ?></span>
+          </div>
+          <div class="a-foot"><span><?= h($foot) ?></span><b>Открыть →</b></div>
+        </a>
+      <?php endforeach; ?>
     </div>
-    <div class="panel" style="padding:1rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
-        <strong>Требует внимания</strong>
-        <span class="badge warn"><?= (int)($pendingApps + $unverified + $scheduleIssues) ?></span>
-      </div>
-      <div class="space-y">
-        <a class="pending-card pending-orange" href="<?= h(url_for('/?page=course-check')) ?>"><div style="display:flex;justify-content:space-between"><div><div style="font-weight:800">Новые заявки</div><div style="font-size:.85rem;opacity:.9">Проверить и подтвердить</div></div><span class="badge" style="background:rgba(255,255,255,.2);color:#fff"><?= (int)$pendingApps ?></span></div></a>
-        <a class="pending-card pending-blue" href="<?= h(url_for('/?page=course-check')) ?>"><div style="display:flex;justify-content:space-between"><div><div style="font-weight:800">Заявления без проверки</div><div style="font-size:.85rem;opacity:.9">Отметить «проверено»</div></div><span class="badge" style="background:rgba(255,255,255,.2);color:#fff"><?= (int)$unverified ?></span></div></a>
-        <a class="pending-card pending-red" href="<?= h(url_for('/?page=schedule-check')) ?>"><div style="display:flex;justify-content:space-between"><div><div style="font-weight:800">Расписание</div><div style="font-size:.85rem;opacity:.9">Не проверено / замечания</div></div><span class="badge" style="background:rgba(255,255,255,.2);color:#fff"><?= (int)$scheduleIssues ?></span></div></a>
+    <div class="panel">
+      <div class="panel-head"><strong>Требует внимания</strong><span class="badge <?= $attention ? 'warn' : 'ok' ?>"><?= $attention ?></span></div>
+      <div class="space-y" style="padding:1rem">
+        <a class="todo-item" href="<?= h(url_for('/?page=course-check')) ?>"><div><div class="t-title">Новые заявки</div><div class="t-sub">Проверить и подтвердить</div></div><span class="count-pill tone-sand"><?= (int)$pendingApps ?></span></a>
+        <a class="todo-item" href="<?= h(url_for('/?page=course-check')) ?>"><div><div class="t-title">Заявления без проверки</div><div class="t-sub">Отметить «проверено»</div></div><span class="count-pill tone-sky"><?= (int)$unverified ?></span></a>
+        <a class="todo-item" href="<?= h(url_for('/?page=schedule-check')) ?>"><div><div class="t-title">Расписание</div><div class="t-sub">Не проверено или есть замечания</div></div><span class="count-pill tone-rose"><?= (int)$scheduleIssues ?></span></a>
       </div>
     </div>
   </div>
 
   <div class="panel" style="overflow:hidden">
-    <div style="display:flex;justify-content:space-between;padding:.9rem 1rem;border-bottom:1px solid var(--line)">
+    <div class="panel-head">
       <strong>Курсы в работе</strong>
-      <a href="<?= h(url_for('/?page=courses')) ?>" style="color:#1d4ed8;font-weight:700;font-size:.9rem">Все курсы →</a>
+      <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=courses')) ?>">Все курсы</a>
     </div>
+    <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Код</th><th>Программа</th><th>Статус</th><th>Сроки</th><th></th></tr></thead>
       <tbody>
-      <?php foreach (array_slice($courses, 0, 10) as $c): ?>
+      <?php foreach (array_slice($courses, 0, 8) as $c): ?>
         <tr>
-          <td style="font-weight:700;color:#1d4ed8"><?= h($c['code']) ?></td>
-          <td><div style="font-weight:700"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.85rem"><?= h($c['utp_title']) ?></div></td>
-          <td><span class="badge"><?= h($c['status']) ?></span></td>
-          <td><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
-          <td><a class="btn btn-ghost" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>
+          <td class="t-code"><?= h($c['code']) ?></td>
+          <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title']) ?></div></td>
+          <td><?= course_status_badge($c['status']) ?></td>
+          <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
+          <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>
         </tr>
       <?php endforeach; ?>
+      <?php if (!$courses): ?><tr><td colspan="5" class="empty">Курсов пока нет</td></tr><?php endif; ?>
       </tbody>
     </table>
+    </div>
   </div>
 </div>

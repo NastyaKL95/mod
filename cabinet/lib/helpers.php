@@ -173,3 +173,47 @@ function reports_list(): array
         'ek_load' => 'Аудиторная нагрузка',
     ];
 }
+
+function app_status_badge(string $status): string
+{
+    $map = [
+        'pending' => 'warn',
+        'accepted' => 'info',
+        'rejected' => 'danger',
+        'enrolled' => 'brand',
+        'expelled' => 'danger',
+        'completed' => 'ok',
+    ];
+    return '<span class="badge ' . ($map[$status] ?? '') . '">' . h(app_status_label($status)) . '</span>';
+}
+
+function course_status_badge(string $status): string
+{
+    $map = [
+        'планирование' => 'info',
+        'комплектование' => 'warn',
+        'текущий' => 'brand',
+        'отменен' => 'danger',
+        'завершен' => 'ok',
+    ];
+    return '<span class="badge ' . ($map[$status] ?? '') . '">' . h($status) . '</span>';
+}
+
+function schedule_check_badge(string $value): string
+{
+    $map = ['проверено' => 'ok', 'есть замечания' => 'danger', 'не проверено' => 'warn'];
+    return '<span class="badge ' . ($map[$value] ?? '') . '">' . h($value) . '</span>';
+}
+
+function short_name(string $name): string
+{
+    $parts = preg_split('/\s+/u', trim($name)) ?: [];
+    if (count($parts) < 2) {
+        return $name;
+    }
+    $out = array_shift($parts);
+    foreach (array_slice($parts, 0, 2) as $part) {
+        $out .= ' ' . mb_substr($part, 0, 1) . '.';
+    }
+    return $out;
+}

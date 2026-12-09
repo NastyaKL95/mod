@@ -21,6 +21,7 @@ switch ($page) {
         render('schedule_check', [
             'user' => $user,
             'title' => 'Проверка расписания',
+            'subtitle' => 'Курсы, где расписание ещё не проверено или есть замечания',
             'active' => '/?page=schedule-check',
             'view' => 'schedule_check',
             'courses' => $courses,
@@ -40,7 +41,8 @@ switch ($page) {
         }
         render('course_check', [
             'user' => $user,
-            'title' => 'Проверка курсов',
+            'title' => 'Заявки слушателей',
+            'subtitle' => 'Курсы в комплектовании: новые заявки и непроверенные заявления',
             'active' => '/?page=course-check',
             'view' => 'course_check',
             'rows' => $rows,
@@ -51,7 +53,8 @@ switch ($page) {
         if (!can_manage($user)) redirect('/');
         render('reports_hub', [
             'user' => $user,
-            'title' => 'Отчеты',
+            'title' => 'Отчёты',
+            'subtitle' => 'Выберите курс, чтобы сформировать приказы, ведомости, УТП и расписание',
             'active' => '/?page=reports',
             'view' => 'reports_hub',
             'courses' => list_courses($pdo),
@@ -63,6 +66,7 @@ switch ($page) {
         render('print', [
             'user' => $user,
             'title' => 'Печать удостоверений',
+            'subtitle' => 'Зачисленные слушатели, которым нужно выдать документ',
             'active' => '/?page=print',
             'view' => 'print',
             'queue' => list_print_queue($pdo),
@@ -79,6 +83,7 @@ switch ($page) {
         render('apply', [
             'user' => $user,
             'title' => 'Подать заявку',
+            'subtitle' => 'Курсы, открытые для записи',
             'active' => '/?page=apply',
             'view' => 'apply',
             'courses' => $available,
@@ -98,7 +103,11 @@ switch ($page) {
         render('application', [
             'user' => $user,
             'title' => 'Заявка на курс',
-            'active' => '/',
+            'subtitle' => $app['course_code'] . ' · ' . $app['course_title'],
+            'active' => $user['role'] === 'listener' ? '/' : '/?page=course-check',
+            'crumbs' => $user['role'] === 'listener'
+                ? [['/', 'Мои заявки'], [null, 'Заявка']]
+                : [['/?page=course&id=' . urlencode($app['course_id']) . '&tab=listeners', 'Курс ' . $app['course_code']], [null, 'Заявка']],
             'view' => 'application',
             'app' => $app,
             'statement' => json_decode_array($app['statement_data']),

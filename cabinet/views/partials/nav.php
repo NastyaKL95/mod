@@ -1,64 +1,66 @@
 <?php
 /** @var array $user */
 /** @var string $active */
-
-$managerNav = [
-    ['/', 'Рабочий стол', '⌂'],
-    ['/?page=programs', 'Программы', '▣'],
-    ['/?page=schedule-check', 'Проверка расписания', '◷'],
-    ['/?page=course-check', 'Проверка курсов', '✓'],
-    ['/?page=reports', 'Отчеты', '▦'],
-    ['/?page=planning', 'Планирование', '✎'],
-    ['/?page=courses&status=' . urlencode('текущий'), 'Текущие курсы', '▶'],
-    ['/?page=courses&status=' . urlencode('отменен'), 'Отмененные', '✕'],
-    ['/?page=courses&status=' . urlencode('завершен'), 'Завершенные', '★'],
-    ['/?page=print', 'Печать удостоверений', '⎙'],
-];
+$activeKey = $active ?? '';
 
 if ($user['role'] === 'listener') {
     $nav = [
-        ['/', 'Мои заявки', '☰'],
-        ['/?page=apply', 'Подать заявку', '+'],
+        ['/', 'Мои заявки', ['/']],
+        ['/?page=apply', 'Подать заявку', ['/?page=apply']],
     ];
 } elseif ($user['role'] === 'teacher') {
     $nav = [
-        ['/', 'Мои курсы', '▣'],
-        ['/?page=my-schedule', 'Расписание', '◷'],
+        ['/', 'Мои курсы', ['/']],
+        ['/?page=my-schedule', 'Расписание', ['/?page=my-schedule']],
     ];
 } elseif ($user['role'] === 'printer') {
-    $nav = array_values(array_filter($managerNav, static function ($i) { return str_contains($i[0], 'print') || $i[0] === '/'; }));
+    $nav = [
+        ['/', 'Рабочий стол', ['/']],
+        ['/?page=print', 'Печать удостоверений', ['/?page=print']],
+    ];
 } else {
-    $nav = $managerNav;
+    $nav = [
+        ['/', 'Рабочий стол', ['/']],
+        ['/?page=courses', 'Курсы', ['/?page=courses', '/?page=planning']],
+        ['/?page=programs', 'Программы', ['/?page=programs']],
+        ['/?page=course-check', 'Заявки', ['/?page=course-check']],
+        ['/?page=schedule-check', 'Расписание', ['/?page=schedule-check']],
+        ['/?page=reports', 'Отчёты', ['/?page=reports']],
+        ['/?page=print', 'Печать', ['/?page=print']],
+    ];
 }
+
+$isActive = static function (array $prefixes) use ($activeKey): bool {
+    foreach ($prefixes as $prefix) {
+        if ($prefix === '/' ? $activeKey === '/' : str_starts_with($activeKey, $prefix)) {
+            return true;
+        }
+    }
+    return false;
+};
 ?>
-<aside class="sidebar">
-  <div class="sidebar-brand">
-    <div class="sidebar-logo">ИР</div>
-    <div>
-      <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfdbfe">ИРО Забайкалья</div>
-      <div class="display" style="font-size:15px;font-weight:600;color:#fff">Кабинет комплектования</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="<?= h(url_for('/')) ?>">
+      <span class="brand-mark">ИРО</span>
+      <span class="brand-text"><small>ИРО Забайкальского края</small><strong>Кабинет комплектования</strong></span>
+    </a>
+    <nav class="main-nav">
+      <?php foreach ($nav as [$href, $label, $prefixes]): ?>
+        <a class="<?= $isActive($prefixes) ? 'active' : '' ?>" href="<?= h(url_for($href)) ?>"><?= h($label) ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <div class="user-box">
+      <div class="user-chip" title="<?= h($user['full_name']) ?>">
+        <span class="avatar"><?= h(initials($user['full_name'])) ?></span>
+        <span class="u-meta min-w-0">
+          <span class="u-name truncate" style="display:block;max-width:150px"><?= h(short_name($user['full_name'])) ?></span>
+          <span class="u-role truncate" style="display:block"><?= h(role_label($user['role'])) ?></span>
+        </span>
+      </div>
+      <form method="post" action="<?= h(url_for('/actions/logout.php')) ?>">
+        <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
+      </form>
     </div>
   </div>
-  <nav class="sidebar-nav">
-    <?php foreach ($nav as [$href, $label, $icon]): ?>
-      <?php $isActive = ($active ?? '') === $href || (($active ?? '') === '' && $href === '/'); ?>
-      <a class="nav-link <?= $isActive ? 'active' : '' ?>" href="<?= h(url_for($href)) ?>">
-        <span><?= h($icon) ?></span><span><?= h($label) ?></span>
-      </a>
-    <?php endforeach; ?>
-  </nav>
-  <div class="sidebar-user">
-    <div style="display:flex;gap:.75rem;align-items:center;min-width:0">
-      <div style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-weight:700;flex-shrink:0">
-        <?= h(initials($user['full_name'])) ?>
-      </div>
-      <div class="min-w-0" style="flex:1;overflow:hidden">
-        <div class="truncate" style="font-size:.9rem;font-weight:700;color:#fff" title="<?= h($user['full_name']) ?>"><?= h($user['full_name']) ?></div>
-        <div class="truncate" style="font-size:.75rem;color:#dbeafe"><?= h(role_label($user['role'])) ?></div>
-      </div>
-    </div>
-    <form method="post" action="<?= h(url_for('/actions/logout.php')) ?>">
-      <button class="btn btn-soft" type="submit">Выйти</button>
-    </form>
-  </div>
-</aside>
+</header>

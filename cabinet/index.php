@@ -31,6 +31,7 @@ switch ($page) {
         render('programs', [
             'user' => $user,
             'title' => 'Образовательные программы',
+            'subtitle' => 'Программы повышения квалификации и профессиональной переподготовки',
             'active' => '/?page=programs',
             'view' => 'programs',
             'programs' => list_programs($pdo),

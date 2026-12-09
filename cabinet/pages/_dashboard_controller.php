@@ -7,7 +7,7 @@ if ($user['role'] === 'listener') {
         'title' => 'Мои заявки',
         'subtitle' => 'Статус заявлений и договоров по курсам',
         'active' => '/',
-        'view' => 'dashboard_listener',
+        'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_listener',
         'apps' => user_applications($pdo, $user['id']),
     ]);
     return;
@@ -18,7 +18,7 @@ if ($user['role'] === 'teacher') {
         'user' => $user,
         'title' => 'Мои курсы',
         'active' => '/',
-        'view' => 'dashboard_teacher',
+        'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_teacher',
         'courses' => teacher_courses($pdo, $user['id']),
     ]);
     return;
@@ -30,7 +30,7 @@ if ($user['role'] === 'printer') {
         'user' => $user,
         'title' => 'Рабочий стол печати',
         'active' => '/',
-        'view' => 'dashboard_printer',
+        'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_printer',
         'waiting' => count(array_filter($queue, static function ($q) { return empty($q['printed_at']); })),
     ]);
     return;
@@ -59,7 +59,7 @@ render('dashboard_manager', [
     'title' => 'Рабочий стол',
     'subtitle' => 'Обзор комплектования и быстрые действия',
     'active' => '/',
-    'view' => 'dashboard_manager',
+    'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_manager',
     'courses' => $courses,
     'staffing' => $staffing,
     'current' => $current,
