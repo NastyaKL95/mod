@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { redirectTo } from "@/lib/http";
 import { canPrintCertificates, getCurrentUser } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
 
@@ -8,9 +9,8 @@ export async function POST(
 ) {
   await ensureSeeded();
   const user = await getCurrentUser();
-  const base = new URL(request.url).origin;
-  if (!user || !canPrintCertificates(user.role)) {
-    return NextResponse.redirect(`${base}/login`, 303);
+    if (!user || !canPrintCertificates(user.role)) {
+    return redirectTo(request, `/login`);
   }
   const { id } = await context.params;
   const form = await request.formData();
@@ -25,5 +25,5 @@ export async function POST(
      where id = $3`,
     [certificateNumber, user.id, id],
   );
-  return NextResponse.redirect(`${base}/cabinet/print`, 303);
+  return redirectTo(request, `/cabinet/print`);
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { redirectTo } from "@/lib/http";
 import { canManageCourses, getCurrentUser } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
 
@@ -17,9 +18,8 @@ export async function POST(
 ) {
   await ensureSeeded();
   const user = await getCurrentUser();
-  const base = new URL(request.url).origin;
-  if (!user || !canManageCourses(user.role)) {
-    return NextResponse.redirect(`${base}/login`, 303);
+    if (!user || !canManageCourses(user.role)) {
+    return redirectTo(request, `/login`);
   }
   const { id } = await context.params;
   const form = await request.formData();
@@ -67,5 +67,5 @@ export async function POST(
     ],
   );
 
-  return NextResponse.redirect(`${base}/cabinet/courses/${id}`, 303);
+  return redirectTo(request, `/cabinet/courses/${id}`);
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { redirectTo } from "@/lib/http";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
 
@@ -8,8 +9,7 @@ export async function POST(
 ) {
   await ensureSeeded();
   const user = await getCurrentUser();
-  const base = new URL(request.url).origin;
-  if (!user) return NextResponse.redirect(`${base}/login`, 303);
+    if (!user) return redirectTo(request, `/login`);
   const { id } = await context.params;
 
   const apps = await sql<{ user_id: string }>(
@@ -18,7 +18,7 @@ export async function POST(
   );
   const app = apps[0];
   if (!app || (user.role === "listener" && app.user_id !== user.id)) {
-    return NextResponse.redirect(`${base}/cabinet`, 303);
+    return redirectTo(request, `/cabinet`);
   }
 
   const form = await request.formData();
@@ -55,5 +55,5 @@ export async function POST(
     [JSON.stringify(data), id],
   );
 
-  return NextResponse.redirect(`${base}/cabinet/applications/${id}`, 303);
+  return redirectTo(request, `/cabinet/applications/${id}`);
 }

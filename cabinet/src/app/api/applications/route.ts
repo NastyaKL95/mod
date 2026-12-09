@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { redirectTo } from "@/lib/http";
 import { getCurrentUser, newId } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   await ensureSeeded();
   const user = await getCurrentUser();
-  const base = new URL(request.url).origin;
-  if (!user || user.role !== "listener") {
-    return NextResponse.redirect(`${base}/login`, 303);
+    if (!user || user.role !== "listener") {
+    return redirectTo(request, `/login`);
   }
   const form = await request.formData();
   const courseId = String(form.get("course_id") || "");
   if (!courseId) {
-    return NextResponse.redirect(`${base}/cabinet/apply`, 303);
+    return redirectTo(request, `/cabinet/apply`);
   }
 
   const existing = await sql(
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     [courseId, user.id],
   );
   if (existing.length) {
-    return NextResponse.redirect(`${base}/cabinet`, 303);
+    return redirectTo(request, `/cabinet`);
   }
 
   const id = newId("app_");
@@ -29,5 +29,5 @@ export async function POST(request: NextRequest) {
      values ($1, $2, $3, 'pending')`,
     [id, courseId, user.id],
   );
-  return NextResponse.redirect(`${base}/cabinet/applications/${id}`, 303);
+  return redirectTo(request, `/cabinet/applications/${id}`);
 }

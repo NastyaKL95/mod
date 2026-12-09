@@ -1,23 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createSession, newId } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
-import { getAppBaseUrl } from "@/lib/mail";
+import { redirectTo } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   await ensureSeeded();
-  const base = getAppBaseUrl(request.url);
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Нет кода авторизации Яндекса")}`,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Нет кода авторизации Яндекса")}`,
     );
   }
 
   const clientId = process.env.YANDEX_OAUTH_CLIENT_ID?.trim();
   const clientSecret = process.env.YANDEX_OAUTH_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Яндекс OAuth не настроен")}`,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Яндекс OAuth не настроен")}`,
     );
   }
 
@@ -32,14 +33,16 @@ export async function GET(request: NextRequest) {
     }),
   });
   if (!tokenRes.ok) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Не удалось получить токен Яндекса")}`,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Не удалось получить токен Яндекса")}`,
     );
   }
   const tokenJson = (await tokenRes.json()) as { access_token?: string };
   if (!tokenJson.access_token) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Пустой access_token Яндекса")}`,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Пустой access_token Яндекса")}`,
     );
   }
 
@@ -47,8 +50,9 @@ export async function GET(request: NextRequest) {
     headers: { Authorization: `OAuth ${tokenJson.access_token}` },
   });
   if (!infoRes.ok) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Не удалось получить профиль Яндекса")}`,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Не удалось получить профиль Яндекса")}`,
     );
   }
   const info = (await infoRes.json()) as {
@@ -67,7 +71,7 @@ export async function GET(request: NextRequest) {
     email ||
     "Пользователь Яндекс";
 
-  let users = await sql<{ id: string }>(
+  const users = await sql<{ id: string }>(
     `select id from users where yandex_id = $1 or ($2 <> '' and lower(email) = $2)`,
     [info.id, email],
   );
@@ -87,5 +91,5 @@ export async function GET(request: NextRequest) {
   }
 
   await createSession(userId);
-  return NextResponse.redirect(`${base}/cabinet`);
+  return redirectTo(request, "/cabinet");
 }

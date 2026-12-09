@@ -6,6 +6,7 @@ import {
   listSchedule,
 } from "@/lib/courses";
 import { ensureSeeded } from "@/lib/db";
+import { redirectTo } from "@/lib/http";
 import { buildReportDocx, reportMeta } from "@/lib/reports";
 
 export async function GET(
@@ -15,7 +16,7 @@ export async function GET(
   await ensureSeeded();
   const user = await getCurrentUser();
   if (!user || !canManageCourses(user.role)) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return redirectTo(request, "/login");
   }
   const { id, reportId } = await context.params;
   const meta = reportMeta(reportId);

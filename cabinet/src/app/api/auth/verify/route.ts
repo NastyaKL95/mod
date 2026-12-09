@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createSession, sha256 } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
+import { redirectTo } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   await ensureSeeded();
@@ -12,12 +13,13 @@ export async function GET(request: NextRequest) {
   );
   const row = rows[0];
   if (!row) {
-    return NextResponse.redirect(
-      new URL(`/login?error=${encodeURIComponent("Ссылка подтверждения недействительна")}`, request.url),
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Ссылка подтверждения недействительна")}`,
     );
   }
   await sql(`update auth_tokens set used_at = now() where id = $1`, [row.id]);
   await sql(`update users set email_verified = 1 where id = $1`, [row.user_id]);
   await createSession(row.user_id);
-  return NextResponse.redirect(new URL("/cabinet", request.url));
+  return redirectTo(request, "/cabinet");
 }

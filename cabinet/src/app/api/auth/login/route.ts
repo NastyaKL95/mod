@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createSession, verifyPassword } from "@/lib/auth";
 import { ensureSeeded, sql } from "@/lib/db";
+import { redirectTo } from "@/lib/http";
 
 export async function POST(request: NextRequest) {
   await ensureSeeded();
@@ -9,7 +10,6 @@ export async function POST(request: NextRequest) {
     .trim()
     .toLowerCase();
   const password = String(form.get("password") || "");
-  const base = new URL(request.url).origin;
 
   const users = await sql<{ id: string; password_hash: string | null }>(
     `select id, password_hash from users where lower(email) = $1`,
@@ -17,12 +17,12 @@ export async function POST(request: NextRequest) {
   );
   const user = users[0];
   if (!user?.password_hash || !verifyPassword(password, user.password_hash)) {
-    return NextResponse.redirect(
-      `${base}/login?error=${encodeURIComponent("Неверный email или пароль")}`,
-      303,
+    return redirectTo(
+      request,
+      `/login?error=${encodeURIComponent("Неверный email или пароль")}`,
     );
   }
 
   await createSession(user.id);
-  return NextResponse.redirect(`${base}/cabinet`, 303);
+  return redirectTo(request, "/cabinet");
 }
