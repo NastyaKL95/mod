@@ -10,5 +10,9 @@ if ($fullName === '') {
 }
 $phone = trim((string)post('phone'));
 $pdo->prepare('UPDATE users SET full_name=?, phone=? WHERE id=?')->execute([$fullName, $phone !== '' ? $phone : null, $user['id']]);
+$diff = audit_diff($user, ['full_name' => $fullName, 'phone' => $phone], ['full_name' => 'ФИО', 'phone' => 'Телефон']);
+if ($diff !== '') {
+    audit($pdo, $user, 'auth.profile', $diff, null, $user['id']);
+}
 flash_set('ok', 'Данные профиля сохранены');
 redirect('/?page=profile');

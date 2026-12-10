@@ -98,6 +98,25 @@ switch ($page) {
             'roleFilter' => $roleFilter,
             'roleCounts' => $roleCounts,
             'users' => list_users($pdo, $roleFilter),
+            'locked' => locked_emails($pdo),
+        ]);
+        break;
+    case 'audit':
+        if (!is_admin($user)) redirect('/');
+        $filters = audit_filters_from_request();
+        [$entries, $total] = audit_search($pdo, $filters, 50);
+        render('audit', [
+            'user' => $user,
+            'title' => 'Журнал действий',
+            'subtitle' => 'Кто, когда и что изменил в кабинете',
+            'active' => '/?page=audit',
+            'view' => 'audit',
+            'filters' => $filters,
+            'entries' => $entries,
+            'total' => $total,
+            'perPage' => 50,
+            'auditUsers' => $pdo->query('SELECT DISTINCT user_id, user_name FROM audit_log WHERE user_id IS NOT NULL ORDER BY user_name')->fetchAll(),
+            'auditCourse' => $filters['course_id'] !== '' ? get_course($pdo, $filters['course_id']) : null,
         ]);
         break;
     case 'templates':

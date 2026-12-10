@@ -21,15 +21,21 @@ $values = [
     post('annotation') ?: null,
 ];
 if ($id !== '') {
+    $before = get_program($pdo, $id) ?: [];
     $values[] = $id;
     $pdo->prepare('UPDATE programs SET code=?, title=?, short_title=?, kind=?, hours=?, department=?, description=?, annotation=? WHERE id=?')
         ->execute($values);
+    $diff = audit_diff($before, get_program($pdo, $id) ?: [], ['code' => 'Код', 'title' => 'Название', 'short_title' => 'Краткое название', 'kind' => 'Вид', 'hours' => 'Часы', 'department' => 'Кафедра']);
+    if ($diff !== '') {
+        audit($pdo, $user, 'program.update', 'Программа «' . $title . '»: ' . $diff, null, $id);
+    }
     flash_set('ok', 'Программа сохранена');
 } else {
     $id = new_id('prg_');
     array_unshift($values, $id);
     $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department,description,annotation) VALUES (?,?,?,?,?,?,?,?,?)')
         ->execute($values);
+    audit($pdo, $user, 'program.create', 'Программа «' . $title . '» (' . $kind . ', ' . (int)post('hours', '0') . ' ч)', null, $id);
     flash_set('ok', 'Программа добавлена — добавьте темы и УТП');
 }
 redirect('/?page=program&id=' . urlencode($id));

@@ -22,4 +22,5 @@ try {
     flash_set('danger', 'Не удалось сформировать документ по шаблону: ' . $e->getMessage());
     redirect('/?page=course&id=' . urlencode($courseId) . '&tab=reports');
 }
+audit($pdo, $user, 'report.download', reports_list()[$reportId] . ' — курс ' . $course['code'], $courseId, $reportId);
 send_docx($binary, reports_list()[$reportId] . ' — ' . $course['code'] . '.docx');

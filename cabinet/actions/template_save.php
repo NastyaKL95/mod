@@ -6,11 +6,6 @@ if (!is_admin($user)) redirect('/');
 $back = '/?page=templates';
 if (request_method() !== 'POST') redirect($back);
 
-if (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-    flash_set('danger', 'Файл слишком большой: сервер принимает не более ' . ini_get('post_max_size') . ' (параметр post_max_size в php.ini)');
-    redirect($back);
-}
-
 $docId = (string)post('doc_id');
 $docs = document_types();
 if (!isset($docs[$docId])) {
@@ -65,6 +60,7 @@ if ($op === 'upload') {
         redirect($back);
     }
     $record($docId, $name);
+    audit($pdo, $user, 'template.upload', $docs[$docId]['title'] . ': загружен файл «' . $name . '»', null, $docId);
     $unknown = array_values(array_diff($found, known_placeholders()));
     $message = 'Шаблон «' . $docs[$docId]['title'] . '» загружен. Найдено меток: ' . count($found) . '.';
     if ($unknown) {
@@ -80,6 +76,7 @@ if ($op === 'upload') {
 if ($op === 'reset') {
     @unlink(uploaded_template_path($docId));
     $pdo->prepare('DELETE FROM doc_templates WHERE id = ?')->execute([$docId]);
+    audit($pdo, $user, 'template.reset', $docs[$docId]['title'] . ': возвращён стандартный шаблон', null, $docId);
     flash_set('ok', 'Для документа «' . $docs[$docId]['title'] . '» снова используется стандартный шаблон');
     redirect($back);
 }
@@ -104,6 +101,7 @@ if ($op === 'bg_upload') {
         redirect($back);
     }
     $record($docId . '_bg', (string)$file['name']);
+    audit($pdo, $user, 'template.background', $docs[$docId]['title'] . ': загружен фон «' . $file['name'] . '» (' . $info[0] . '×' . $info[1] . ' px)', null, $docId);
     $ratio = $info[0] / max(1, $info[1]);
     $hint = $ratio > 1 ? 'альбомная' : 'книжная';
     flash_set('ok', 'Фон загружен (' . $info[0] . '×' . $info[1] . ' px, ' . $hint . ' ориентация). Он растягивается на всю страницу документа.');
@@ -115,6 +113,7 @@ if ($op === 'bg_delete') {
         @unlink($dir . '/' . $docId . '_bg.' . $ext);
     }
     $pdo->prepare('DELETE FROM doc_templates WHERE id = ?')->execute([$docId . '_bg']);
+    audit($pdo, $user, 'template.background', $docs[$docId]['title'] . ': фон удалён', null, $docId);
     flash_set('ok', 'Фон удалён');
     redirect($back);
 }

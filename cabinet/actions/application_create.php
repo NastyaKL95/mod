@@ -17,4 +17,6 @@ if ($check->fetch()) redirect('/');
 $id = new_id('app_');
 $pdo->prepare('INSERT INTO applications (id,course_id,user_id,status) VALUES (?,?,?,\'pending\')')
     ->execute([$id, $courseId, $user['id']]);
+$app = audit_application($pdo, $id);
+audit($pdo, $user, 'application.create', 'Заявка на курс ' . ($app['course_code'] ?? ''), $courseId, $id);
 redirect('/?page=application&id=' . urlencode($id));

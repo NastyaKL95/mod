@@ -20,4 +20,7 @@ if (!($canEdit ?? can_manage($user))) {
       <?= h($label) ?>
     </a>
   <?php endforeach; ?>
+  <?php if (is_admin($user)): ?>
+    <a class="tab" href="<?= h(url_for('/?page=audit&course_id=' . urlencode((string)$course['id']))) ?>">История изменений</a>
+  <?php endif; ?>
 </div>

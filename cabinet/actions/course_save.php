@@ -34,5 +34,23 @@ $pdo->prepare('UPDATE courses SET
     $empty(post('expel_order_date')), post('status'), post('schedule_check'), post_bool('applications_closed'),
     $empty(post('notes')), $id,
 ]);
+$after = get_course($pdo, $id);
+$named = static function (array $c) use ($pdo): array {
+    $c['manager_name'] = audit_user_name($pdo, $c['manager_id'] ?? null);
+    $c['applications_closed'] = !empty($c['applications_closed']) ? 'да' : 'нет';
+    return $c;
+};
+$diff = audit_diff($named($course), $named($after ?: []), [
+    'code' => 'Код', 'status' => 'Статус', 'manager_name' => 'Руководитель', 'utp_title' => 'УТП', 'hours' => 'Часы',
+    'start_date' => 'Начало', 'end_date' => 'Окончание', 'location' => 'Место', 'funding_type' => 'Финансирование',
+    'format' => 'Форма', 'listener_category' => 'Категория', 'groups_planned' => 'Групп по плану', 'listeners_planned' => 'Слушателей по плану',
+    'enroll_order_number' => 'Приказ о зачислении №', 'enroll_order_date' => 'Приказ о зачислении от',
+    'end_order_number' => 'Приказ об окончании №', 'end_order_date' => 'Приказ об окончании от',
+    'expel_order_number' => 'Приказ об отчислении №', 'expel_order_date' => 'Приказ об отчислении от',
+    'schedule_check' => 'Проверка расписания', 'applications_closed' => 'Приём заявок закрыт',
+]);
+if ($diff !== '') {
+    audit($pdo, $user, 'course.update', 'Курс ' . ($after['code'] ?? $course['code']) . ': ' . $diff, $id, $id);
+}
 flash_set('ok', 'Курс сохранён');
 redirect('/?page=course&id=' . urlencode($id));

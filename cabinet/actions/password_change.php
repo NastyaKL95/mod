@@ -12,6 +12,7 @@ if (!verify_password((string)post('current'), (string)$user['password_hash'])) {
     flash_set('danger', 'Пароли не совпадают');
 } else {
     $pdo->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([hash_password($password), $user['id']]);
+    audit($pdo, $user, 'auth.password', 'Пароль изменён самим пользователем', null, $user['id']);
     flash_set('ok', 'Пароль изменён');
 }
 redirect('/?page=profile');

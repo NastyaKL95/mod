@@ -9,5 +9,6 @@ $teacherId = post('teacher_id') ?? '';
 if ($teacherId) {
     $pdo->prepare('INSERT IGNORE INTO course_teachers (id,course_id,teacher_id) VALUES (?,?,?)')
         ->execute([new_id('ct_'), $courseId, $teacherId]);
+    audit($pdo, $user, 'course.teacher', 'Курс ' . course_code_of($pdo, $courseId) . ': назначен преподаватель ' . audit_user_name($pdo, $teacherId), $courseId);
 }
 redirect('/?page=course&id=' . urlencode($courseId) . '&tab=listeners');

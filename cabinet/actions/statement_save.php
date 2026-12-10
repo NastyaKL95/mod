@@ -35,5 +35,7 @@ $data = [
 ];
 $pdo->prepare('UPDATE applications SET statement_data=?, statement_verified=0, statement_verified_by=NULL, statement_verified_at=NULL WHERE id=?')
     ->execute([json_encode($data, JSON_UNESCAPED_UNICODE), $id]);
+$info = audit_application($pdo, $id);
+audit($pdo, $user, 'application.statement', ($info['full_name'] ?? '') . ' (курс ' . ($info['course_code'] ?? '') . '): заявление сохранено', $app['course_id'], $id);
 flash_set('ok', 'Заявление сохранено');
 redirect('/?page=application&id=' . urlencode($id));

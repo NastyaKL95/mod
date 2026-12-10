@@ -11,4 +11,5 @@ $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_t
     post('group_id') ?: null, post('topic'), post('session_type'), post('session_date'),
     (float)post('hours', '2'), post('start_time'), post('teacher_id') ?: null,
 ]);
+audit($pdo, $user, 'course.schedule', 'Курс ' . course_code_of($pdo, $courseId) . ': добавлено занятие ' . format_date((string)post('session_date')) . ' ' . post('start_time') . ', «' . post('topic') . '»', $courseId);
 redirect('/?page=course&id=' . urlencode($courseId) . '&tab=schedule');

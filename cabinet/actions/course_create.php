@@ -44,5 +44,6 @@ $pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_
 ]);
 $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')
     ->execute([new_id('grp_'), $id, 'Группа 1']);
+audit($pdo, $user, 'course.create', 'Курс ' . $code . ': ' . $program['title'] . ($utp ? ', УТП «' . $utp['title'] . '»' : ''), $id, $id);
 flash_set('ok', 'Курс создан — заполните остальные сведения');
 redirect('/?page=course&id=' . urlencode($id));

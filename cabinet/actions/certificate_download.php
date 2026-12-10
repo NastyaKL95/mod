@@ -38,4 +38,5 @@ try {
 }
 $title = $docId === 'diploma' ? 'Дипломы' : 'Удостоверения';
 $name = count($apps) === 1 ? ($docId === 'diploma' ? 'Диплом' : 'Удостоверение') . ' — ' . $apps[0]['full_name'] : $title . ' — курс ' . $course['code'];
+audit($pdo, $user, 'print.download', $name . ': ' . count($apps) . ' ' . plural_ru(count($apps), 'документ', 'документа', 'документов') . ($withBackground ? ', с фоном' : ', без фона'), $courseId, $appId ?: null);
 send_docx($binary, $name . '.docx');

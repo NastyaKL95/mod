@@ -21,5 +21,6 @@ $id = new_id('usr_');
 $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,email_verified) VALUES (?,?,?,?,\'listener\',?,1)')
     ->execute([$id, $email, hash_password($password), $fullName, $phone ?: null]);
 login_user($id);
+audit($pdo, ['id' => $id, 'full_name' => $fullName, 'role' => 'listener'], 'auth.register', 'Регистрация слушателя: ' . $fullName . ' (' . $email . ')');
 flash_set('ok', 'Аккаунт создан');
 redirect('/');

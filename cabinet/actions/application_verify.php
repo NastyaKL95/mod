@@ -9,4 +9,6 @@ require_course_manage($pdo, $user, $courseId);
 $pdo->prepare("UPDATE applications SET statement_verified=1, statement_verified_by=?, statement_verified_at=NOW(),
   status=CASE WHEN status='pending' THEN 'accepted' ELSE status END WHERE id=?")
     ->execute([$user['id'], $id]);
+$app = audit_application($pdo, $id);
+audit($pdo, $user, 'application.verify', ($app['full_name'] ?? '') . ' (курс ' . ($app['course_code'] ?? '') . '): заявление проверено', $courseId, $id);
 redirect('/?page=course&id=' . urlencode($courseId) . '&tab=listeners');
