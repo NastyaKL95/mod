@@ -52,7 +52,13 @@ foreach (all_roles() as $r) {
               <div><div class="t-strong"><?= h($u['full_name']) ?><?= $self ? ' <span class="badge info">это вы</span>' : '' ?></div><div class="muted" style="font-size:.86rem"><?= h($u['email']) ?><?= $u['phone'] ? ' · ' . h($u['phone']) : '' ?></div></div>
             </div>
           </td>
-          <td><span class="badge <?= h(role_badge_tone($u['role'])) ?>"><?= h(role_label($u['role'])) ?></span></td>
+          <td>
+            <span class="badge <?= h(role_badge_tone($u['role'])) ?>"><?= h(role_label($u['role'])) ?></span>
+            <?php if (isset($locked[mb_strtolower($u['email'])])): ?>
+              <div style="margin-top:.4rem"><span class="badge danger" title="Неудачных попыток: <?= (int)$locked[mb_strtolower($u['email'])]['n'] ?>">вход заблокирован</span></div>
+              <form method="post" action="<?= h(url_for('/actions/user_unlock.php')) ?>" style="margin-top:.35rem"><input type="hidden" name="id" value="<?= h($u['id']) ?>"><button class="btn btn-ghost btn-sm" type="submit">Снять блокировку</button></form>
+            <?php endif; ?>
+          </td>
           <td class="muted" style="font-size:.9rem">
             <?php if ((int)$u['managed_count']): ?>руководит: <?= (int)$u['managed_count'] ?><br><?php endif; ?>
             <?php if ((int)$u['teaching_count']): ?>преподаёт: <?= (int)$u['teaching_count'] ?><br><?php endif; ?>
@@ -60,7 +66,8 @@ foreach (all_roles() as $r) {
             <?php if (!(int)$u['managed_count'] && !(int)$u['teaching_count'] && !(int)$u['apps_count']): ?>—<?php endif; ?>
           </td>
           <td style="white-space:nowrap"><?= h(format_date($u['created_at'])) ?></td>
-          <td style="text-align:right">
+          <td style="text-align:right;white-space:nowrap">
+            <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=audit&user_id=' . urlencode($u['id']))) ?>">История</a>
             <details class="inline-edit" style="display:inline-block;text-align:left">
               <summary class="btn btn-ghost btn-sm">Изменить</summary>
               <form method="post" action="<?= h(url_for('/actions/user_save.php')) ?>">
