@@ -327,7 +327,11 @@ details.inline-edit[open] > form { margin-top: .7rem; min-width: 280px; padding:
 .role-card h3 { margin: 0 0 .35rem; }
 .role-card p { margin: 0; color: var(--muted); }
 
-@media (max-width: 1180px) {
+@media (max-width: 1440px) {
+  .main-nav a { padding: .42rem .5rem; font-size: .92rem; }
+  .user-chip { max-width: 190px; }
+}
+@media (max-width: 1240px) {
   .site-header .container { flex-wrap: wrap; padding: .6rem 0; }
   .main-nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: .2rem; }
   .user-box { margin-left: auto; }
@@ -359,3 +363,42 @@ details.inline-edit[open] > form { margin-top: .7rem; min-width: 280px; padding:
 .hint { display: block; margin-top: .35rem; font-size: .84rem; color: var(--muted); }
 a.user-chip { color: inherit; text-decoration: none; border-radius: var(--pill); transition: background .15s; }
 a.user-chip:hover { background: var(--brand-soft); }
+
+.flash.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: #ecdcb8; }
+.section-title { font-family: var(--font-display); font-size: 1.35rem; color: var(--heading); margin: 1.6rem 0 .2rem; }
+.tpl-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.tpl-steps > div { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 16px; padding: 1rem; }
+.tpl-steps b { display: block; color: var(--heading); margin: .45rem 0 .25rem; }
+.tpl-steps p { margin: 0; font-size: .9rem; color: var(--muted); }
+.step-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
+.tpl-course { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: 1.1rem; }
+.tpl-course label { font-weight: 600; color: var(--heading); }
+.tpl-course select { max-width: 520px; }
+.tpl-course .hint { margin: 0; }
+.doc-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.doc-title { font-family: var(--font-display); font-size: 1.12rem; color: var(--heading); }
+.bg-preview { border-radius: 14px; overflow: hidden; border: 1px solid var(--line-soft); background: var(--bg); aspect-ratio: 297 / 210; display: grid; place-items: center; margin-bottom: 1rem; }
+.bg-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bg-empty { text-align: center; color: var(--muted); padding: 1rem; }
+.bg-empty span { display: block; font-weight: 600; }
+.bg-empty small { font-size: .84rem; }
+.doc-row { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .7rem; }
+.doc-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.doc-actions form { margin: 0; }
+.upload-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .7rem; }
+.doc-actions + .upload-form { margin-top: .8rem; }
+.file-pick { position: relative; display: inline-flex; align-items: center; padding: .38rem .9rem; border-radius: var(--pill); border: 1px dashed var(--brand); color: var(--brand-ink); font-weight: 600; font-size: .88rem; cursor: pointer; background: #fff; }
+.file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-pick:hover { background: var(--brand-soft); }
+.file-name { font-size: .86rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.tags summary { cursor: pointer; color: var(--brand-ink); font-weight: 600; font-size: .9rem; }
+.tag-list { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; max-width: 420px; }
+.tag-list code, .ref-table code { background: var(--brand-soft); color: var(--brand-ink); border-radius: 8px; padding: .1rem .4rem; font-size: .8rem; }
+.tag-list code.tag-bad { background: var(--danger-bg); color: var(--danger-ink); }
+.ref-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.ref-head { font-weight: 700; color: var(--heading); margin: 1rem 0 .4rem; }
+.ref-grid > div > .ref-head:first-child { margin-top: 0; }
+.ref-table td { padding: .35rem .5rem; font-size: .88rem; vertical-align: top; }
+.ref-table td:first-child { white-space: nowrap; width: 1%; }
+.print-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: 1rem 1.25rem; }
+@media (max-width: 900px) { .tpl-steps, .ref-grid { grid-template-columns: 1fr; } }
