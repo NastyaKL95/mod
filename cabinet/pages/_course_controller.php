@@ -59,6 +59,7 @@ switch ($tab) {
     case 'reports':
         $vars['view'] = 'course_reports';
         $vars['reports'] = reports_list();
+        $vars['printTitle'] = print_doc_for_course($pdo, $course) === 'diploma' ? 'Дипломы слушателей' : 'Удостоверения слушателей';
         render('course_reports', $vars);
         break;
     default:

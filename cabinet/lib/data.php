@@ -238,7 +238,7 @@ function list_schedule(PDO $pdo, string $courseId): array
 
 function list_print_queue(PDO $pdo, ?string $managerId = null): array
 {
-    $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title
+    $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title, p.kind AS program_kind
         FROM applications a
         JOIN users u ON u.id=a.user_id
         JOIN courses c ON c.id=a.course_id
