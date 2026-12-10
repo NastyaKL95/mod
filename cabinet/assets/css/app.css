@@ -355,3 +355,7 @@ details.inline-edit[open] > form { margin-top: .7rem; min-width: 280px; padding:
 .utp-table tr.utp-module:hover td { background: #dde8e2; }
 .utp-table tr.utp-add td { background: #fcfcfa; padding-top: .55rem; padding-bottom: .55rem; }
 .utp-table tr.utp-total td { background: var(--sand-soft); font-weight: 700; color: #6d5235; }
+
+.hint { display: block; margin-top: .35rem; font-size: .84rem; color: var(--muted); }
+a.user-chip { color: inherit; text-decoration: none; border-radius: var(--pill); transition: background .15s; }
+a.user-chip:hover { background: var(--brand-soft); }

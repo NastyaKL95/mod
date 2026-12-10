@@ -52,7 +52,8 @@ switch ($page) {
             'title' => $title,
             'active' => $status ? '/?page=courses&status=' . urlencode($status) : '/?page=courses',
             'view' => 'courses',
-            'courses' => list_courses($pdo, $status),
+            'courses' => courses_for($pdo, $user, $status),
+            'managers' => can_oversee($user) ? list_managers($pdo) : [],
             'programs' => list_programs($pdo),
             'utps' => all_utps($pdo),
             'filterStatus' => $status,
@@ -74,8 +75,38 @@ switch ($page) {
             'active' => '',
             'view' => 'search',
             'q' => $q,
-            'foundCourses' => $q === '' ? [] : search_courses($pdo, $q),
-            'foundApps' => $q === '' ? [] : search_applications($pdo, $q),
+            'foundCourses' => $q === '' ? [] : search_courses($pdo, $q, scope_manager_id($user)),
+            'foundApps' => $q === '' ? [] : search_applications($pdo, $q, scope_manager_id($user)),
+        ]);
+        break;
+    case 'users':
+        if (!is_admin($user)) redirect('/');
+        $roleFilter = (string)($_GET['role'] ?? '');
+        if (!in_array($roleFilter, all_roles(), true)) {
+            $roleFilter = '';
+        }
+        $roleCounts = [];
+        foreach ($pdo->query('SELECT role, COUNT(*) AS n FROM users GROUP BY role') as $row) {
+            $roleCounts[$row['role']] = (int)$row['n'];
+        }
+        render('users', [
+            'user' => $user,
+            'title' => 'Пользователи',
+            'subtitle' => 'Учётные записи и роли сотрудников и слушателей',
+            'active' => '/?page=users',
+            'view' => 'users',
+            'roleFilter' => $roleFilter,
+            'roleCounts' => $roleCounts,
+            'users' => list_users($pdo, $roleFilter),
+        ]);
+        break;
+    case 'profile':
+        render('profile', [
+            'user' => $user,
+            'title' => 'Профиль',
+            'subtitle' => role_label($user['role']) . ' · ' . $user['email'],
+            'active' => '/?page=profile',
+            'view' => 'profile',
         ]);
         break;
     case 'planning':

@@ -96,20 +96,104 @@ function hours_fmt($value): string
     return rtrim(rtrim(number_format($f, 1, ',', ''), '0'), ',');
 }
 
-function list_courses(PDO $pdo, ?string $status = null): array
+function list_courses(PDO $pdo, ?string $status = null, ?string $managerId = null): array
 {
+    $where = [];
+    $params = [];
     if ($status) {
-        $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
-            FROM courses c JOIN programs p ON p.id=c.program_id
-            LEFT JOIN users u ON u.id=c.manager_id
-            WHERE c.status=? ORDER BY c.start_date DESC, c.code');
-        $stmt->execute([$status]);
-        return $stmt->fetchAll();
+        $where[] = 'c.status = ?';
+        $params[] = $status;
     }
-    return $pdo->query('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
+    if ($managerId !== null) {
+        $where[] = 'c.manager_id = ?';
+        $params[] = $managerId;
+    }
+    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
         FROM courses c JOIN programs p ON p.id=c.program_id
-        LEFT JOIN users u ON u.id=c.manager_id
-        ORDER BY c.start_date DESC, c.code')->fetchAll();
+        LEFT JOIN users u ON u.id=c.manager_id'
+        . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+        . ' ORDER BY c.start_date DESC, c.code');
+    $stmt->execute($params);
+    return $stmt->fetchAll();
+}
+
+/** Курсы, которые видит пользователь: управляющий и администратор — все, руководитель — свои. */
+function courses_for(PDO $pdo, array $user, ?string $status = null): array
+{
+    return list_courses($pdo, $status, scope_manager_id($user));
+}
+
+function scope_manager_id(array $user): ?string
+{
+    return $user['role'] === 'manager' ? (string)$user['id'] : null;
+}
+
+function user_can_manage_course(array $user, array $course): bool
+{
+    if (can_oversee($user)) {
+        return true;
+    }
+    return $user['role'] === 'manager' && (string)($course['manager_id'] ?? '') === (string)$user['id'];
+}
+
+function user_teaches_course(PDO $pdo, array $user, string $courseId): bool
+{
+    $stmt = $pdo->prepare('SELECT 1 FROM course_teachers WHERE course_id = ? AND teacher_id = ?');
+    $stmt->execute([$courseId, $user['id']]);
+    return (bool)$stmt->fetchColumn();
+}
+
+function require_course_manage(PDO $pdo, array $user, string $courseId): array
+{
+    $course = get_course($pdo, $courseId);
+    if (!$course || !user_can_manage_course($user, $course)) {
+        flash_set('danger', 'Нет доступа к этому курсу');
+        redirect('/?page=courses');
+    }
+    return $course;
+}
+
+function application_course_id(PDO $pdo, string $applicationId): string
+{
+    $stmt = $pdo->prepare('SELECT course_id FROM applications WHERE id = ?');
+    $stmt->execute([$applicationId]);
+    return (string)$stmt->fetchColumn();
+}
+
+function list_users(PDO $pdo, string $role = ''): array
+{
+    $sql = 'SELECT u.*,
+        (SELECT COUNT(*) FROM courses c WHERE c.manager_id = u.id) AS managed_count,
+        (SELECT COUNT(*) FROM course_teachers ct WHERE ct.teacher_id = u.id) AS teaching_count,
+        (SELECT COUNT(*) FROM applications a WHERE a.user_id = u.id) AS apps_count
+        FROM users u' . ($role !== '' ? ' WHERE u.role = ?' : '') . "
+        ORDER BY FIELD(u.role, 'admin','supervisor','manager','teacher','printer','listener'), u.full_name";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($role !== '' ? [$role] : []);
+    return $stmt->fetchAll();
+}
+
+/** Сводка по руководителям для управляющего курсами. */
+function manager_overview(PDO $pdo): array
+{
+    return $pdo->query("SELECT u.id, u.full_name, u.role,
+            COUNT(c.id) AS total,
+            SUM(c.status = 'планирование') AS planning,
+            SUM(c.status = 'комплектование') AS staffing,
+            SUM(c.status = 'текущий') AS current_cnt,
+            SUM(c.status = 'завершен') AS completed,
+            SUM(c.id IS NOT NULL AND c.schedule_check <> 'проверено') AS schedule_issues,
+            (SELECT COUNT(*) FROM applications a JOIN courses c2 ON c2.id = a.course_id
+              WHERE c2.manager_id = u.id AND a.status = 'pending') AS pending
+        FROM users u LEFT JOIN courses c ON c.manager_id = u.id
+        WHERE u.role = 'manager' OR c.id IS NOT NULL
+        GROUP BY u.id, u.full_name, u.role
+        ORDER BY total DESC, u.full_name")->fetchAll();
+}
+
+function list_managers(PDO $pdo): array
+{
+    return $pdo->query("SELECT id, full_name, role FROM users WHERE role IN ('manager','supervisor','admin') ORDER BY full_name")->fetchAll();
 }
 
 function get_course(PDO $pdo, string $id): ?array
@@ -152,15 +236,17 @@ function list_schedule(PDO $pdo, string $courseId): array
     return $stmt->fetchAll();
 }
 
-function list_print_queue(PDO $pdo): array
+function list_print_queue(PDO $pdo, ?string $managerId = null): array
 {
-    return $pdo->query("SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title
+    $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title
         FROM applications a
         JOIN users u ON u.id=a.user_id
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id
-        WHERE a.status IN ('enrolled','completed')
-        ORDER BY a.printed_at IS NOT NULL, u.full_name")->fetchAll();
+        WHERE a.status IN ('enrolled','completed')" . ($managerId !== null ? ' AND c.manager_id = ?' : '') . "
+        ORDER BY a.printed_at IS NOT NULL, u.full_name");
+    $stmt->execute($managerId !== null ? [$managerId] : []);
+    return $stmt->fetchAll();
 }
 
 function user_applications(PDO $pdo, string $userId): array
@@ -201,28 +287,29 @@ function schedule_totals(array $items): array
     return $totals;
 }
 
-function search_courses(PDO $pdo, string $q): array
+function search_courses(PDO $pdo, string $q, ?string $managerId = null): array
 {
     $like = '%' . $q . '%';
     $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
         FROM courses c JOIN programs p ON p.id=c.program_id
         LEFT JOIN users u ON u.id=c.manager_id
-        WHERE c.code LIKE ? OR c.utp_title LIKE ? OR p.title LIKE ?
+        WHERE (c.code LIKE ? OR c.utp_title LIKE ? OR p.title LIKE ?)' . ($managerId !== null ? ' AND c.manager_id = ?' : '') . '
         ORDER BY c.start_date DESC LIMIT 50');
-    $stmt->execute([$like, $like, $like]);
+    $stmt->execute($managerId !== null ? [$like, $like, $like, $managerId] : [$like, $like, $like]);
     return $stmt->fetchAll();
 }
 
-function search_applications(PDO $pdo, string $q): array
+function search_applications(PDO $pdo, string $q, ?string $managerId = null): array
 {
     $like = '%' . $q . '%';
+    $scope = $managerId !== null ? ' AND c.manager_id = ?' : '';
     $stmt = $pdo->prepare('SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title
         FROM applications a
         JOIN users u ON u.id=a.user_id
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id
-        WHERE u.full_name LIKE ? OR u.email LIKE ?
+        WHERE (u.full_name LIKE ? OR u.email LIKE ?)' . $scope . '
         ORDER BY u.full_name LIMIT 50');
-    $stmt->execute([$like, $like]);
+    $stmt->execute($managerId !== null ? [$like, $like, $managerId] : [$like, $like]);
     return $stmt->fetchAll();
 }

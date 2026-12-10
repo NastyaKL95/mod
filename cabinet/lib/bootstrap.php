@@ -62,6 +62,7 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/migrate.php';
+require_once __DIR__ . '/data.php';
 
 try {
     $pdo = db_connect($config['db']);

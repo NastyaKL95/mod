@@ -8,7 +8,12 @@
       <div></div>
       <?php $selectedProgram = $course['program_id']; $selectedUtp = $course['utp_id'] ?? ''; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
       <div class="field"><label>Руководитель курсов</label>
-        <select name="manager_id"><option value="">—</option><?php foreach ($managers as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id']===($course['manager_id']??'')?'selected':'' ?>><?= h($m['full_name']) ?></option><?php endforeach; ?></select>
+        <?php if (can_oversee($user)): ?>
+        <select name="manager_id"><option value="">— не назначен —</option><?php foreach ($managers as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id']===($course['manager_id']??'')?'selected':'' ?>><?= h($m['full_name']) ?><?= $m['role'] !== 'manager' ? ' (' . h(role_label($m['role'])) . ')' : '' ?></option><?php endforeach; ?></select>
+        <?php else: ?>
+        <input value="<?= h($course['manager_name'] ?? '—') ?>" disabled>
+        <span class="hint">Назначить другого руководителя может управляющий курсами</span>
+        <?php endif; ?>
       </div>
       <div class="field"><label>Учебный год</label><input name="academic_year" value="<?= h($course['academic_year']) ?>"></div>
       <div class="field"><label>Ориентировочные сроки</label><input name="estimated_period" value="<?= h($course['estimated_period'] ?? '') ?>"></div>

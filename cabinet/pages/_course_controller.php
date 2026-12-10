@@ -9,10 +9,12 @@ if (!$course) {
     redirect('/?page=courses');
 }
 
-if (!can_manage($user) && !can_teach($user)) {
+$canEdit = user_can_manage_course($user, $course);
+if (!$canEdit && !($user['role'] === 'teacher' && user_teaches_course($pdo, $user, $course['id']))) {
+    flash_set('danger', 'Нет доступа к этому курсу');
     redirect('/');
 }
-if (!can_manage($user) && $tab !== 'schedule') {
+if (!$canEdit && $tab !== 'schedule') {
     $tab = 'schedule';
 }
 
@@ -21,6 +23,7 @@ $vars = [
     'title' => $course['program_title'],
     'subtitle' => 'Курс ' . $course['code'] . ($course['utp_name'] ? ' · УТП: ' . $course['utp_name'] : ' · УТП не выбран'),
     'active' => '/?page=courses',
+    'canEdit' => $canEdit,
     'crumbs' => can_manage($user)
         ? [['/?page=courses', 'Курсы'], [null, 'Курс ' . $course['code']]]
         : [['/', 'Мои курсы'], [null, 'Курс ' . $course['code']]],
@@ -54,16 +57,14 @@ switch ($tab) {
         render('course_schedule', $vars);
         break;
     case 'reports':
-        if (!can_manage($user)) redirect('/');
         $vars['view'] = 'course_reports';
         $vars['reports'] = reports_list();
         render('course_reports', $vars);
         break;
     default:
-        if (!can_manage($user)) redirect('/');
         $vars['view'] = 'course_edit';
         $vars['programs'] = list_programs($pdo);
         $vars['utps'] = all_utps($pdo);
-        $vars['managers'] = $pdo->query("SELECT id, full_name FROM users WHERE role IN ('manager','admin') ORDER BY full_name")->fetchAll();
+        $vars['managers'] = list_managers($pdo);
         render('course_edit', $vars);
 }

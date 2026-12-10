@@ -69,14 +69,15 @@ function role_label(string $role): string
         'manager' => 'Руководитель курсов',
         'printer' => 'Сотрудник печати',
         'teacher' => 'Преподаватель',
+        'supervisor' => 'Управляющий курсами',
         'admin' => 'Администратор',
     ];
     return $labels[$role] ?? $role;
 }
 
-function app_status_label(string $status): string
+function app_status_labels(): array
 {
-    $labels = [
+    return [
         'pending' => 'На рассмотрении',
         'accepted' => 'Подтверждена',
         'rejected' => 'Отклонена',
@@ -84,6 +85,11 @@ function app_status_label(string $status): string
         'expelled' => 'Отчислен',
         'completed' => 'Завершил',
     ];
+}
+
+function app_status_label(string $status): string
+{
+    $labels = app_status_labels();
     return $labels[$status] ?? $status;
 }
 
@@ -133,19 +139,40 @@ function render_auth(string $view, array $vars = []): void
     require __DIR__ . '/../views/layout_auth.php';
 }
 
+function all_roles(): array
+{
+    return ['listener', 'teacher', 'printer', 'manager', 'supervisor', 'admin'];
+}
+
+function role_badge_tone(string $role): string
+{
+    $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'manager' => 'ok', 'teacher' => 'brand', 'printer' => 'info'];
+    return $tones[$role] ?? '';
+}
+
 function can_manage(?array $user): bool
 {
-    return $user && in_array($user['role'], ['manager', 'admin'], true);
+    return $user && in_array($user['role'], ['manager', 'supervisor', 'admin'], true);
+}
+
+function can_oversee(?array $user): bool
+{
+    return $user && in_array($user['role'], ['supervisor', 'admin'], true);
+}
+
+function is_admin(?array $user): bool
+{
+    return $user && $user['role'] === 'admin';
 }
 
 function can_print(?array $user): bool
 {
-    return $user && in_array($user['role'], ['printer', 'manager', 'admin'], true);
+    return $user && in_array($user['role'], ['printer', 'manager', 'supervisor', 'admin'], true);
 }
 
 function can_teach(?array $user): bool
 {
-    return $user && in_array($user['role'], ['teacher', 'manager', 'admin'], true);
+    return $user && in_array($user['role'], ['teacher', 'manager', 'supervisor', 'admin'], true);
 }
 
 function initials(string $name): string

@@ -55,5 +55,8 @@ function demo_accounts(): array
         ['email' => 'listener@iro.demo', 'password' => 'demo1234', 'role' => 'listener', 'full_name' => 'Иванова Мария Петровна'],
         ['email' => 'teacher@iro.demo', 'password' => 'demo1234', 'role' => 'teacher', 'full_name' => 'Петров Алексей Николаевич'],
         ['email' => 'printer@iro.demo', 'password' => 'demo1234', 'role' => 'printer', 'full_name' => 'Сидорова Елена Викторовна'],
+        ['email' => 'head@iro.demo', 'password' => 'demo1234', 'role' => 'supervisor', 'full_name' => 'Карпова Ольга Ивановна'],
+        ['email' => 'admin@iro.demo', 'password' => 'demo1234', 'role' => 'admin', 'full_name' => 'Белов Игорь Сергеевич'],
+        ['email' => 'manager2@iro.demo', 'password' => 'demo1234', 'role' => 'manager', 'full_name' => 'Лазарева Татьяна Юрьевна', 'key' => 'manager2'],
     ];
 }

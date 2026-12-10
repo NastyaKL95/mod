@@ -8,6 +8,9 @@ $stmt = $pdo->prepare('SELECT * FROM applications WHERE id=?');
 $stmt->execute([$id]);
 $app = $stmt->fetch();
 if (!$app || ($user['role'] === 'listener' && $app['user_id'] !== $user['id'])) redirect('/');
+if ($user['role'] !== 'listener') {
+    require_course_manage($pdo, $user, $app['course_id']);
+}
 $accepted = post_bool('accepted');
 $pdo->prepare('UPDATE applications SET contract_accepted=?, contract_data=? WHERE id=?')
     ->execute([$accepted, json_encode(['accepted' => (bool)$accepted, 'accepted_at' => date('c')], JSON_UNESCAPED_UNICODE), $id]);

@@ -73,7 +73,7 @@ function seed_demo(PDO $pdo): void
     $ids = [];
     foreach (demo_accounts() as $account) {
         $id = new_id('usr_');
-        $ids[$account['role']] = $id;
+        $ids[$account['key'] ?? $account['role']] = $id;
         $stmt = $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,email_verified) VALUES (?,?,?,?,?,?,1)');
         $stmt->execute([
             $id,
@@ -180,6 +180,14 @@ function seed_demo(PDO $pdo): void
             'Педагоги ОО', 'очная с применением ДО', 'госзадание',
         ]);
 
+    $plannedId = new_id('crs_');
+    $pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,hours,status,listener_category)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$plannedId, '003150', $programKr, $utpKr, 'Актуальные направления деятельности классного руководителя', $ids['manager2'],
+            '2026', 'декабрь', '2026-12-14', '2026-12-18', 16, 'планирование', 'Классные руководители ОО']);
+    $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')
+        ->execute([new_id('grp_'), $plannedId, 'Группа 1']);
+
     $groupId = new_id('grp_');
     $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')
         ->execute([$groupId, $courseId, 'Группа 1']);
@@ -263,7 +271,7 @@ function seed_demo(PDO $pdo): void
         <p class="badge ok"><?= h($m) ?></p>
       <?php endforeach; ?>
       <p><a class="btn btn-primary" href="index.php">Открыть сайт</a></p>
-      <p>Демо: <code>manager@iro.demo</code> / <code>demo1234</code></p>
+      <p>Демо (пароль <code>demo1234</code>): администратор <code>admin@iro.demo</code>, управляющий курсами <code>head@iro.demo</code>, руководитель <code>manager@iro.demo</code></p>
     <?php endif; ?>
   </div>
 </body>

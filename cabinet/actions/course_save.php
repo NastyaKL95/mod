@@ -4,6 +4,8 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!can_manage($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
+$course = require_course_manage($pdo, $user, $id);
+$managerId = can_oversee($user) ? post('manager_id') : $course['manager_id'];
 $programId = post('program_id') ?? '';
 $utpId = post('utp_id') ?? '';
 $utpTitle = '';
@@ -23,7 +25,7 @@ $pdo->prepare('UPDATE courses SET
   end_order_number=?, end_order_date=?, expel_order_number=?, expel_order_date=?,
   status=?, schedule_check=?, applications_closed=?, notes=?
   WHERE id=?')->execute([
-    post('code'), $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty(post('manager_id')),
+    post('code'), $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
     post('academic_year'), $empty(post('estimated_period')), $empty(post('start_date')),
     $empty(post('end_date')), post('funding_type'), post('format'), $empty(post('listener_category')),
     (int)post('groups_planned', '0'), (int)post('listeners_planned', '0'), $empty(post('location')),

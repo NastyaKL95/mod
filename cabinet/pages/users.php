@@ -1,0 +1,92 @@
+<?php
+$roleFilters = ['' => 'Все'];
+foreach (all_roles() as $r) {
+    $roleFilters[$r] = role_label($r);
+}
+?>
+<div class="space-y">
+  <div class="grid-4">
+    <?php foreach ([['admin', 'rose'], ['supervisor', 'sand'], ['manager', 'sage'], ['listener', 'sky']] as [$r, $tone]): ?>
+      <a class="metric-card" href="<?= h(url_for('/?page=users&role=' . $r)) ?>">
+        <div class="metric-top"><span class="muted" style="font-weight:600"><?= h(role_label($r)) ?></span><span class="metric-ico tone-<?= $tone ?>">●</span></div>
+        <div class="metric-value"><?= (int)($roleCounts[$r] ?? 0) ?></div>
+      </a>
+    <?php endforeach; ?>
+  </div>
+
+  <div class="segmented" style="margin:0">
+    <?php foreach ($roleFilters as $key => $label): ?>
+      <a class="<?= $roleFilter === $key ? 'active' : '' ?>" href="<?= h(url_for('/?page=users' . ($key !== '' ? '&role=' . $key : ''))) ?>"><?= h($label) ?><?= $key !== '' ? ' · ' . (int)($roleCounts[$key] ?? 0) : '' ?></a>
+    <?php endforeach; ?>
+  </div>
+
+  <details class="panel drawer">
+    <summary>Новый пользователь</summary>
+    <div class="drawer-body">
+      <form method="post" action="<?= h(url_for('/actions/user_save.php')) ?>">
+        <div class="grid-2">
+          <div class="field"><label>ФИО</label><input name="full_name" required></div>
+          <div class="field"><label>Email (логин)</label><input type="email" name="email" required></div>
+          <div class="field"><label>Роль</label>
+            <select name="role"><?php foreach (all_roles() as $r): ?><option value="<?= h($r) ?>" <?= $r === ($roleFilter ?: 'manager') ? 'selected' : '' ?>><?= h(role_label($r)) ?></option><?php endforeach; ?></select>
+          </div>
+          <div class="field"><label>Пароль</label><input name="password" minlength="6" required placeholder="не короче 6 символов"></div>
+          <div class="field"><label>Телефон</label><input name="phone"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Создать</button>
+      </form>
+    </div>
+  </details>
+
+  <div class="panel" style="overflow:hidden">
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Пользователь</th><th>Роль</th><th>Курсы</th><th>Создан</th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($users as $u): $self = $u['id'] === $user['id']; ?>
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:.7rem">
+              <span class="avatar"><?= h(initials($u['full_name'])) ?></span>
+              <div><div class="t-strong"><?= h($u['full_name']) ?><?= $self ? ' <span class="badge info">это вы</span>' : '' ?></div><div class="muted" style="font-size:.86rem"><?= h($u['email']) ?><?= $u['phone'] ? ' · ' . h($u['phone']) : '' ?></div></div>
+            </div>
+          </td>
+          <td><span class="badge <?= h(role_badge_tone($u['role'])) ?>"><?= h(role_label($u['role'])) ?></span></td>
+          <td class="muted" style="font-size:.9rem">
+            <?php if ((int)$u['managed_count']): ?>руководит: <?= (int)$u['managed_count'] ?><br><?php endif; ?>
+            <?php if ((int)$u['teaching_count']): ?>преподаёт: <?= (int)$u['teaching_count'] ?><br><?php endif; ?>
+            <?php if ((int)$u['apps_count']): ?>заявок: <?= (int)$u['apps_count'] ?><?php endif; ?>
+            <?php if (!(int)$u['managed_count'] && !(int)$u['teaching_count'] && !(int)$u['apps_count']): ?>—<?php endif; ?>
+          </td>
+          <td style="white-space:nowrap"><?= h(format_date($u['created_at'])) ?></td>
+          <td style="text-align:right">
+            <details class="inline-edit" style="display:inline-block;text-align:left">
+              <summary class="btn btn-ghost btn-sm">Изменить</summary>
+              <form method="post" action="<?= h(url_for('/actions/user_save.php')) ?>">
+                <input type="hidden" name="id" value="<?= h($u['id']) ?>">
+                <div class="field"><label>ФИО</label><input name="full_name" value="<?= h($u['full_name']) ?>" required></div>
+                <div class="field"><label>Email</label><input type="email" name="email" value="<?= h($u['email']) ?>" required></div>
+                <div class="field"><label>Телефон</label><input name="phone" value="<?= h($u['phone'] ?? '') ?>"></div>
+                <div class="field"><label>Роль</label>
+                  <select name="role" <?= $self ? 'disabled' : '' ?>><?php foreach (all_roles() as $r): ?><option value="<?= h($r) ?>" <?= $r === $u['role'] ? 'selected' : '' ?>><?= h(role_label($r)) ?></option><?php endforeach; ?></select>
+                  <?php if ($self): ?><span class="hint">Свою роль изменить нельзя</span><?php endif; ?>
+                </div>
+                <div class="field"><label>Новый пароль</label><input name="password" minlength="6" placeholder="оставьте пустым, чтобы не менять"></div>
+                <button class="btn btn-primary btn-sm" type="submit">Сохранить</button>
+              </form>
+            </details>
+            <?php if (!$self): ?>
+            <form method="post" action="<?= h(url_for('/actions/user_delete.php')) ?>" style="display:inline" onsubmit="return confirm('Удалить пользователя <?= h(addslashes($u['full_name'])) ?>?')">
+              <input type="hidden" name="id" value="<?= h($u['id']) ?>">
+              <button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger-ink)">Удалить</button>
+            </form>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$users): ?><tr><td colspan="5" class="empty">Пользователей не найдено.</td></tr><?php endif; ?>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>

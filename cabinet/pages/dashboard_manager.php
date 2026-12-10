@@ -6,9 +6,11 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
 <div class="space-y">
   <section class="hero">
     <div>
-      <div class="eyebrow">Рабочий стол руководителя</div>
+      <div class="eyebrow"><?= h(can_oversee($user) ? 'Рабочий стол · ' . mb_strtolower(role_label($user['role'])) : 'Рабочий стол руководителя') ?></div>
       <h2><?= h($firstName) ?>, добрый день!</h2>
-      <p>Подтверждайте заявки слушателей, проверяйте расписание и формируйте документы по курсам ДПО.</p>
+      <p><?= can_oversee($user)
+          ? 'Все курсы института в одном месте: распределяйте курсы между руководителями и следите за ходом комплектования.'
+          : 'Подтверждайте заявки слушателей, проверяйте расписание и формируйте документы по вашим курсам ДПО.' ?></p>
       <form class="search-form" method="get" action="<?= h(url_for('/')) ?>" style="margin-top:1.3rem;max-width:520px">
         <input type="hidden" name="page" value="search">
         <input name="q" placeholder="Поиск курса, программы или слушателя">
@@ -72,6 +74,38 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
     </div>
   </div>
 
+  <?php if (can_oversee($user)): ?>
+  <div class="panel" style="overflow:hidden">
+    <div class="panel-head">
+      <strong>Руководители курсов</strong>
+      <span style="display:flex;gap:.5rem;align-items:center">
+        <?php if ($unassigned): ?><span class="badge warn">без руководителя: <?= (int)$unassigned ?></span><?php endif; ?>
+        <?php if (is_admin($user)): ?><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=users&role=manager')) ?>">Управление пользователями</a><?php endif; ?>
+      </span>
+    </div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Руководитель</th><th>Всего</th><th>Планирование</th><th>Комплектование</th><th>Текущие</th><th>Завершённые</th><th>Новые заявки</th><th>Расписание</th></tr></thead>
+      <tbody>
+      <?php foreach ($overview as $m): ?>
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:.6rem"><span class="avatar"><?= h(initials($m['full_name'])) ?></span><div><div class="t-strong"><?= h($m['full_name']) ?></div><?php if ($m['role'] !== 'manager'): ?><div class="muted" style="font-size:.84rem"><?= h(role_label($m['role'])) ?></div><?php endif; ?></div></div></td>
+          <td class="t-strong"><?= (int)$m['total'] ?></td>
+          <td><?= (int)$m['planning'] ?></td>
+          <td><?= (int)$m['staffing'] ?></td>
+          <td><?= (int)$m['current_cnt'] ?></td>
+          <td><?= (int)$m['completed'] ?></td>
+          <td><?= (int)$m['pending'] ? '<span class="badge warn">' . (int)$m['pending'] . '</span>' : '<span class="muted">0</span>' ?></td>
+          <td><?= (int)$m['schedule_issues'] ? '<span class="badge danger">' . (int)$m['schedule_issues'] . ' к проверке</span>' : '<span class="badge ok">в порядке</span>' ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$overview): ?><tr><td colspan="8" class="empty">Руководителей курсов пока нет</td></tr><?php endif; ?>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <?php endif; ?>
+
   <div class="panel" style="overflow:hidden">
     <div class="panel-head">
       <strong>Курсы в работе</strong>
@@ -79,12 +113,13 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
     </div>
     <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Код</th><th>Программа</th><th>Статус</th><th>Сроки</th><th></th></tr></thead>
+      <thead><tr><th>Код</th><th>Программа</th><?php if (can_oversee($user)): ?><th>Руководитель</th><?php endif; ?><th>Статус</th><th>Сроки</th><th></th></tr></thead>
       <tbody>
       <?php foreach (array_slice($courses, 0, 8) as $c): ?>
         <tr>
           <td class="t-code"><?= h($c['code']) ?></td>
           <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title']) ?></div></td>
+          <?php if (can_oversee($user)): ?><td><?= $c['manager_name'] ? h(short_name($c['manager_name'])) : '<span class="badge warn">не назначен</span>' ?></td><?php endif; ?>
           <td><?= course_status_badge($c['status']) ?></td>
           <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>

@@ -9,7 +9,8 @@ switch ($page) {
             'title' => 'Планирование',
             'active' => '/?page=planning',
             'view' => 'courses',
-            'courses' => array_merge(list_courses($pdo, 'планирование'), list_courses($pdo, 'комплектование')),
+            'courses' => array_merge(courses_for($pdo, $user, 'планирование'), courses_for($pdo, $user, 'комплектование')),
+            'managers' => can_oversee($user) ? list_managers($pdo) : [],
             'programs' => list_programs($pdo),
             'utps' => all_utps($pdo),
             'filterStatus' => 'планирование',
@@ -18,7 +19,7 @@ switch ($page) {
 
     case 'schedule-check':
         if (!can_manage($user)) redirect('/');
-        $courses = array_values(array_filter(list_courses($pdo), static function ($c) { return $c['schedule_check'] !== 'проверено'; }));
+        $courses = array_values(array_filter(courses_for($pdo, $user), static function ($c) { return $c['schedule_check'] !== 'проверено'; }));
         render('schedule_check', [
             'user' => $user,
             'title' => 'Проверка расписания',
@@ -32,7 +33,7 @@ switch ($page) {
     case 'course-check':
         if (!can_manage($user)) redirect('/');
         $rows = [];
-        foreach (list_courses($pdo, 'комплектование') as $course) {
+        foreach (courses_for($pdo, $user, 'комплектование') as $course) {
             $apps = list_applications($pdo, $course['id']);
             $rows[] = [
                 'course' => $course,
@@ -58,7 +59,7 @@ switch ($page) {
             'subtitle' => 'Выберите курс, чтобы сформировать приказы, ведомости, УТП и расписание',
             'active' => '/?page=reports',
             'view' => 'reports_hub',
-            'courses' => list_courses($pdo),
+            'courses' => courses_for($pdo, $user),
         ]);
         break;
 
@@ -70,7 +71,7 @@ switch ($page) {
             'subtitle' => 'Зачисленные слушатели, которым нужно выдать документ',
             'active' => '/?page=print',
             'view' => 'print',
-            'queue' => list_print_queue($pdo),
+            'queue' => list_print_queue($pdo, scope_manager_id($user)),
         ]);
         break;
 
@@ -100,6 +101,13 @@ switch ($page) {
         $app = $stmt->fetch();
         if (!$app || ($user['role'] === 'listener' && $app['user_id'] !== $user['id'])) {
             redirect('/');
+        }
+        if ($user['role'] !== 'listener') {
+            $appCourse = get_course($pdo, $app['course_id']);
+            if (!$appCourse || !user_can_manage_course($user, $appCourse)) {
+                flash_set('danger', 'Нет доступа к этой заявке');
+                redirect('/');
+            }
         }
         render('application', [
             'user' => $user,

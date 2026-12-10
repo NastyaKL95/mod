@@ -28,6 +28,9 @@ if ($user['role'] === 'listener') {
         ['/?page=reports', 'Отчёты', ['/?page=reports']],
         ['/?page=print', 'Печать', ['/?page=print']],
     ];
+    if (is_admin($user)) {
+        $nav[] = ['/?page=users', 'Пользователи', ['/?page=users']];
+    }
 }
 
 $isActive = static function (array $prefixes) use ($activeKey): bool {
@@ -51,13 +54,13 @@ $isActive = static function (array $prefixes) use ($activeKey): bool {
       <?php endforeach; ?>
     </nav>
     <div class="user-box">
-      <div class="user-chip" title="<?= h($user['full_name']) ?>">
+      <a class="user-chip" href="<?= h(url_for('/?page=profile')) ?>" title="Профиль: <?= h($user['full_name']) ?>">
         <span class="avatar"><?= h(initials($user['full_name'])) ?></span>
         <span class="u-meta min-w-0">
           <span class="u-name truncate" style="display:block;max-width:150px"><?= h(short_name($user['full_name'])) ?></span>
           <span class="u-role truncate" style="display:block"><?= h(role_label($user['role'])) ?></span>
         </span>
-      </div>
+      </a>
       <form method="post" action="<?= h(url_for('/actions/logout.php')) ?>">
         <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
       </form>

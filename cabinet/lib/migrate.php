@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '2';
+const SCHEMA_VERSION = '3';
 
 function apply_schema(PDO $pdo): void
 {
@@ -32,8 +32,30 @@ function apply_schema(PDO $pdo): void
         }
     }
     $pdo->exec("ALTER TABLE courses MODIFY utp_title VARCHAR(500) NOT NULL DEFAULT ''");
+    $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL");
+    seed_staff_accounts($pdo);
 
     $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['schema_version', SCHEMA_VERSION]);
+}
+
+/** В уже установленной демо-базе добавляет учётные записи администратора и управляющего. */
+function seed_staff_accounts(PDO $pdo): void
+{
+    $has = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email = ?');
+    $has->execute(['manager@iro.demo']);
+    if (!(int)$has->fetchColumn()) {
+        return;
+    }
+    $insert = $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,email_verified) VALUES (?,?,?,?,?,1)');
+    foreach (demo_accounts() as $account) {
+        if (!in_array($account['role'], ['admin', 'supervisor'], true)) {
+            continue;
+        }
+        $has->execute([$account['email']]);
+        if (!(int)$has->fetchColumn()) {
+            $insert->execute([new_id('usr_'), $account['email'], hash_password($account['password']), $account['full_name'], $account['role']]);
+        }
+    }
 }
 
 function ensure_schema(PDO $pdo): void

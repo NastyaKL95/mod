@@ -15,11 +15,11 @@
     <span>самост. <b><?= h(hours_fmt($ut['self_work'])) ?></b> <span class="muted">(в расписании <?= h(hours_fmt($totals['self'])) ?>)</span></span>
     <span><?= (float)$ut['total'] === (float)$totals['total'] ? '<span class="badge ok">расписание совпадает с УТП</span>' : '<span class="badge warn">всего по УТП ' . h(hours_fmt($ut['total'])) . ' ч., в расписании ' . h(hours_fmt($totals['total'])) . ' ч.</span>' ?></span>
   </div>
-  <?php elseif (can_manage($user)): ?>
+  <?php elseif (($canEdit ?? false)): ?>
   <div class="note-box" style="margin-bottom:1.25rem">У курса не выбран УТП. Выберите его на вкладке <a class="link" href="<?= h(url_for('/?page=course&id=' . urlencode($course['id']))) ?>">«Курс»</a> — темы из УТП появятся в подсказках при добавлении занятий.</div>
   <?php endif; ?>
 
-  <?php if (can_manage($user)): ?>
+  <?php if (($canEdit ?? false)): ?>
   <form method="post" action="<?= h(url_for('/actions/schedule_check_set.php')) ?>" class="note-box" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1.25rem">
     <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
     <input type="hidden" name="back" value="course">
@@ -63,7 +63,7 @@
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><?php if (can_manage($user)): ?><th></th><?php endif; ?></tr></thead>
+      <thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($items as $item): ?>
         <tr>
@@ -74,7 +74,7 @@
           <td><?= h($item['group_name'] ?? '—') ?></td>
           <td><?= h((string)$item['hours']) ?></td>
           <td><?= h($item['teacher_name'] ?: '—') ?></td>
-          <?php if (can_manage($user)): ?>
+          <?php if (($canEdit ?? false)): ?>
           <td style="text-align:right">
             <form method="post" action="<?= h(url_for('/actions/schedule_delete.php')) ?>" onsubmit="return confirm('Удалить занятие?')">
               <input type="hidden" name="id" value="<?= h($item['id']) ?>">

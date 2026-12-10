@@ -36,7 +36,7 @@ if ($user['role'] === 'printer') {
     return;
 }
 
-$courses = list_courses($pdo);
+$courses = courses_for($pdo, $user);
 $staffing = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'комплектование'; }));
 $current = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'текущий'; }));
 $planning = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'планирование'; }));
@@ -52,7 +52,7 @@ foreach ($staffing as $course) {
     }
 }
 $scheduleIssues = count(array_filter($courses, static function ($c) { return $c['schedule_check'] !== 'проверено'; }));
-$printWaiting = count(array_filter(list_print_queue($pdo), static function ($q) { return empty($q['printed_at']); }));
+$printWaiting = count(array_filter(list_print_queue($pdo, scope_manager_id($user)), static function ($q) { return empty($q['printed_at']); }));
 
 render('dashboard_manager', [
     'user' => $user,
@@ -69,4 +69,6 @@ render('dashboard_manager', [
     'unverified' => $unverified,
     'scheduleIssues' => $scheduleIssues,
     'printWaiting' => $printWaiting,
+    'overview' => can_oversee($user) ? manager_overview($pdo) : [],
+    'unassigned' => count(array_filter($courses, static function ($c) { return empty($c['manager_id']); })),
 ]);

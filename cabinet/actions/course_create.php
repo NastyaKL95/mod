@@ -38,7 +38,7 @@ if ($utp) {
 $id = new_id('crs_');
 $pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_id,academic_year,hours,status,start_date,end_date)
   VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute([
-    $id, $code, $programId, $utp ? $utp['id'] : null, $utp ? $utp['title'] : '', $user['id'],
+    $id, $code, $programId, $utp ? $utp['id'] : null, $utp ? $utp['title'] : '', (can_oversee($user) && post('manager_id')) ? post('manager_id') : $user['id'],
     post('academic_year') ?: date('Y'), $hours, $status,
     post('start_date') ?: null, post('end_date') ?: null,
 ]);

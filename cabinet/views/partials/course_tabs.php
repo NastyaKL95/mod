@@ -9,7 +9,7 @@ $tabs = [
     'schedule' => 'Расписание',
     'reports' => 'Отчеты',
 ];
-if (!can_manage($user)) {
+if (!($canEdit ?? can_manage($user))) {
     $tabs = ['schedule' => 'Расписание'];
 }
 ?>

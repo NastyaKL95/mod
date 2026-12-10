@@ -12,7 +12,7 @@ if (!isset(reports_list()[$reportId])) {
     exit;
 }
 $course = get_course($pdo, $courseId);
-if (!$course) {
+if (!$course || !user_can_manage_course($user, $course)) {
     http_response_code(404);
     echo 'Курс не найден';
     exit;

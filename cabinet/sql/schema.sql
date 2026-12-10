@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NULL,
   full_name VARCHAR(255) NOT NULL,
-  role ENUM('listener','manager','printer','teacher','admin') NOT NULL,
+  role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL,
   phone VARCHAR(64) NULL,
   yandex_id VARCHAR(64) NULL UNIQUE,
   email_verified TINYINT NOT NULL DEFAULT 0,

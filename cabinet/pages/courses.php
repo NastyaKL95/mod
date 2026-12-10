@@ -30,6 +30,11 @@ $current = (string)($filterStatus ?? '');
           <div class="field"><label>Дата начала</label><input type="date" name="start_date"></div>
           <div class="field"><label>Дата окончания</label><input type="date" name="end_date"></div>
           <div class="field"><label>Учебный год</label><input name="academic_year" value="<?= h(date('Y')) ?>"></div>
+          <?php if (can_oversee($user)): ?>
+          <div class="field"><label>Руководитель курсов</label>
+            <select name="manager_id"><?php foreach (($managers ?? []) as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id'] === $user['id'] ? 'selected' : '' ?>><?= h($m['full_name']) ?></option><?php endforeach; ?></select>
+          </div>
+          <?php endif; ?>
           <div class="field"><label>Статус</label>
             <select name="status"><?php foreach (['планирование','комплектование','текущий'] as $s): ?><option <?= $current === $s ? 'selected' : '' ?>><?= h($s) ?></option><?php endforeach; ?></select>
           </div>
