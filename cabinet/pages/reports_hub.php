@@ -1,3 +1,4 @@
+<?php require __DIR__ . '/../views/partials/reports_tabs.php'; ?>
 <div class="panel" style="overflow:hidden">
   <div class="table-wrap">
   <table class="table">
