@@ -29,7 +29,7 @@ if ($user['role'] === 'listener') {
         ['/?page=print', 'Печать', ['/?page=print']],
     ];
     if (is_admin($user)) {
-        $nav[] = ['/?page=users', 'Пользователи', ['/?page=users']];
+        $nav[] = ['/?page=users', 'Администрирование', ['/?page=users', '/?page=templates']];
     }
 }
 

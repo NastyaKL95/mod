@@ -1,0 +1,5 @@
+<?php $adminTab = $adminTab ?? ''; ?>
+<div class="segmented" style="margin:0 0 1.25rem">
+  <a class="<?= $adminTab === 'users' ? 'active' : '' ?>" href="<?= h(url_for('/?page=users')) ?>">Пользователи</a>
+  <a class="<?= $adminTab === 'templates' ? 'active' : '' ?>" href="<?= h(url_for('/?page=templates')) ?>">Шаблоны документов</a>
+</div>

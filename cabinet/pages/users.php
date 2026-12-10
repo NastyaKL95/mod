@@ -4,6 +4,7 @@ foreach (all_roles() as $r) {
     $roleFilters[$r] = role_label($r);
 }
 ?>
+<?php $adminTab = 'users'; require __DIR__ . '/../views/partials/admin_tabs.php'; ?>
 <div class="space-y">
   <div class="grid-4">
     <?php foreach ([['admin', 'rose'], ['supervisor', 'sand'], ['manager', 'sage'], ['listener', 'sky']] as [$r, $tone]): ?>

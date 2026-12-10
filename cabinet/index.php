@@ -100,6 +100,35 @@ switch ($page) {
             'users' => list_users($pdo, $roleFilter),
         ]);
         break;
+    case 'templates':
+        if (!is_admin($user)) redirect('/');
+        $docs = document_types();
+        $placeholders = [];
+        foreach (array_keys($docs) as $docId) {
+            try {
+                $placeholders[$docId] = docx_template_placeholders(template_path($docId));
+            } catch (Throwable $e) {
+                $placeholders[$docId] = null;
+            }
+        }
+        $storageDir = documents_storage_dir();
+        if (!is_dir($storageDir)) {
+            @mkdir($storageDir, 0775, true);
+        }
+        render('templates', [
+            'user' => $user,
+            'title' => 'Шаблоны документов',
+            'subtitle' => 'Приказы, ведомости, удостоверения и дипломы формируются из этих шаблонов Word',
+            'active' => '/?page=templates',
+            'view' => 'templates',
+            'docs' => $docs,
+            'records' => doc_template_records($pdo),
+            'placeholders' => $placeholders,
+            'courses' => list_courses($pdo),
+            'storageDir' => $storageDir,
+            'storageWritable' => is_dir($storageDir) && is_writable($storageDir),
+        ]);
+        break;
     case 'profile':
         render('profile', [
             'user' => $user,
