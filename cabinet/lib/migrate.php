@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '4';
+const SCHEMA_VERSION = '5';
 
 function apply_schema(PDO $pdo): void
 {

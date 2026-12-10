@@ -161,6 +161,33 @@ CREATE TABLE IF NOT EXISTS doc_templates (
   uploaded_at DATETIME NOT NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  ip VARCHAR(45) NOT NULL,
+  success TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  KEY idx_la_email (email, created_at),
+  KEY idx_la_ip (ip, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME NOT NULL,
+  user_id VARCHAR(40) NULL,
+  user_name VARCHAR(255) NULL,
+  user_role VARCHAR(32) NULL,
+  action VARCHAR(64) NOT NULL,
+  summary TEXT NOT NULL,
+  course_id VARCHAR(40) NULL,
+  entity_id VARCHAR(64) NULL,
+  ip VARCHAR(45) NULL,
+  KEY idx_audit_created (created_at),
+  KEY idx_audit_user (user_id, created_at),
+  KEY idx_audit_action (action, created_at),
+  KEY idx_audit_course (course_id, created_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS app_meta (
   k VARCHAR(64) PRIMARY KEY,
   v VARCHAR(255) NOT NULL

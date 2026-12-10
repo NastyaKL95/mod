@@ -46,7 +46,9 @@ if ($missingExtensions && php_sapi_name() !== 'cli') {
     exit;
 }
 
+require_once __DIR__ . '/security.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    security_boot();
     session_start();
 }
 
@@ -79,3 +81,5 @@ try {
     }
     throw $e;
 }
+
+csrf_guard();
