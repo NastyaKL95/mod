@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '3';
+const SCHEMA_VERSION = '4';
 
 function apply_schema(PDO $pdo): void
 {
@@ -20,6 +20,9 @@ function apply_schema(PDO $pdo): void
         ],
         'courses' => [
             'utp_id' => 'VARCHAR(40) NULL',
+        ],
+        'applications' => [
+            'registration_number' => 'VARCHAR(64) NULL',
         ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');

@@ -34,7 +34,7 @@ set_exception_handler(static function (Throwable $e): void {
     );
 });
 
-$missingExtensions = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip'], static function ($ext) {
+$missingExtensions = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip', 'dom'], static function ($ext) {
     return !extension_loaded($ext);
 }));
 if ($missingExtensions && php_sapi_name() !== 'cli') {

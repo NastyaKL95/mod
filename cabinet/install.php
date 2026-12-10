@@ -13,7 +13,7 @@ require_once __DIR__ . '/lib/migrate.php';
 $messages = [];
 $error = null;
 
-$missing = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip'], static function ($ext) {
+$missing = array_values(array_filter(['pdo_mysql', 'mbstring', 'zip', 'dom'], static function ($ext) {
     return !extension_loaded($ext);
 }));
 
@@ -234,11 +234,21 @@ function seed_demo(PDO $pdo): void
         'confirmaccuracy' => true,
     ];
 
+    $workplaces = [
+        ['МБДОУ «Детский сад №12»', 'Воспитатель', 'Чита (город)'],
+        ['МДОУ детский сад «Чебурашка» с. Угдан', 'Воспитатель', 'Читинский район'],
+        ['МДОУ ЦРР детский сад № 7 «Алёнушка» п. Первомайский', 'Педагог-психолог', 'Шилкинский район'],
+        ['МБДОУ «Детский сад № 83»', 'Старший воспитатель', 'Чита (город)'],
+    ];
     foreach ($listenerIds as $idx => $listenerId) {
         $status = $idx === 0 ? 'pending' : ($idx === 1 ? 'accepted' : 'enrolled');
+        $wp = $workplaces[$idx % count($workplaces)];
+        $statement['workplace'] = $wp[0];
+        $statement['position'] = $wp[1];
+        $statement['district'] = $wp[2];
         $pdo->prepare('INSERT INTO applications (
-            id,course_id,user_id,group_id,status,statement_data,contract_accepted,statement_verified,certificate_number
-          ) VALUES (?,?,?,?,?,?,?,?,?)')
+            id,course_id,user_id,group_id,status,statement_data,contract_accepted,statement_verified,certificate_number,registration_number
+          ) VALUES (?,?,?,?,?,?,?,?,?,?)')
             ->execute([
                 new_id('app_'),
                 $courseId,
@@ -248,7 +258,8 @@ function seed_demo(PDO $pdo): void
                 json_encode($statement, JSON_UNESCAPED_UNICODE),
                 in_array($status, ['accepted', 'enrolled'], true) ? 1 : 0,
                 $status === 'enrolled' ? 1 : 0,
-                $status === 'enrolled' ? ('У-' . (2900 + $idx)) : null,
+                $status === 'enrolled' ? ('752417' . (290000 + $idx)) : null,
+                $status === 'enrolled' ? ('ПП-2026/' . (100 + $idx)) : null,
             ]);
     }
 }

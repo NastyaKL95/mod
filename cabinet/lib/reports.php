@@ -1,158 +1,554 @@
 <?php
 declare(strict_types=1);
 
-function build_report_docx(string $reportId, array $course, array $applications, array $schedule, ?array $utpStructure = null): string
-{
-    $title = reports_list()[$reportId] ?? 'Отчет';
-    $enrolled = array_values(array_filter(
-        $applications,
-        static function ($a) { return in_array($a['status'], ['accepted', 'enrolled', 'completed'], true); }));
+require_once __DIR__ . '/docx_template.php';
 
-    $rowsHtml = '';
-    if (in_array($reportId, ['vedomost_udst', 'vedomost_diplom'], true)) {
-        foreach ($enrolled as $i => $a) {
-            $num = $reportId === 'vedomost_udst'
-                ? ($a['certificate_number'] ?: '—')
-                : ($a['diploma_number'] ?: '—');
-            $rowsHtml .= '<tr><td>' . ($i + 1) . '</td><td>' . h($a['full_name'] ?? '') . '</td><td>' . h($num) . '</td><td></td></tr>';
+/** Документы, которые формируются из шаблонов Word. */
+function document_types(): array
+{
+    $docs = [];
+    foreach (reports_list() as $id => $title) {
+        $docs[$id] = ['title' => $title, 'kind' => 'report'];
+    }
+    $docs['certificate'] = ['title' => 'Удостоверение о повышении квалификации', 'kind' => 'print'];
+    $docs['diploma'] = ['title' => 'Диплом о профессиональной переподготовке', 'kind' => 'print'];
+    return $docs;
+}
+
+/** Какие списки (строки таблиц) обычно используются в документе — для подсказки администратору. */
+function document_lists(string $docId): array
+{
+    $map = [
+        'vedomost_udst' => ['l'], 'vedomost_diplom' => ['l'],
+        'ek_enroll' => ['l'], 'ek_expelled' => ['l'], 'ek_ending' => ['l'], 'ek_ending_pp' => ['l'],
+        'rasp' => ['s'], 'ek_load' => ['t'], 'etp' => ['m', 'i'], 'ek_titul' => [],
+        'certificate' => ['l'], 'diploma' => ['l'],
+    ];
+    return $map[$docId] ?? ['l', 's', 't', 'm', 'i'];
+}
+
+function placeholder_reference(): array
+{
+    return [
+        'common' => [
+            'course_code' => 'Код курса',
+            'program' => 'Название программы (полное)',
+            'program_short' => 'Название программы (сокращённое)',
+            'program_kind' => 'Вид программы: повышение квалификации / профессиональная переподготовка',
+            'program_kind_word' => '«повышения квалификации» или «переподготовки»',
+            'course_kind' => '«повышения квалификации» или «профессиональной переподготовки»',
+            'department' => 'Подразделение (кафедра)',
+            'utp_title' => 'Название выбранного УТП',
+            'start_date' => 'Дата начала, дд.мм.гггг',
+            'end_date' => 'Дата окончания, дд.мм.гггг',
+            'year' => 'Учебный год курса',
+            'hours' => 'Объём программы, ч.',
+            'hours_done' => 'Часов в расписании',
+            'funding' => 'Вид финансирования',
+            'funding_text' => 'Финансирование для приказа («за счет средств субсидии…»)',
+            'format' => 'Форма проведения',
+            'category' => 'Категория слушателей',
+            'location' => 'Место проведения',
+            'manager' => 'Руководитель (куратор) курсов — ФИО полностью',
+            'manager_short' => 'Руководитель курсов — Фамилия И.О.',
+            'manager_acc' => 'Руководитель курсов в винительном падеже («назначить Москвину Светлану Валерьевну»)',
+            'groups_count' => 'Количество учебных групп',
+            'listeners_count' => 'Количество слушателей в документе',
+            'enroll_order_number' => 'Номер приказа о зачислении',
+            'enroll_order_date' => 'Дата приказа о зачислении, дд.мм.гггг',
+            'enroll_order_date_text' => 'Дата приказа о зачислении: «19 октября 2026 г.»',
+            'enroll_order_date_long' => 'Дата приказа о зачислении: «19» октября 2026 года',
+            'end_order_number' => 'Номер приказа об окончании',
+            'end_order_date' => 'Дата приказа об окончании, дд.мм.гггг',
+            'end_order_date_text' => 'Дата приказа об окончании: «20 ноября 2026 г.»',
+            'end_order_date_long' => 'Дата приказа об окончании: «20» ноября 2026 года',
+            'expel_order_number' => 'Номер приказа об отчислении',
+            'expel_order_date' => 'Дата приказа об отчислении, дд.мм.гггг',
+            'expel_order_date_long' => 'Дата приказа об отчислении: «05» ноября 2026 года',
+            'today' => 'Сегодняшняя дата, дд.мм.гггг',
+            'city' => 'Город выдачи документа',
+            'issue_date' => 'Дата выдачи удостоверения/диплома (дата приказа об окончании или сегодня)',
+            'utp_total' => 'УТП: всего часов',
+            'utp_lecture' => 'УТП: лекции, итого',
+            'utp_practice' => 'УТП: практика, итого',
+            'utp_self' => 'УТП: самостоятельная работа, итого',
+            'load_total' => 'Нагрузка: всего часов',
+            'load_lp' => 'Нагрузка: лекционно-практические, итого',
+            'load_att' => 'Нагрузка: итоговая аттестация, итого',
+        ],
+        'lists' => [
+            'l' => ['Слушатели: строка таблицы повторяется для каждого слушателя, в удостоверении и дипломе — страница на слушателя', [
+                'n' => '№ по порядку', 'fio' => 'ФИО', 'lastname' => 'Фамилия', 'firstname' => 'Имя', 'patronymic' => 'Отчество',
+                'fio_short' => 'Фамилия И.О.', 'workplace' => 'Место работы', 'position' => 'Должность', 'district' => 'Город / район',
+                'doc_number' => 'Номер удостоверения/диплома', 'reg_number' => 'Регистрационный номер',
+                'certificate_number' => 'Номер удостоверения', 'diploma_number' => 'Номер диплома',
+                'snils' => 'СНИЛС', 'birthdate' => 'Дата рождения', 'email' => 'Email', 'phone' => 'Телефон', 'group' => 'Группа',
+                'status' => 'Статус заявки',
+            ]],
+            's' => ['Занятия расписания: строка повторяется для каждого занятия', [
+                'n' => '№', 'date' => 'Дата (только в первой строке дня)', 'date_full' => 'Дата в каждой строке',
+                'time' => 'Время «09:00 - 12:10»', 'start' => 'Начало', 'hours' => 'Часы', 'topic' => 'Тема',
+                'type' => 'Вид занятия', 'teacher' => 'Преподаватель (Фамилия И.О.)', 'teacher_full' => 'Преподаватель (ФИО)',
+                'subgroup' => 'Подгруппа', 'group' => 'Группа',
+            ]],
+            't' => ['Преподаватели (аудиторная нагрузка): строка на преподавателя', [
+                'n' => '№', 'fio' => 'ФИО', 'degree' => 'Учёная степень', 'hours' => 'Часов всего',
+                'lecture_practice' => 'Лекционно-практические', 'attestation' => 'Итоговая аттестация', 'manager_hours' => 'Руководство курсами',
+            ]],
+            'm' => ['Модули УТП: строка модуля, строки тем ${i.*} — сразу под ней', [
+                'n' => '№ модуля', 'title' => 'Название', 'total' => 'Всего часов', 'lecture' => 'Лекции',
+                'practice' => 'Практика', 'self' => 'Самостоятельная работа', 'control' => 'Форма контроля',
+            ]],
+            'i' => ['Темы модуля УТП', [
+                'n' => '№ «1.1»', 'title' => 'Тема', 'total' => 'Всего часов', 'lecture' => 'Лекции',
+                'practice' => 'Практика', 'self' => 'Самостоятельная работа',
+            ]],
+        ],
+    ];
+}
+
+/** Все известные метки: «key» и «prefix.key». */
+function known_placeholders(): array
+{
+    $ref = placeholder_reference();
+    $keys = array_keys($ref['common']);
+    foreach ($ref['lists'] as $prefix => [, $fields]) {
+        foreach (array_keys($fields) as $field) {
+            $keys[] = $prefix . '.' . $field;
         }
-        $body = '<h2>' . h($title) . '</h2>'
-            . '<p>Курс ' . h($course['code']) . ': ' . h($course['program_title'] ?? $course['utp_title']) . '</p>'
-            . '<table border="1" cellpadding="4" cellspacing="0"><tr><th>№</th><th>ФИО</th><th>Номер</th><th>Подпись</th></tr>'
-            . $rowsHtml . '</table>';
-    } elseif ($reportId === 'etp' && $utpStructure) {
-        foreach ($utpStructure['modules'] as $m) {
-            $t = $m['totals'];
-            $rowsHtml .= '<tr><td>' . h($m['title']) . '</td><td>' . hours_fmt($t['total']) . '</td><td>' . hours_fmt($t['lecture'])
-                . '</td><td>' . hours_fmt($t['practice']) . '</td><td>' . hours_fmt($t['self_work']) . '</td><td>' . h((string)$m['control_form']) . '</td></tr>';
-            foreach ($m['items'] as $it) {
-                $sum = (float)$it['lecture'] + (float)$it['practice'] + (float)$it['self_work'];
-                $rowsHtml .= '<tr><td>    ' . h($it['topic_title']) . '</td><td>' . hours_fmt($sum) . '</td><td>' . hours_fmt($it['lecture'])
-                    . '</td><td>' . hours_fmt($it['practice']) . '</td><td>' . hours_fmt($it['self_work']) . '</td><td></td></tr>';
-            }
+    }
+    return $keys;
+}
+
+function documents_storage_dir(): string
+{
+    global $config;
+    $dir = (string)($config['storage_dir'] ?? (__DIR__ . '/../storage'));
+    return rtrim($dir, '/\\') . '/templates';
+}
+
+function default_template_path(string $docId): string
+{
+    return __DIR__ . '/../templates/docx/' . $docId . '.docx';
+}
+
+function uploaded_template_path(string $docId): string
+{
+    return documents_storage_dir() . '/' . $docId . '.docx';
+}
+
+function template_path(string $docId): string
+{
+    $uploaded = uploaded_template_path($docId);
+    return is_file($uploaded) ? $uploaded : default_template_path($docId);
+}
+
+function background_path(string $docId): ?string
+{
+    foreach (['png', 'jpg'] as $ext) {
+        $path = documents_storage_dir() . '/' . $docId . '_bg.' . $ext;
+        if (is_file($path)) {
+            return $path;
         }
-        $t = $utpStructure['totals'];
-        $rowsHtml .= '<tr><td>Итого</td><td>' . hours_fmt($t['total']) . '</td><td>' . hours_fmt($t['lecture']) . '</td><td>'
-            . hours_fmt($t['practice']) . '</td><td>' . hours_fmt($t['self_work']) . '</td><td></td></tr>';
-        return make_docx_from_document_xml(utp_document_xml($course, $rowsHtml));
-    } elseif ($reportId === 'rasp' || $reportId === 'etp') {
-        foreach ($schedule as $i => $s) {
-            $rowsHtml .= '<tr><td>' . ($i + 1) . '</td><td>' . h(format_date($s['session_date'])) . '</td><td>'
-                . h($s['start_time']) . '</td><td>' . h($s['topic']) . '</td><td>' . h($s['session_type'])
-                . '</td><td>' . h((string)$s['hours']) . '</td></tr>';
+    }
+    return null;
+}
+
+function sample_background_path(string $docId): string
+{
+    return __DIR__ . '/../templates/backgrounds/' . $docId . '_sample.png';
+}
+
+function doc_template_records(PDO $pdo): array
+{
+    $rows = [];
+    foreach ($pdo->query('SELECT t.*, u.full_name AS uploaded_by_name FROM doc_templates t LEFT JOIN users u ON u.id = t.uploaded_by') as $row) {
+        $rows[$row['id']] = $row;
+    }
+    return $rows;
+}
+
+function date_parts(?string $date): ?array
+{
+    if (!$date) {
+        return null;
+    }
+    $ts = strtotime($date);
+    if (!$ts) {
+        return null;
+    }
+    $months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    return [date('d', $ts), $months[(int)date('n', $ts)], date('Y', $ts)];
+}
+
+function date_text(?string $date): string
+{
+    $p = date_parts($date);
+    return $p ? ((int)$p[0]) . ' ' . $p[1] . ' ' . $p[2] . ' г.' : '«___» ____________ 20__ г.';
+}
+
+function date_long(?string $date): string
+{
+    $p = date_parts($date);
+    return $p ? '«' . $p[0] . '» ' . $p[1] . ' ' . $p[2] . ' года' : '«___» ____________ 20__ года';
+}
+
+function split_fio(string $fio): array
+{
+    $parts = preg_split('/\s+/u', trim($fio)) ?: [];
+    return [$parts[0] ?? '', $parts[1] ?? '', implode(' ', array_slice($parts, 2))];
+}
+
+function fio_short(?string $fio): string
+{
+    if (!$fio) {
+        return '';
+    }
+    [$last, $first, $middle] = split_fio($fio);
+    $initials = ($first !== '' ? mb_substr($first, 0, 1) . '.' : '') . ($middle !== '' ? mb_substr($middle, 0, 1) . '.' : '');
+    return trim($last . ' ' . $initials);
+}
+
+/** ФИО в винительном падеже (кого?) — упрощённые правила для русских имён. */
+function fio_accusative(?string $fio): string
+{
+    if (!$fio) {
+        return '';
+    }
+    [$last, $first, $middle] = split_fio($fio);
+    $female = (bool)preg_match('/(вна|чна|кызы)$/u', $middle) || ($middle === '' && preg_match('/[ая]$/u', $first));
+    $ends = static function (string $w, string $suffix): bool {
+        return mb_substr($w, -mb_strlen($suffix)) === $suffix;
+    };
+    $cut = static function (string $w, int $n): string {
+        return mb_substr($w, 0, mb_strlen($w) - $n);
+    };
+    $vowelEnd = static function (string $w): bool {
+        return (bool)preg_match('/[аеёиоуыэюяь]$/u', $w);
+    };
+
+    if ($female) {
+        if ($ends($last, 'ая')) {
+            $last = $cut($last, 2) . 'ую';
+        } elseif ($ends($last, 'а')) {
+            $last = $cut($last, 1) . 'у';
+        } elseif ($ends($last, 'я')) {
+            $last = $cut($last, 1) . 'ю';
         }
-        $body = '<h2>' . h($title) . '</h2>'
-            . '<p>' . h($course['program_title'] ?? $course['utp_title']) . '</p>'
-            . '<table border="1" cellpadding="4" cellspacing="0"><tr><th>№</th><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Часы</th></tr>'
-            . $rowsHtml . '</table>';
+        if ($ends($first, 'а')) {
+            $first = $cut($first, 1) . 'у';
+        } elseif ($ends($first, 'я')) {
+            $first = $cut($first, 1) . 'ю';
+        }
+        if ($ends($middle, 'на')) {
+            $middle = $cut($middle, 1) . 'у';
+        }
     } else {
-        $list = '';
-        foreach ($enrolled as $i => $a) {
-            $list .= '<p>' . ($i + 1) . '. ' . h($a['full_name'] ?? '') . '</p>';
+        if ($ends($last, 'ий') || $ends($last, 'ой')) {
+            $last = $cut($last, 2) . 'ого';
+        } elseif ($ends($last, 'а')) {
+            $last = $cut($last, 1) . 'у';
+        } elseif ($ends($last, 'ь')) {
+            $last = $cut($last, 1) . 'я';
+        } elseif ($last !== '' && !$vowelEnd($last)) {
+            $last .= 'а';
         }
-        $body = '<h2>' . h($title) . '</h2>'
-            . '<p>Программа: ' . h($course['program_title'] ?? $course['utp_title']) . '</p>'
-            . '<p>Код курса: ' . h($course['code']) . '</p>'
-            . '<p>Сроки: ' . h(format_date($course['start_date'] ?? null)) . ' — ' . h(format_date($course['end_date'] ?? null)) . '</p>'
-            . '<p>Руководитель: ' . h($course['manager_name'] ?? '—') . '</p>'
-            . '<h3>Список слушателей</h3>' . $list;
+        if ($ends($first, 'й') || $ends($first, 'ь')) {
+            $first = $cut($first, 1) . 'я';
+        } elseif ($ends($first, 'а')) {
+            $first = $cut($first, 1) . 'у';
+        } elseif ($ends($first, 'я')) {
+            $first = $cut($first, 1) . 'ю';
+        } elseif ($first !== '' && !$vowelEnd($first)) {
+            $first .= 'а';
+        }
+        if ($middle !== '' && $ends($middle, 'ич')) {
+            $middle .= 'а';
+        }
     }
-
-    $documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        . '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        . '<w:body>' . html_to_word_paragraphs(
-            'МИНИСТЕРСТВО ОБРАЗОВАНИЯ ЗАБАЙКАЛЬСКОГО КРАЯ'
-            . "\nГУ ДПО «ИНСТИТУТ РАЗВИТИЯ ОБРАЗОВАНИЯ ЗАБАЙКАЛЬСКОГО КРАЯ»\n\n"
-            . strip_tags(str_replace(['</p>', '</h2>', '</h3>', '<br>', '</tr>'], ["\n", "\n", "\n", "\n", "\n"], $body))
-        ) . '</w:body></w:document>';
-
-    return make_docx_from_document_xml($documentXml);
+    return trim($last . ' ' . $first . ' ' . $middle);
 }
 
-function html_to_word_paragraphs(string $text): string
+/** «09:00 - 12:10»: академический час 45 минут, перерыв 10 минут между парами. */
+function session_time_range(?string $start, $hours): string
 {
-    $lines = preg_split("/\r\n|\n|\r/", $text) ?: [];
-    $xml = '';
-    foreach ($lines as $line) {
-        $line = trim(html_entity_decode($line, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        $xml .= '<w:p><w:r><w:t xml:space="preserve">' . xml_escape($line) . '</w:t></w:r></w:p>';
+    if (!$start) {
+        return '';
     }
-    return $xml;
+    $ts = strtotime('2000-01-01 ' . $start);
+    if (!$ts) {
+        return (string)$start;
+    }
+    $h = (float)$hours;
+    if ($h <= 0) {
+        return date('H:i', $ts);
+    }
+    $pairs = (int)ceil($h / 2);
+    $minutes = (int)round($h * 45 + max(0, $pairs - 1) * 10);
+    return date('H:i', $ts) . ' - ' . date('H:i', $ts + $minutes * 60);
 }
 
-function xml_escape(string $value): string
+function course_program(PDO $pdo, string $programId): array
 {
-    return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $stmt = $pdo->prepare('SELECT * FROM programs WHERE id = ?');
+    $stmt->execute([$programId]);
+    return $stmt->fetch() ?: [];
 }
 
-function make_docx_from_document_xml(string $documentXml): string
+function course_template_vars(PDO $pdo, array $course): array
 {
-    $tmp = tempnam(sys_get_temp_dir(), 'docx');
-    $zip = new ZipArchive();
-    $zip->open($tmp, ZipArchive::OVERWRITE);
-    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?>'
-        . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-        . '<Default Extension="xml" ContentType="application/xml"/>'
-        . '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
-        . '</Types>');
-    $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?>'
-        . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
-        . '</Relationships>');
-    $zip->addFromString('word/document.xml', $documentXml);
-    $zip->close();
-    $binary = file_get_contents($tmp) ?: '';
-    @unlink($tmp);
-    return $binary;
-}
-
-function utp_document_xml(array $course, string $rowsHtml): string
-{
-    $p = static function (string $text, bool $bold = false, string $align = 'left'): string {
-        return '<w:p><w:pPr><w:jc w:val="' . $align . '"/></w:pPr><w:r>' . ($bold ? '<w:rPr><w:b/></w:rPr>' : '')
-            . '<w:t xml:space="preserve">' . xml_escape($text) . '</w:t></w:r></w:p>';
+    global $config;
+    $program = course_program($pdo, (string)$course['program_id']);
+    $isPp = ($program['kind'] ?? 'ПК') === 'ПП';
+    $funding = (string)($course['funding_type'] ?? '');
+    $fundingText = $funding;
+    if (mb_stripos($funding, 'гос') !== false) {
+        $fundingText = 'за счет средств субсидии на выполнение государственного задания';
+    } elseif (mb_stripos($funding, 'плат') !== false || mb_stripos($funding, 'внебюдж') !== false) {
+        $fundingText = 'на платной основе';
+    }
+    $hoursDone = 0.0;
+    foreach (list_schedule($pdo, (string)$course['id']) as $s) {
+        $hoursDone += (float)$s['hours'];
+    }
+    $num = static function ($v): string {
+        $v = trim(preg_replace('/^№\s*/u', '', (string)$v));
+        return $v === '' ? '______' : $v;
     };
-    $cell = static function (string $text, bool $bold = false, int $width = 1400): string {
-        return '<w:tc><w:tcPr><w:tcW w:w="' . $width . '" w:type="dxa"/></w:tcPr><w:p><w:r>' . ($bold ? '<w:rPr><w:b/></w:rPr>' : '')
-            . '<w:t xml:space="preserve">' . xml_escape($text) . '</w:t></w:r></w:p></w:tc>';
+    $date = static function ($v): string {
+        return $v ? format_date($v) : '__.__.____';
     };
-    $widths = [4200, 1000, 1000, 1000, 1100, 1700];
-    $header = ['Наименование модулей и тем', 'Всего, ч.', 'Лекции', 'Практика', 'Самост. работа', 'Форма контроля'];
-    $rows = '<w:tr>';
-    foreach ($header as $i => $text) {
-        $rows .= $cell($text, true, $widths[$i]);
+
+    return [
+        'course_code' => (string)$course['code'],
+        'program' => (string)($program['title'] ?? $course['program_title'] ?? ''),
+        'program_short' => (string)(($program['short_title'] ?? '') ?: ($program['title'] ?? '')),
+        'program_kind' => $isPp ? 'профессиональная переподготовка' : 'повышение квалификации',
+        'program_kind_word' => $isPp ? 'переподготовки' : 'повышения квалификации',
+        'course_kind' => $isPp ? 'профессиональной переподготовки' : 'повышения квалификации',
+        'department' => (string)($program['department'] ?? ''),
+        'utp_title' => (string)(($course['utp_name'] ?? '') ?: ($course['utp_title'] ?? '')),
+        'start_date' => format_date($course['start_date'] ?? null),
+        'end_date' => format_date($course['end_date'] ?? null),
+        'year' => (string)(($course['academic_year'] ?? '') ?: date('Y')),
+        'hours' => (string)(int)($course['hours'] ?? 0),
+        'hours_done' => hours_fmt($hoursDone),
+        'funding' => $funding,
+        'funding_text' => $fundingText,
+        'format' => (string)($course['format'] ?? ''),
+        'category' => (string)($course['listener_category'] ?? ''),
+        'location' => (string)($course['location'] ?? ''),
+        'manager' => (string)($course['manager_name'] ?? ''),
+        'manager_short' => fio_short($course['manager_name'] ?? ''),
+        'manager_acc' => fio_accusative($course['manager_name'] ?? ''),
+        'groups_count' => (string)count(list_groups($pdo, (string)$course['id'])),
+        'enroll_order_number' => $num($course['enroll_order_number'] ?? null),
+        'enroll_order_date' => $date($course['enroll_order_date'] ?? null),
+        'enroll_order_date_text' => date_text($course['enroll_order_date'] ?? null),
+        'enroll_order_date_long' => date_long($course['enroll_order_date'] ?? null),
+        'end_order_number' => $num($course['end_order_number'] ?? null),
+        'end_order_date' => $date($course['end_order_date'] ?? null),
+        'end_order_date_text' => date_text($course['end_order_date'] ?? null),
+        'end_order_date_long' => date_long($course['end_order_date'] ?? null),
+        'expel_order_number' => $num($course['expel_order_number'] ?? null),
+        'expel_order_date' => $date($course['expel_order_date'] ?? null),
+        'expel_order_date_long' => date_long($course['expel_order_date'] ?? null),
+        'today' => date('d.m.Y'),
+        'city' => (string)($config['org']['city'] ?? 'Чита'),
+        'issue_date' => format_date(($course['end_order_date'] ?? null) ?: date('Y-m-d')),
+        'utp_total' => '', 'utp_lecture' => '', 'utp_practice' => '', 'utp_self' => '',
+    ];
+}
+
+function listener_template_row(array $app, int $n, bool $isPp): array
+{
+    $st = json_decode((string)($app['statement_data'] ?? ''), true) ?: [];
+    [$last, $first, $middle] = split_fio((string)($app['full_name'] ?? ''));
+    $certificate = (string)($app['certificate_number'] ?? '');
+    $diploma = (string)($app['diploma_number'] ?? '');
+    return [
+        'n' => (string)$n,
+        'fio' => (string)($app['full_name'] ?? ''),
+        'lastname' => $last,
+        'firstname' => $first,
+        'patronymic' => $middle,
+        'fio_short' => fio_short($app['full_name'] ?? ''),
+        'workplace' => (string)($st['workplace'] ?? ''),
+        'position' => (string)($st['position'] ?? ''),
+        'district' => (string)($st['district'] ?? ''),
+        'doc_number' => $isPp ? ($diploma ?: $certificate) : ($certificate ?: $diploma),
+        'reg_number' => (string)($app['registration_number'] ?? ''),
+        'certificate_number' => $certificate,
+        'diploma_number' => $diploma,
+        'snils' => (string)($st['snils'] ?? ''),
+        'birthdate' => format_date($st['birthdate'] ?? null),
+        'email' => (string)($app['email'] ?? ''),
+        'phone' => (string)($st['phone'] ?? ''),
+        'group' => (string)($app['group_name'] ?? ''),
+        'status' => app_status_label((string)($app['status'] ?? '')),
+    ];
+}
+
+function report_listener_statuses(string $docId): array
+{
+    switch ($docId) {
+        case 'ek_enroll':
+            return ['accepted', 'enrolled', 'completed', 'expelled'];
+        case 'ek_expelled':
+            return ['expelled'];
+        case 'ek_ending':
+        case 'ek_ending_pp':
+        case 'vedomost_udst':
+        case 'vedomost_diplom':
+        case 'certificate':
+        case 'diploma':
+            return ['enrolled', 'completed'];
+        default:
+            return ['accepted', 'enrolled', 'completed'];
     }
-    $rows .= '</w:tr>';
-    preg_match_all('#<tr>(.*?)</tr>#s', $rowsHtml, $trs);
-    foreach ($trs[1] as $tr) {
-        preg_match_all('#<td>(.*?)</td>#s', $tr, $tds);
-        $isModule = isset($tds[1][5]) && strpos($tds[1][0], '    ') !== 0;
-        $rows .= '<w:tr>';
-        foreach ($tds[1] as $i => $td) {
-            $text = trim(html_entity_decode($td, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            if ($i === 0 && !$isModule && $text !== 'Итого') {
-                $text = '– ' . $text;
+}
+
+/** Значения меток и списки для документа по курсу. */
+function report_template_data(PDO $pdo, string $docId, array $course): array
+{
+    $vars = course_template_vars($pdo, $course);
+    $isPp = $vars['course_kind'] === 'профессиональной переподготовки' || $docId === 'vedomost_diplom';
+    $statuses = report_listener_statuses($docId);
+    $listeners = [];
+    foreach (list_applications($pdo, (string)$course['id']) as $app) {
+        if (in_array($app['status'], $statuses, true)) {
+            $listeners[] = listener_template_row($app, count($listeners) + 1, $isPp);
+        }
+    }
+    $vars['listeners_count'] = (string)count($listeners);
+
+    $sessions = [];
+    $prevDate = null;
+    $load = [];
+    foreach (list_schedule($pdo, (string)$course['id']) as $i => $s) {
+        $date = format_date($s['session_date']);
+        $sessions[] = [
+            'n' => (string)($i + 1),
+            'date' => $date !== $prevDate ? $date : '',
+            'date_full' => $date,
+            'time' => session_time_range($s['start_time'] ?? null, $s['hours']),
+            'start' => (string)($s['start_time'] ?? ''),
+            'hours' => hours_fmt($s['hours']),
+            'topic' => (string)$s['topic'],
+            'type' => (string)$s['session_type'],
+            'teacher' => fio_short($s['teacher_name'] ?? ''),
+            'teacher_full' => (string)($s['teacher_name'] ?? ''),
+            'subgroup' => ($s['subgroup'] ?? '') === 'нет' ? '' : (string)($s['subgroup'] ?? ''),
+            'group' => (string)($s['group_name'] ?? ''),
+        ];
+        $prevDate = $date;
+        $teacher = (string)($s['teacher_name'] ?? '');
+        if ($teacher === '') {
+            continue;
+        }
+        if (!isset($load[$teacher])) {
+            $load[$teacher] = ['lp' => 0.0, 'att' => 0.0];
+        }
+        if (mb_stripos((string)$s['session_type'], 'аттестац') !== false) {
+            $load[$teacher]['att'] += (float)$s['hours'];
+        } else {
+            $load[$teacher]['lp'] += (float)$s['hours'];
+        }
+    }
+    $teachers = [];
+    $tot = ['all' => 0.0, 'lp' => 0.0, 'att' => 0.0];
+    foreach ($load as $name => $h) {
+        $teachers[] = [
+            'n' => (string)(count($teachers) + 1),
+            'fio' => $name,
+            'degree' => '',
+            'hours' => hours_fmt($h['lp'] + $h['att']),
+            'lecture_practice' => hours_fmt($h['lp']),
+            'attestation' => hours_fmt($h['att']),
+            'manager_hours' => '',
+        ];
+        $tot['all'] += $h['lp'] + $h['att'];
+        $tot['lp'] += $h['lp'];
+        $tot['att'] += $h['att'];
+    }
+    $vars['load_total'] = hours_fmt($tot['all']);
+    $vars['load_lp'] = hours_fmt($tot['lp']);
+    $vars['load_att'] = hours_fmt($tot['att']);
+
+    $modules = [];
+    $utp = !empty($course['utp_id']) ? utp_structure($pdo, (string)$course['utp_id']) : null;
+    if ($utp) {
+        foreach ($utp['modules'] as $mi => $m) {
+            $items = [];
+            foreach ($m['items'] as $ii => $it) {
+                $items[] = [
+                    'n' => ($mi + 1) . '.' . ($ii + 1),
+                    'title' => (string)$it['topic_title'],
+                    'total' => hours_fmt((float)$it['lecture'] + (float)$it['practice'] + (float)$it['self_work']),
+                    'lecture' => hours_fmt($it['lecture']),
+                    'practice' => hours_fmt($it['practice']),
+                    'self' => hours_fmt($it['self_work']),
+                ];
             }
-            $rows .= $cell($text, $isModule || $text === 'Итого', $widths[$i] ?? 1200);
+            $modules[] = [
+                'n' => (string)($mi + 1),
+                'title' => (string)$m['title'],
+                'total' => hours_fmt($m['totals']['total']),
+                'lecture' => hours_fmt($m['totals']['lecture']),
+                'practice' => hours_fmt($m['totals']['practice']),
+                'self' => hours_fmt($m['totals']['self_work']),
+                'control' => (string)($m['control_form'] ?? ''),
+                '_children' => ['i' => $items],
+            ];
         }
-        $rows .= '</w:tr>';
+        $vars['utp_total'] = hours_fmt($utp['totals']['total']);
+        $vars['utp_lecture'] = hours_fmt($utp['totals']['lecture']);
+        $vars['utp_practice'] = hours_fmt($utp['totals']['practice']);
+        $vars['utp_self'] = hours_fmt($utp['totals']['self_work']);
     }
-    $border = '<w:tblBorders>' . implode('', array_map(static function ($side) {
-        return '<w:' . $side . ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
-    }, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])) . '</w:tblBorders>';
 
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        . '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
-        . $p('МИНИСТЕРСТВО ОБРАЗОВАНИЯ ЗАБАЙКАЛЬСКОГО КРАЯ', true, 'center')
-        . $p('ГУ ДПО «ИНСТИТУТ РАЗВИТИЯ ОБРАЗОВАНИЯ ЗАБАЙКАЛЬСКОГО КРАЯ»', true, 'center')
-        . $p('')
-        . $p('УЧЕБНО-ТЕМАТИЧЕСКИЙ ПЛАН', true, 'center')
-        . $p('дополнительной профессиональной программы', false, 'center')
-        . $p('«' . (string)($course['utp_name'] ?? $course['program_title']) . '»', true, 'center')
-        . $p('Курс ' . $course['code'] . ', объём ' . (int)$course['hours'] . ' ч.', false, 'center')
-        . $p('')
-        . '<w:tbl><w:tblPr><w:tblW w:w="10000" w:type="dxa"/>' . $border . '</w:tblPr>' . $rows . '</w:tbl>'
-        . '<w:sectPr><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1134"/></w:sectPr>'
-        . '</w:body></w:document>';
+    return [$vars, ['l' => $listeners, 's' => $sessions, 't' => $teachers, 'm' => $modules]];
+}
+
+function build_report_docx(PDO $pdo, string $reportId, array $course, ?string $templatePath = null): string
+{
+    [$vars, $lists] = report_template_data($pdo, $reportId, $course);
+    return docx_render_template($templatePath ?? template_path($reportId), $vars, $lists);
+}
+
+/** Удостоверения/дипломы: по странице на каждого слушателя. */
+function build_print_docx(PDO $pdo, string $docId, array $course, array $apps, bool $withBackground, ?string $templatePath = null): string
+{
+    $vars = course_template_vars($pdo, $course);
+    $isPp = $docId === 'diploma';
+    $pages = [];
+    foreach (array_values($apps) as $i => $app) {
+        $page = [];
+        foreach (listener_template_row($app, $i + 1, $isPp) as $key => $value) {
+            $page['l.' . $key] = $value;
+        }
+        $pages[] = $page;
+    }
+    $vars['listeners_count'] = (string)count($pages);
+    $options = ['pages' => $pages ?: [[]]];
+    $bg = $withBackground ? background_path($docId) : null;
+    if ($bg) {
+        $options['background'] = $bg;
+    }
+    return docx_render_template($templatePath ?? template_path($docId), $vars, [], $options);
+}
+
+function print_doc_for_course(PDO $pdo, array $course): string
+{
+    $program = course_program($pdo, (string)$course['program_id']);
+    return ($program['kind'] ?? 'ПК') === 'ПП' ? 'diploma' : 'certificate';
+}
+
+function send_docx(string $binary, string $filename): void
+{
+    header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    header("Content-Disposition: attachment; filename=\"document.docx\"; filename*=UTF-8''" . rawurlencode($filename));
+    header('Content-Length: ' . strlen($binary));
+    echo $binary;
+    exit;
 }

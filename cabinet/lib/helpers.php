@@ -144,6 +144,19 @@ function all_roles(): array
     return ['listener', 'teacher', 'printer', 'manager', 'supervisor', 'admin'];
 }
 
+function plural_ru(int $n, string $one, string $few, string $many): string
+{
+    $n = abs($n) % 100;
+    $n1 = $n % 10;
+    if ($n > 10 && $n < 20) {
+        return $many;
+    }
+    if ($n1 > 1 && $n1 < 5) {
+        return $few;
+    }
+    return $n1 === 1 ? $one : $many;
+}
+
 function role_badge_tone(string $role): string
 {
     $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'manager' => 'ok', 'teacher' => 'brand', 'printer' => 'info'];

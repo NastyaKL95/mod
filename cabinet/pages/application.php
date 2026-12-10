@@ -25,6 +25,7 @@
       <div class="field"><label>Дата выдачи диплома</label><input type="date" name="diploma_date" value="<?= h($s['diploma_date'] ?? '') ?>" required></div>
       <div class="field"><label>Место работы</label><input name="workplace" value="<?= h($s['workplace'] ?? '') ?>" required></div>
       <div class="field"><label>Должность</label><input name="position" value="<?= h($s['position'] ?? '') ?>" required></div>
+      <div class="field"><label>Город / район</label><input name="district" value="<?= h($s['district'] ?? '') ?>" placeholder="Чита (город), Читинский район…" required></div>
       <div class="field"><label>Стаж в должности</label><input name="experience_position" value="<?= h($s['experience_position'] ?? '') ?>" required></div>
       <div class="field"><label>Педагогический стаж</label><input name="pedagogical_experience" value="<?= h($s['pedagogical_experience'] ?? '') ?>" required></div>
       <div class="field"><label>Преподаваемые предметы</label><input name="subjects" value="<?= h($s['subjects'] ?? '') ?>" required></div>

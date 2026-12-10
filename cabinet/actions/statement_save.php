@@ -25,6 +25,7 @@ $data = [
     'diploma_date' => post('diploma_date'),
     'workplace' => post('workplace'),
     'position' => post('position'),
+    'district' => post('district'),
     'experience_position' => post('experience_position'),
     'pedagogical_experience' => post('pedagogical_experience'),
     'subjects' => post('subjects'),

@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS applications (
   statement_verified_by VARCHAR(40) NULL,
   statement_verified_at DATETIME NULL,
   certificate_number VARCHAR(64) NULL,
+  registration_number VARCHAR(64) NULL,
   diploma_number VARCHAR(64) NULL,
   printed_at DATETIME NULL,
   printed_by VARCHAR(40) NULL,
@@ -151,6 +152,13 @@ CREATE TABLE IF NOT EXISTS schedule_items (
   start_time VARCHAR(16) NOT NULL,
   teacher_id VARCHAR(40) NULL,
   CONSTRAINT fk_sch_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS doc_templates (
+  id VARCHAR(64) PRIMARY KEY,
+  original_name VARCHAR(255) NOT NULL,
+  uploaded_by VARCHAR(40) NULL,
+  uploaded_at DATETIME NOT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS app_meta (
