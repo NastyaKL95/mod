@@ -14,7 +14,7 @@
 
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Слушатель</th><th>Заявление</th><th>Статус</th><th>Группа</th><th>Действия</th></tr></thead>
+    <thead><tr><th>Слушатель</th><th>Заявление</th><th>Сканы</th><th>Статус</th><th>Группа</th><th>Действия</th></tr></thead>
     <tbody>
     <?php foreach ($apps as $a): ?>
       <tr>
@@ -23,6 +23,12 @@
           <?php if ((int)$a['statement_verified']): ?><span class="badge ok">проверено</span>
           <?php elseif (!empty($a['statement_data'])): ?><span class="badge info">заполнено</span>
           <?php else: ?><span class="badge">нет</span><?php endif; ?>
+        </td>
+        <td><?php $sc = $scans[$a['id']] ?? null; $kinds = count(application_file_kinds()); ?>
+          <?php if (!$sc): ?><span class="muted">—</span>
+          <?php elseif ($sc['uploaded'] > 0): ?><a class="badge warn" href="<?= h(url_for('/?page=application&id=' . urlencode($a['id']) . '#scans')) ?>">на проверке: <?= (int)$sc['uploaded'] ?></a>
+          <?php elseif ($sc['rejected'] > 0): ?><span class="badge danger">нужно переделать</span>
+          <?php else: ?><span class="badge <?= $sc['accepted'] >= $kinds ? 'ok' : 'info' ?>">приняты <?= (int)$sc['accepted'] ?> из <?= $kinds ?></span><?php endif; ?>
         </td>
         <td><?= app_status_badge($a['status']) ?></td>
         <td><?= h($a['group_name'] ?: '—') ?></td>
@@ -51,7 +57,7 @@
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$apps): ?><tr><td colspan="5" class="empty">Заявок на курс пока нет.</td></tr><?php endif; ?>
+    <?php if (!$apps): ?><tr><td colspan="6" class="empty">Заявок на курс пока нет.</td></tr><?php endif; ?>
     </tbody>
   </table>
   </div>

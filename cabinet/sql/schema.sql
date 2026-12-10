@@ -133,6 +133,8 @@ CREATE TABLE IF NOT EXISTS applications (
   diploma_number VARCHAR(64) NULL,
   printed_at DATETIME NULL,
   printed_by VARCHAR(40) NULL,
+  issued_at DATETIME NULL,
+  issued_by VARCHAR(40) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL,
   UNIQUE KEY uq_app_course_user (course_id, user_id),
@@ -151,6 +153,7 @@ CREATE TABLE IF NOT EXISTS schedule_items (
   hours DECIMAL(5,1) NOT NULL DEFAULT 2,
   start_time VARCHAR(16) NOT NULL,
   teacher_id VARCHAR(40) NULL,
+  room VARCHAR(100) NULL,
   CONSTRAINT fk_sch_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -159,6 +162,34 @@ CREATE TABLE IF NOT EXISTS doc_templates (
   original_name VARCHAR(255) NOT NULL,
   uploaded_by VARCHAR(40) NULL,
   uploaded_at DATETIME NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS doc_variants (
+  id VARCHAR(40) PRIMARY KEY,
+  doc_id VARCHAR(64) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  uploaded_by VARCHAR(40) NULL,
+  uploaded_at DATETIME NOT NULL,
+  KEY idx_variant_doc (doc_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS application_files (
+  id VARCHAR(40) PRIMARY KEY,
+  application_id VARCHAR(40) NOT NULL,
+  kind VARCHAR(32) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(255) NOT NULL,
+  mime VARCHAR(100) NOT NULL,
+  size INT NOT NULL DEFAULT 0,
+  status VARCHAR(16) NOT NULL DEFAULT 'uploaded',
+  comment VARCHAR(1000) NULL,
+  uploaded_by VARCHAR(40) NULL,
+  uploaded_at DATETIME NOT NULL,
+  reviewed_by VARCHAR(40) NULL,
+  reviewed_at DATETIME NULL,
+  KEY idx_files_app (application_id),
+  CONSTRAINT fk_files_app FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS login_attempts (

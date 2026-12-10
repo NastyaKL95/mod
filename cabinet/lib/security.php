@@ -196,9 +196,11 @@ function audit_action_labels(): array
         'application.verify' => 'Заявление проверено',
         'application.statement' => 'Изменено заявление',
         'application.contract' => 'Принят договор',
+        'application.scan' => 'Сканы документов',
         'print.numbers' => 'Номера бланков',
         'print.mark' => 'Отмечена печать',
         'print.download' => 'Сформированы удостоверения',
+        'print.issued' => 'Документ выдан',
         'course.create' => 'Создан курс',
         'course.update' => 'Изменён курс',
         'course.group' => 'Группы',
@@ -212,7 +214,9 @@ function audit_action_labels(): array
         'template.upload' => 'Загружен шаблон',
         'template.reset' => 'Возвращён стандартный шаблон',
         'template.background' => 'Фон документа',
+        'template.variant' => 'Варианты шаблона',
         'report.download' => 'Сформирован отчёт',
+        'report.stats' => 'Выгрузка статистики',
     ];
 }
 

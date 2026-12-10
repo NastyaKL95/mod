@@ -8,6 +8,28 @@
     <?= app_status_badge($app['status']) ?>
   </div>
 
+  <?php require __DIR__ . '/../views/partials/listener_steps.php'; ?>
+
+  <?php if (!empty($app['printed_at'])): $docWord = $docKind === 'diploma' ? 'Диплом' : 'Удостоверение'; ?>
+    <div class="ready-box <?= !empty($app['issued_at']) ? 'issued' : '' ?>">
+      <div class="ready-ico"><?= !empty($app['issued_at']) ? '✓' : '★' ?></div>
+      <div style="flex:1;min-width:240px">
+        <?php if (!empty($app['issued_at'])): ?>
+          <strong><?= h($docWord) ?> выдан <?= h(format_date($app['issued_at'])) ?></strong>
+          <p>Электронную копию можно скачать в любой момент.</p>
+        <?php else: ?>
+          <strong><?= h($docWord) ?> готов — можно забрать</strong>
+          <p>Получить документ можно <?= h(issue_place()) ?>.</p>
+        <?php endif; ?>
+        <div class="muted" style="font-size:.9rem">№ <?= h(($docKind === 'diploma' ? ($app['diploma_number'] ?: $app['certificate_number']) : $app['certificate_number']) ?: '—') ?><?= $app['registration_number'] ? ' · рег. № ' . h($app['registration_number']) : '' ?></div>
+      </div>
+      <div class="doc-actions">
+        <?php if ($pdf): ?><a class="btn btn-primary btn-sm" target="_blank" href="<?= h(url_for('/actions/my_certificate.php?app_id=' . urlencode($app['id']) . '&format=pdf')) ?>">Электронная копия (PDF)</a><?php endif; ?>
+        <a class="btn <?= $pdf ? 'btn-ghost' : 'btn-primary' ?> btn-sm" href="<?= h(url_for('/actions/my_certificate.php?app_id=' . urlencode($app['id']))) ?>">Электронная копия (Word)</a>
+      </div>
+    </div>
+  <?php endif; ?>
+
   <div class="form-section" style="margin-top:1.6rem">Заявление</div>
   <form method="post" action="<?= h(url_for('/actions/statement_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($app['id']) ?>">
@@ -44,4 +66,54 @@
     <label class="check"><input type="checkbox" name="accepted" <?= !empty($app['contract_accepted'])?'checked':'' ?> required> С условиями договора ознакомлен(а) и согласен(на)</label>
     <button class="btn btn-primary" type="submit">Принять договор</button>
   </form>
+
+  <hr class="divider">
+  <div class="form-section" id="scans">Подписанные документы</div>
+  <p class="muted" style="margin-top:0">Скачайте заявление и договор — в них уже подставлены ваши данные. Распечатайте, подпишите и загрузите скан или фото (PDF, JPG или PNG, до <?= (int)(SCAN_MAX_BYTES / 1048576) ?> МБ). Руководитель курса проверит документы.</p>
+  <div class="grid-2 scans-grid">
+    <?php foreach (application_file_kinds() as $kind => $kindTitle): $f = $files[$kind] ?? null; $docName = $kind === 'statement' ? 'заявление' : 'договор'; ?>
+    <div class="scan-card">
+      <div class="scan-head">
+        <strong><?= h($kindTitle) ?></strong>
+        <?= $f ? application_file_status_badge($f['status']) : '<span class="badge warn">не загружен</span>' ?>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/listener_document.php?app_id=' . urlencode($app['id']) . '&doc=' . $kind)) ?>">Скачать <?= h($docName) ?> (Word)</a>
+        <?php if ($pdf): ?><a class="btn btn-ghost btn-sm" target="_blank" href="<?= h(url_for('/actions/listener_document.php?app_id=' . urlencode($app['id']) . '&doc=' . $kind . '&format=pdf')) ?>">PDF для печати</a><?php endif; ?>
+      </div>
+      <?php if ($f): ?>
+        <div class="scan-file">
+          <a class="link" target="_blank" href="<?= h(url_for('/actions/application_file.php?id=' . urlencode($f['id']))) ?>"><?= h($f['original_name']) ?></a>
+          <span class="muted">· <?= h(number_format($f['size'] / 1024, 0, ',', ' ')) ?> КБ · <?= h(date('d.m.Y H:i', strtotime($f['uploaded_at']))) ?></span>
+        </div>
+        <?php if ($f['status'] === 'rejected' && $f['comment']): ?>
+          <div class="scan-comment"><b>Что исправить:</b> <?= h($f['comment']) ?></div>
+        <?php elseif ($f['status'] === 'accepted'): ?>
+          <div class="muted" style="font-size:.88rem">Принят<?= $f['reviewed_by_name'] ? ': ' . h(short_name($f['reviewed_by_name'])) : '' ?><?= $f['reviewed_at'] ? ', ' . h(format_date($f['reviewed_at'])) : '' ?><?= $f['comment'] ? ' · ' . h($f['comment']) : '' ?></div>
+        <?php endif; ?>
+      <?php endif; ?>
+      <?php if ($user['role'] !== 'printer' && (!$f || $f['status'] !== 'accepted' || $user['role'] !== 'listener')): ?>
+        <form method="post" enctype="multipart/form-data" action="<?= h(url_for('/actions/application_file_upload.php')) ?>" class="upload-form">
+          <input type="hidden" name="application_id" value="<?= h($app['id']) ?>"><input type="hidden" name="kind" value="<?= h($kind) ?>">
+          <label class="file-pick"><input type="file" name="scan" accept="application/pdf,image/jpeg,image/png" required onchange="this.closest('form').querySelector('.file-name').textContent=this.files[0]?this.files[0].name:''"><span><?= $f ? 'Заменить скан' : 'Выбрать скан' ?></span></label>
+          <span class="file-name muted"></span>
+          <button class="btn btn-primary btn-sm" type="submit">Загрузить</button>
+        </form>
+      <?php endif; ?>
+      <?php if ($f && can_manage($user) && $f['status'] !== 'accepted'): ?>
+        <form method="post" action="<?= h(url_for('/actions/application_file_review.php')) ?>" class="review-form">
+          <input type="hidden" name="id" value="<?= h($f['id']) ?>">
+          <input class="input-sm" name="comment" placeholder="Комментарий (обязателен при отклонении)">
+          <button class="btn btn-primary btn-sm" name="decision" value="accept" type="submit">Принять</button>
+          <button class="btn btn-danger btn-sm" name="decision" value="reject" type="submit">Отклонить</button>
+        </form>
+      <?php endif; ?>
+      <?php if ($f && $user['role'] !== 'printer' && ($user['role'] !== 'listener' || $f['status'] !== 'accepted')): ?>
+        <form method="post" action="<?= h(url_for('/actions/application_file_delete.php')) ?>" onsubmit="return confirm('Удалить файл?')" style="margin-top:.4rem">
+          <input type="hidden" name="id" value="<?= h($f['id']) ?>"><button class="btn btn-ghost btn-sm" type="submit">Удалить файл</button>
+        </form>
+      <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
 </div>
