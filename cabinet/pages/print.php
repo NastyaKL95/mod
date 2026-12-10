@@ -12,6 +12,7 @@ foreach ($queue as $item) {
 }
 $docTitles = ['certificate' => 'Удостоверение', 'diploma' => 'Диплом'];
 ?>
+<?php require __DIR__ . '/../views/partials/print_tabs.php'; ?>
 <div class="space-y">
   <div class="panel">
     <form class="print-tools" method="get" action="<?= h(url_for('/actions/certificate_download.php')) ?>" id="print-form">
@@ -40,8 +41,11 @@ $docTitles = ['certificate' => 'Удостоверение', 'diploma' => 'Ди�
       <label class="check"><input type="checkbox" name="only" value="waiting"> только ожидающие печати</label>
       <button class="btn btn-primary" type="submit" <?= $courseOptions ? '' : 'disabled' ?>>Сформировать (Word)</button>
       <?php if ($pdf): ?><button class="btn btn-ghost" type="submit" name="format" value="pdf" formtarget="_blank" <?= $courseOptions ? '' : 'disabled' ?>>Просмотр PDF</button><?php endif; ?>
+      <button class="btn btn-ghost" type="submit" form="number-form" title="Присвоить следующие свободные номера по маске всем ожидающим печати слушателям выбранного курса" <?= $courseOptions ? '' : 'disabled' ?>>Присвоить номера</button>
     </form>
+    <form method="post" action="<?= h(url_for('/actions/print_number.php')) ?>" id="number-form"><input type="hidden" name="course_id" id="number-course"></form>
     <p class="hint" style="padding:0 1.25rem 1rem;margin:0">Документ собирается из шаблона Word — каждый слушатель на отдельной странице. Вариант шаблона подходит только к своему документу: вариант диплома не применится к курсу повышения квалификации.<?php if (is_admin($user)): ?> Шаблоны, варианты и фон загружаются в разделе <a class="link" href="<?= h(url_for('/?page=templates')) ?>">«Шаблоны документов»</a>.<?php endif; ?> Без галочки «с фоном» документ удобно печатать на готовых бланках.</p>
+    <p class="hint" style="padding:0 1.25rem 1rem;margin:-.5rem 0 0">Номера, выделенные пунктиром, предложены автоматически по маске<?= can_oversee($user) ? ' (настраивается во вкладке «Нумерация»)' : '' ?>. Чтобы номера попали в документ Word, сначала нажмите «Присвоить номера», затем «Сформировать». Если поле оставить пустым, номер подставится сам при отметке печати. Номер бланка и регистрационный номер не могут повторяться.</p>
   </div>
 
   <div class="panel" style="overflow:hidden">
@@ -66,8 +70,9 @@ $docTitles = ['certificate' => 'Удостоверение', 'diploma' => 'Ди�
               <?php if (!$item['printed_at']): ?>
               <form method="post" action="<?= h(url_for('/actions/application_print.php')) ?>" style="display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end">
                 <input type="hidden" name="id" value="<?= h($item['id']) ?>">
-                <input class="input-sm" name="doc_number" placeholder="№ бланка" value="<?= h($docNumber ?? '') ?>" required>
-                <input class="input-sm" name="registration_number" placeholder="Рег. номер" value="<?= h($item['registration_number'] ?? '') ?>">
+                <?php $sg = $suggest[$item['id']] ?? []; ?>
+                <input class="input-sm <?= !empty($sg['blank']) ? 'auto-num' : '' ?>" name="doc_number" placeholder="№ бланка" value="<?= h(($docNumber ?: ($sg['blank'] ?? '')) ?? '') ?>" <?= !empty($sg['blank']) ? 'title="Предложен автоматически"' : '' ?>>
+                <input class="input-sm <?= !empty($sg['reg']) ? 'auto-num' : '' ?>" name="registration_number" placeholder="Рег. номер" value="<?= h(($item['registration_number'] ?: ($sg['reg'] ?? '')) ?? '') ?>" <?= !empty($sg['reg']) ? 'title="Предложен автоматически"' : '' ?>>
                 <button class="btn btn-ghost btn-sm" type="submit" name="save_only" value="1">Сохранить</button>
                 <button class="btn btn-primary btn-sm" type="submit">Отметить печать</button>
               </form>
@@ -104,6 +109,10 @@ $docTitles = ['certificate' => 'Удостоверение', 'diploma' => 'Ди�
     });
   };
   bg.addEventListener('change', sync);
+  var courseSel = document.querySelector('#print-form select[name=course_id]');
+  document.getElementById('number-form').addEventListener('submit', function () {
+    document.getElementById('number-course').value = courseSel ? courseSel.value : '';
+  });
   if (variant) variant.addEventListener('change', sync);
   document.getElementById('print-form').addEventListener('submit', function () {
     var old = this.querySelector('input[data-bg-off]');

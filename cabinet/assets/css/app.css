@@ -523,3 +523,10 @@ a.cal-event:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
 }
 .report-item .doc-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--brand-soft); display: grid; place-items: center; color: var(--brand-ink); flex-shrink: 0; }
 .cal-filters .check, .print-tools .check { margin: 0; }
+
+/* ---------- registry & numbering ---------- */
+.registry-filters { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; }
+.registry-table mark { background: #fbe7a8; color: inherit; border-radius: 3px; padding: 0 1px; }
+.num-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.input-sm.auto-num { border-style: dashed; border-color: var(--brand); background: #f7faf8; }

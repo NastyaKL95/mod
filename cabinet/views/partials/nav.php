@@ -16,7 +16,7 @@ if ($user['role'] === 'listener') {
 } elseif ($user['role'] === 'printer') {
     $nav = [
         ['/', 'Рабочий стол', ['/']],
-        ['/?page=print', 'Печать удостоверений', ['/?page=print']],
+        ['/?page=print', 'Печать удостоверений', ['/?page=print', '/?page=registry']],
     ];
 } else {
     $nav = [
@@ -26,7 +26,7 @@ if ($user['role'] === 'listener') {
         ['/?page=course-check', 'Заявки', ['/?page=course-check']],
         ['/?page=calendar', 'Расписание', ['/?page=schedule-check', '/?page=calendar']],
         ['/?page=reports', 'Отчёты', ['/?page=reports', '/?page=stats']],
-        ['/?page=print', 'Печать', ['/?page=print']],
+        ['/?page=print', 'Печать', ['/?page=print', '/?page=registry', '/?page=numbering']],
     ];
     if (is_admin($user)) {
         $nav[] = ['/?page=users', 'Администрирование', ['/?page=users', '/?page=templates', '/?page=audit']];

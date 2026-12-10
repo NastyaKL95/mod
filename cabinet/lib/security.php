@@ -201,6 +201,7 @@ function audit_action_labels(): array
         'print.mark' => 'Отмечена печать',
         'print.download' => 'Сформированы удостоверения',
         'print.issued' => 'Документ выдан',
+        'print.numbering' => 'Настройки нумерации',
         'course.create' => 'Создан курс',
         'course.update' => 'Изменён курс',
         'course.group' => 'Группы',
@@ -217,6 +218,7 @@ function audit_action_labels(): array
         'template.variant' => 'Варианты шаблона',
         'report.download' => 'Сформирован отчёт',
         'report.stats' => 'Выгрузка статистики',
+        'report.registry' => 'Выгрузка реестра документов',
     ];
 }
 

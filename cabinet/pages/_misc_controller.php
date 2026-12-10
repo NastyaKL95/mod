@@ -78,15 +78,74 @@ switch ($page) {
         ]);
         break;
 
+    case 'registry':
+        if (!can_print($user)) redirect('/');
+        $filters = registry_filters_from_request();
+        [$entries, $total] = registry_search($pdo, $filters, scope_manager_id($user), 50);
+        $years = $pdo->query('SELECT DISTINCT YEAR(printed_at) FROM applications WHERE printed_at IS NOT NULL ORDER BY 1 DESC')->fetchAll(PDO::FETCH_COLUMN);
+        render('registry', [
+            'user' => $user,
+            'title' => 'Реестр выданных документов',
+            'subtitle' => 'Напечатанные удостоверения и дипломы: поиск по номеру бланка, регистрационному номеру и ФИО',
+            'active' => '/?page=registry',
+            'view' => 'registry',
+            'filters' => $filters,
+            'entries' => $entries,
+            'total' => $total,
+            'perPage' => 50,
+            'years' => $years,
+            'duplicates' => number_duplicates($pdo),
+        ]);
+        break;
+
+    case 'numbering':
+        if (!can_oversee($user)) redirect('/');
+        $settings = numbering_settings($pdo);
+        $preview = [];
+        foreach (['certificate', 'diploma'] as $doc) {
+            foreach (['blank', 'reg'] as $field) {
+                $reserved = [];
+                $preview[$doc][$field] = numbering_next($pdo, $settings, $doc, $field, $reserved);
+            }
+        }
+        render('numbering', [
+            'user' => $user,
+            'title' => 'Нумерация документов',
+            'subtitle' => 'Маски номера бланка и регистрационного номера для автоматической подстановки при печати',
+            'active' => '/?page=numbering',
+            'view' => 'numbering',
+            'settings' => $settings,
+            'preview' => $preview,
+        ]);
+        break;
+
     case 'print':
         if (!can_print($user)) redirect('/');
+        $queue = list_print_queue($pdo, scope_manager_id($user));
+        $settings = numbering_settings($pdo);
+        $takenBlank = numbering_taken($pdo, 'blank');
+        $takenReg = numbering_taken($pdo, 'reg');
+        $resBlank = [];
+        $resReg = [];
+        $suggest = [];
+        foreach ($queue as $item) {
+            if ($item['printed_at']) {
+                continue;
+            }
+            $kind = $item['program_kind'] === 'ПП' ? 'diploma' : 'certificate';
+            $suggest[$item['id']] = [
+                'blank' => app_doc_number($item) === '' ? numbering_next($pdo, $settings, $kind, 'blank', $resBlank, $takenBlank) : null,
+                'reg' => trim((string)$item['registration_number']) === '' ? numbering_next($pdo, $settings, $kind, 'reg', $resReg, $takenReg) : null,
+            ];
+        }
         render('print', [
             'user' => $user,
             'title' => 'Печать удостоверений',
             'subtitle' => 'Зачисленные слушатели, которым нужно выдать документ',
             'active' => '/?page=print',
             'view' => 'print',
-            'queue' => list_print_queue($pdo, scope_manager_id($user)),
+            'queue' => $queue,
+            'suggest' => $suggest,
             'variants' => array_intersect_key(doc_variants($pdo), ['certificate' => 1, 'diploma' => 1]),
             'pdf' => pdf_available(),
         ]);

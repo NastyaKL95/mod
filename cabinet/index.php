@@ -169,6 +169,8 @@ switch ($page) {
     case 'my-schedule':
     case 'calendar':
     case 'stats':
+    case 'registry':
+    case 'numbering':
         require __DIR__ . '/pages/_misc_controller.php';
         break;
     default:

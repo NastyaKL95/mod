@@ -70,6 +70,7 @@ require_once __DIR__ . '/xlsx.php';
 require_once __DIR__ . '/pdf.php';
 require_once __DIR__ . '/listener.php';
 require_once __DIR__ . '/stats.php';
+require_once __DIR__ . '/numbering.php';
 
 try {
     $pdo = db_connect($config['db']);
