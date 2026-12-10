@@ -207,9 +207,9 @@ function seed_demo(PDO $pdo): void
         ['Итоговая аттестация', 'итоговая аттестация', '2026-11-20', 4, '10:00'],
     ];
     foreach ($schedule as $row) {
-        $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_type,subgroup,session_date,hours,start_time,teacher_id)
-                       VALUES (?,?,?,?,?,\'нет\',?,?,?,?)')
-            ->execute([new_id('sch_'), $courseId, $groupId, $row[0], $row[1], $row[2], $row[3], $row[4], $ids['teacher']]);
+        $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_type,subgroup,session_date,hours,start_time,teacher_id,room)
+                       VALUES (?,?,?,?,?,\'нет\',?,?,?,?,?)')
+            ->execute([new_id('sch_'), $courseId, $groupId, $row[0], $row[1], $row[2], $row[3], $row[4], $ids['teacher'], '305']);
     }
 
     $statement = [
@@ -261,6 +261,105 @@ function seed_demo(PDO $pdo): void
                 $status === 'enrolled' ? ('752417' . (290000 + $idx)) : null,
                 $status === 'enrolled' ? ('ПП-2026/' . (100 + $idx)) : null,
             ]);
+    }
+
+    seed_history($pdo, $ids, $listenerIds, $statement, [
+        'pk' => [$programPk, $utpPk72],
+        'kr' => [$programKr, $utpKr],
+        'current' => $currentId,
+    ]);
+}
+
+/** Завершённые курсы, второй преподаватель и занятия с аудиториями — для статистики и календаря. */
+function seed_history(PDO $pdo, array $ids, array $listenerIds, array $statement, array $refs): void
+{
+    $teacher2 = new_id('usr_');
+    $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,email_verified) VALUES (?,?,?,?,\'teacher\',1)')
+        ->execute([$teacher2, 'teacher2@iro.demo', hash_password('demo1234'), 'Громова Ирина Александровна']);
+
+    $people = [
+        ['Захарова Людмила Петровна', 'Агинский район', 'МБОУ «Агинская СОШ № 1»', 'Учитель информатики'],
+        ['Белоусов Сергей Андреевич', 'Краснокаменский район', 'МАОУ «СОШ № 4» г. Краснокаменск', 'Учитель математики'],
+        ['Новикова Елена Борисовна', 'Чита (город)', 'МБОУ «СОШ № 49»', 'Заместитель директора'],
+        ['Литвинова Ольга Викторовна', 'Нерчинский район', 'МОУ «Нерчинская СОШ № 1»', 'Учитель начальных классов'],
+        ['Ковалёв Артём Олегович', 'Борзинский район', 'МОУ «СОШ № 41» г. Борзя', 'Учитель физики'],
+        ['Тихонова Марина Игоревна', 'Читинский район', 'МОУ «СОШ с. Смоленка»', 'Учитель русского языка'],
+        ['Попова Галина Николаевна', 'Чита (город)', 'МБОУ «Лицей № 12»', 'Классный руководитель'],
+        ['Фёдорова Анастасия Сергеевна', 'Петровск-Забайкальский район', 'МОУ «СОШ № 1» г. Петровск-Забайкальский', 'Классный руководитель'],
+    ];
+    $peopleIds = [];
+    foreach ($people as $i => $p) {
+        $id = new_id('usr_');
+        $peopleIds[] = [$id, $p];
+        $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,email_verified) VALUES (?,?,?,?,\'listener\',1)')
+            ->execute([$id, 'listener' . ($i + 10) . '@iro.demo', hash_password('demo1234'), $p[0]]);
+    }
+
+    $finished = [
+        ['002801', $refs['pk'], 'Информационные технологии в образовании (72 ч.)', $ids['manager'], 'март', '2026-03-02', '2026-03-27', 72, 'госзадание', [0, 1, 2, 3, 4], [4]],
+        ['002855', $refs['kr'], 'Актуальные направления деятельности классного руководителя', $ids['manager2'], 'май', '2026-05-18', '2026-05-22', 16, 'договор', [5, 6, 7], []],
+    ];
+    $insertSchedule = $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_type,subgroup,session_date,hours,start_time,teacher_id,room)
+        VALUES (?,?,?,?,?,\'нет\',?,?,?,?,?)');
+    foreach ($finished as $n => [$code, [$programId, $utpId], $utpTitle, $managerId, $month, $start, $end, $hours, $funding, $who, $expelled]) {
+        $courseId = new_id('crs_');
+        $pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,
+            hours,status,schedule_check,applications_closed,listener_category,format,funding_type,location)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$courseId, $code, $programId, $utpId, $utpTitle, $managerId, '2026', $month, $start, $end, $hours, 'завершен', 'проверено', 1,
+                'Педагоги ОО', 'очная', $funding, 'г. Чита, ул. Учебная, 1']);
+        $groupId = new_id('grp_');
+        $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')->execute([$groupId, $courseId, 'Группа 1']);
+        $pdo->prepare('INSERT INTO course_teachers (id,course_id,teacher_id) VALUES (?,?,?)')->execute([new_id('ct_'), $courseId, $teacher2]);
+
+        $days = $n === 0
+            ? [['Нормативные основы цифровой трансформации образования', 'лекция', 4], ['Сервисы ФГИС «Моя школа»', 'практическое занятие', 6],
+               ['Интерактивные задания и онлайн-тесты', 'практическое занятие', 6], ['Видеоуроки и дистанционные занятия', 'лекция', 4],
+               ['Самостоятельная работа слушателей', 'самостоятельная работа', 4], ['Итоговая аттестация', 'итоговая аттестация', 4]]
+            : [['Федеральная рабочая программа воспитания', 'лекция', 4], ['План воспитательной работы класса', 'практическое занятие', 4],
+               ['Воспитательные технологии в работе с родителями', 'практическое занятие', 4], ['Итоговая аттестация', 'итоговая аттестация', 2]];
+        foreach ($days as $d => [$topic, $type, $h]) {
+            $date = date('Y-m-d', strtotime($start . ' +' . $d . ' days'));
+            $insertSchedule->execute([new_id('sch_'), $courseId, $groupId, $topic, $type, $date, $h, '09:00', $d % 2 ? $ids['teacher'] : $teacher2, $n === 0 ? '214' : '108']);
+        }
+
+        $members = [];
+        foreach ($who as $k) {
+            $members[] = $peopleIds[$k];
+        }
+        if ($n === 0) {
+            $members[] = [$listenerIds[0], ['Иванова Мария Петровна', 'Чита (город)', 'МБДОУ «Детский сад №12»', 'Воспитатель']];
+        }
+        foreach ($members as $m => [$userId, $p]) {
+            $st = $statement;
+            $st['district'] = $p[1];
+            $st['workplace'] = $p[2];
+            $st['position'] = $p[3];
+            $isExpelled = in_array($who[$m] ?? -1, $expelled, true);
+            $isMain = $userId === $listenerIds[0];
+            $printedAt = $isExpelled ? null : date('Y-m-d H:i:s', strtotime($end . ' 15:00'));
+            $issuedAt = ($isExpelled || $isMain || $m === 1) ? null : date('Y-m-d H:i:s', strtotime($end . ' +3 days 11:00'));
+            $pdo->prepare('INSERT INTO applications (id,course_id,user_id,group_id,status,statement_data,contract_accepted,statement_verified,
+                certificate_number,registration_number,printed_at,printed_by,issued_at,issued_by) VALUES (?,?,?,?,?,?,1,1,?,?,?,?,?,?)')
+                ->execute([new_id('app_'), $courseId, $userId, $groupId, $isExpelled ? 'expelled' : 'completed', json_encode($st, JSON_UNESCAPED_UNICODE),
+                    $isExpelled ? null : ('7524' . (2026000 + $n * 100 + $m)), $isExpelled ? null : ('ПК-2026/' . ($n * 100 + $m + 1)),
+                    $printedAt, $printedAt ? $ids['printer'] : null, $issuedAt, $issuedAt ? $ids['printer'] : null]);
+        }
+    }
+
+    $current = [
+        ['Нормативные основы цифровой трансформации образования', 'лекция', '2026-11-16', 4, '09:00', $teacher2, '214'],
+        ['Сервисы ФГИС «Моя школа»', 'практическое занятие', '2026-11-17', 6, '09:00', $teacher2, '214'],
+        ['Интерактивные задания и онлайн-тесты', 'практическое занятие', '2026-11-18', 4, '13:00', $ids['teacher'], '214'],
+        ['Видеоуроки и дистанционные занятия', 'практическое занятие', '2026-11-20', 4, '09:00', $ids['teacher'], '214'],
+        ['Самостоятельная работа слушателей', 'самостоятельная работа', '2026-11-24', 4, '09:00', $teacher2, ''],
+    ];
+    $groupStmt = $pdo->prepare('SELECT id FROM course_groups WHERE course_id = ? LIMIT 1');
+    $groupStmt->execute([$refs['current']]);
+    $currentGroup = $groupStmt->fetchColumn() ?: null;
+    $pdo->prepare('INSERT INTO course_teachers (id,course_id,teacher_id) VALUES (?,?,?)')->execute([new_id('ct_'), $refs['current'], $teacher2]);
+    foreach ($current as [$topic, $type, $date, $h, $time, $teacher, $room]) {
+        $insertSchedule->execute([new_id('sch_'), $refs['current'], $currentGroup, $topic, $type, $date, $h, $time, $teacher, $room !== '' ? $room : null]);
     }
 }
 ?>

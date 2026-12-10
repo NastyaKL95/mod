@@ -41,6 +41,7 @@ switch ($tab) {
         $vars['view'] = 'course_listeners';
         $vars['apps'] = list_applications($pdo, $id);
         $vars['groups'] = list_groups($pdo, $id);
+        $vars['scans'] = course_file_summary($pdo, $id);
         $stmt = $pdo->prepare("SELECT u.id, u.full_name FROM users u JOIN course_teachers ct ON ct.teacher_id=u.id WHERE ct.course_id=?");
         $stmt->execute([$id]);
         $vars['assignedTeachers'] = $stmt->fetchAll();
@@ -52,6 +53,8 @@ switch ($tab) {
         $vars['items'] = list_schedule($pdo, $id);
         $vars['groups'] = list_groups($pdo, $id);
         $vars['totals'] = schedule_totals($vars['items']);
+        $vars['conflicts'] = course_schedule_conflicts($pdo, $vars['items']);
+        $vars['rooms'] = $pdo->query("SELECT DISTINCT room FROM schedule_items WHERE room IS NOT NULL AND room <> '' ORDER BY room")->fetchAll(PDO::FETCH_COLUMN);
         $vars['utpStructure'] = !empty($course['utp_id']) ? utp_structure($pdo, $course['utp_id']) : null;
         $vars['teachers'] = $pdo->query("SELECT id, full_name FROM users WHERE role IN ('teacher','manager') ORDER BY full_name")->fetchAll();
         render('course_schedule', $vars);
@@ -59,7 +62,10 @@ switch ($tab) {
     case 'reports':
         $vars['view'] = 'course_reports';
         $vars['reports'] = reports_list();
-        $vars['printTitle'] = print_doc_for_course($pdo, $course) === 'diploma' ? 'Дипломы слушателей' : 'Удостоверения слушателей';
+        $vars['printDoc'] = print_doc_for_course($pdo, $course);
+        $vars['printTitle'] = $vars['printDoc'] === 'diploma' ? 'Дипломы слушателей' : 'Удостоверения слушателей';
+        $vars['variants'] = doc_variants($pdo);
+        $vars['pdf'] = pdf_available();
         render('course_reports', $vars);
         break;
     default:

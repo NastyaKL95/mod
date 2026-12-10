@@ -63,6 +63,21 @@ switch ($page) {
         ]);
         break;
 
+    case 'stats':
+        if (!can_manage($user)) redirect('/');
+        $filters = stats_filters_from_request($user);
+        render('stats', [
+            'user' => $user,
+            'title' => 'Статистика',
+            'subtitle' => 'Обученные по программам, районам и источникам финансирования, нагрузка преподавателей',
+            'active' => '/?page=stats',
+            'view' => 'stats',
+            'filters' => $filters,
+            'stats' => stats_collect($pdo, $filters, scope_manager_id($user)),
+            'managers' => can_oversee($user) ? list_managers($pdo) : [],
+        ]);
+        break;
+
     case 'print':
         if (!can_print($user)) redirect('/');
         render('print', [
@@ -72,6 +87,8 @@ switch ($page) {
             'active' => '/?page=print',
             'view' => 'print',
             'queue' => list_print_queue($pdo, scope_manager_id($user)),
+            'variants' => array_intersect_key(doc_variants($pdo), ['certificate' => 1, 'diploma' => 1]),
+            'pdf' => pdf_available(),
         ]);
         break;
 
@@ -120,6 +137,10 @@ switch ($page) {
             'view' => 'application',
             'app' => $app,
             'statement' => json_decode_array($app['statement_data']),
+            'files' => application_files($pdo, $app['id']),
+            'steps' => listener_steps($app, application_files($pdo, $app['id'])),
+            'docKind' => print_doc_for_course($pdo, get_course($pdo, $app['course_id'])),
+            'pdf' => pdf_available(),
         ]);
         break;
 
@@ -135,6 +156,104 @@ switch ($page) {
             'active' => '/?page=my-schedule',
             'view' => 'my_schedule',
             'items' => $stmt->fetchAll(),
+        ]);
+        break;
+
+    case 'calendar':
+        if (!can_teach($user)) redirect('/');
+        $mode = ($_GET['view'] ?? 'week') === 'month' ? 'month' : 'week';
+        $date = (string)($_GET['date'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+            $date = date('Y-m-d');
+        }
+        if ($mode === 'week') {
+            $from = week_start($date);
+            $to = date('Y-m-d', strtotime($from . ' +6 days'));
+            $gridFrom = $from;
+            $gridTo = $to;
+            $prev = date('Y-m-d', strtotime($from . ' -7 days'));
+            $next = date('Y-m-d', strtotime($from . ' +7 days'));
+        } else {
+            $from = date('Y-m-01', strtotime($date));
+            $to = date('Y-m-t', strtotime($date));
+            $gridFrom = week_start($from);
+            $gridTo = date('Y-m-d', strtotime(week_start($to) . ' +6 days'));
+            $prev = date('Y-m-d', strtotime($from . ' -1 month'));
+            $next = date('Y-m-d', strtotime($from . ' +1 month'));
+        }
+        $all = schedule_between($pdo, $gridFrom, $gridTo);
+        $conflicts = schedule_conflicts($all);
+        if (can_manage($user)) {
+            $scope = scope_manager_id($user);
+            $visible = array_values(array_filter($all, static function ($s) use ($scope, $user) {
+                return $scope === null || (string)$s['manager_id'] === $scope || (string)$s['teacher_id'] === (string)$user['id'];
+            }));
+        } else {
+            $visible = array_values(array_filter($all, static function ($s) use ($user) {
+                return (string)$s['teacher_id'] === (string)$user['id'];
+            }));
+        }
+        $filters = [
+            'course' => (string)($_GET['course'] ?? ''),
+            'teacher' => (string)($_GET['teacher'] ?? ''),
+            'room' => trim((string)($_GET['room'] ?? '')),
+            'conflicts' => ($_GET['conflicts'] ?? '') === '1',
+        ];
+        $courseOpts = [];
+        $teacherOpts = [];
+        $roomOpts = [];
+        foreach ($visible as $s) {
+            $courseOpts[$s['course_code']] = $s['course_code'] . ' · ' . $s['program_title'];
+            if (!empty($s['teacher_id'])) {
+                $teacherOpts[$s['teacher_id']] = (string)$s['teacher_name'];
+            }
+            if (trim((string)$s['room']) !== '') {
+                $roomOpts[normalize_room($s['room'])] = trim((string)$s['room']);
+            }
+        }
+        ksort($courseOpts);
+        asort($teacherOpts);
+        asort($roomOpts);
+        $shown = array_values(array_filter($visible, static function ($s) use ($filters, $conflicts) {
+            return ($filters['course'] === '' || $s['course_code'] === $filters['course'])
+                && ($filters['teacher'] === '' || (string)$s['teacher_id'] === $filters['teacher'])
+                && ($filters['room'] === '' || normalize_room($s['room']) === normalize_room($filters['room']))
+                && (!$filters['conflicts'] || isset($conflicts[$s['id']]));
+        }));
+        $byDay = [];
+        foreach ($shown as $i => $s) {
+            $shown[$i]['_b'] = session_bounds($s['start_time'], $s['hours']);
+            $byDay[$s['session_date']][] = $shown[$i];
+        }
+        $conflictList = array_values(array_filter($shown, static function ($s) use ($conflicts, $from, $to) {
+            return isset($conflicts[$s['id']]) && $s['session_date'] >= $from && $s['session_date'] <= $to;
+        }));
+        $periodLabel = $mode === 'week'
+            ? format_date($from) . ' — ' . format_date($to)
+            : month_name_ru((int)date('n', strtotime($from))) . ' ' . date('Y', strtotime($from));
+        render('calendar', [
+            'user' => $user,
+            'title' => 'Расписание',
+            'subtitle' => can_manage($user) ? 'Календарь занятий и проверка накладок по преподавателям и аудиториям' : 'Ваши занятия по всем курсам',
+            'active' => '/?page=calendar',
+            'view' => 'calendar',
+            'mode' => $mode,
+            'date' => $date,
+            'from' => $from,
+            'to' => $to,
+            'gridFrom' => $gridFrom,
+            'gridTo' => $gridTo,
+            'prev' => $prev,
+            'next' => $next,
+            'periodLabel' => $periodLabel,
+            'byDay' => $byDay,
+            'conflicts' => $conflicts,
+            'conflictList' => $conflictList,
+            'filters' => $filters,
+            'courseOpts' => $courseOpts,
+            'teacherOpts' => $teacherOpts,
+            'roomOpts' => $roomOpts,
+            'shownCount' => count($shown),
         ]);
         break;
 }
