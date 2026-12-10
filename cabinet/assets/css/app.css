@@ -346,3 +346,12 @@ details.inline-edit[open] > form { margin-top: .7rem; min-width: 280px; padding:
   .hero { padding: 1.4rem; }
   .page-head { margin: 1rem 0; }
 }
+
+/* УТП */
+.utp-table .num { text-align: center; white-space: nowrap; width: 1%; }
+.utp-table th.num { min-width: 96px; }
+.utp-table .hours-input { width: 74px; text-align: center; }
+.utp-table tr.utp-module td { background: var(--brand-soft); color: var(--heading); }
+.utp-table tr.utp-module:hover td { background: #dde8e2; }
+.utp-table tr.utp-add td { background: #fcfcfa; padding-top: .55rem; padding-bottom: .55rem; }
+.utp-table tr.utp-total td { background: var(--sand-soft); font-weight: 700; color: #6d5235; }

@@ -17,7 +17,8 @@ if (!$course) {
     echo 'Курс не найден';
     exit;
 }
-$binary = build_report_docx($reportId, $course, list_applications($pdo, $courseId), list_schedule($pdo, $courseId));
+$utpStructure = !empty($course['utp_id']) ? utp_structure($pdo, $course['utp_id']) : null;
+$binary = build_report_docx($reportId, $course, list_applications($pdo, $courseId), list_schedule($pdo, $courseId), $utpStructure);
 header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 header('Content-Disposition: attachment; filename="' . $reportId . '-' . $course['code'] . '.docx"');
 header('Content-Length: ' . strlen($binary));

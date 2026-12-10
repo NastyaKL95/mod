@@ -4,15 +4,26 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!can_manage($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
+$programId = post('program_id') ?? '';
+$utpId = post('utp_id') ?? '';
+$utpTitle = '';
+if ($utpId !== '') {
+    $u = $pdo->prepare('SELECT title FROM utps WHERE id = ? AND program_id = ?');
+    $u->execute([$utpId, $programId]);
+    $utpTitle = (string)$u->fetchColumn();
+    if ($utpTitle === '') {
+        $utpId = '';
+    }
+}
 $empty = static function (?string $v) { return ($v === null || $v === '') ? null : $v; };
 $pdo->prepare('UPDATE courses SET
-  code=?, program_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
+  code=?, program_id=?, utp_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
   start_date=?, end_date=?, funding_type=?, format=?, listener_category=?, groups_planned=?,
   listeners_planned=?, location=?, hours=?, enroll_order_number=?, enroll_order_date=?,
   end_order_number=?, end_order_date=?, expel_order_number=?, expel_order_date=?,
   status=?, schedule_check=?, applications_closed=?, notes=?
   WHERE id=?')->execute([
-    post('code'), post('program_id'), post('utp_title'), $empty(post('manager_id')),
+    post('code'), $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty(post('manager_id')),
     post('academic_year'), $empty(post('estimated_period')), $empty(post('start_date')),
     $empty(post('end_date')), post('funding_type'), post('format'), $empty(post('listener_category')),
     (int)post('groups_planned', '0'), (int)post('listeners_planned', '0'), $empty(post('location')),

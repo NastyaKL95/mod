@@ -25,10 +25,8 @@ $current = (string)($filterStatus ?? '');
       <form method="post" action="<?= h(url_for('/actions/course_create.php')) ?>">
         <div class="grid-2">
           <div class="field"><label>Код курса</label><input name="code" required placeholder="003200"></div>
-          <div class="field"><label>Образовательная программа</label>
-            <select name="program_id" required><?php foreach ($programs as $p): ?><option value="<?= h($p['id']) ?>"><?= h($p['title']) ?> (<?= (int)$p['hours'] ?> ч.)</option><?php endforeach; ?></select>
-          </div>
-          <div class="field" style="grid-column:1/-1"><label>УТП <span class="muted" style="font-weight:400">— если пусто, возьмём название программы</span></label><input name="utp_title"></div>
+          <div></div>
+          <?php $selectedProgram = null; $selectedUtp = null; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
           <div class="field"><label>Дата начала</label><input type="date" name="start_date"></div>
           <div class="field"><label>Дата окончания</label><input type="date" name="end_date"></div>
           <div class="field"><label>Учебный год</label><input name="academic_year" value="<?= h(date('Y')) ?>"></div>
@@ -51,7 +49,7 @@ $current = (string)($filterStatus ?? '');
       <?php foreach ($courses as $c): ?>
         <tr>
           <td class="t-code"><?= h($c['code']) ?></td>
-          <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title']) ?></div></td>
+          <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title'] ?: 'УТП не выбран') ?></div></td>
           <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
           <td><?= h($c['manager_name'] ?: '—') ?></td>
           <td><?= course_status_badge($c['status']) ?></td>

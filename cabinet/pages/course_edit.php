@@ -5,10 +5,8 @@
     <div class="form-section">Информация о курсе</div>
     <div class="grid-2">
       <div class="field"><label>Код курса</label><input name="code" value="<?= h($course['code']) ?>" required></div>
-      <div class="field"><label>Образовательная программа</label>
-        <select name="program_id"><?php foreach ($programs as $p): ?><option value="<?= h($p['id']) ?>" <?= $p['id']===$course['program_id']?'selected':'' ?>><?= h($p['title']) ?></option><?php endforeach; ?></select>
-      </div>
-      <div class="field" style="grid-column:1/-1"><label>УТП</label><input name="utp_title" value="<?= h($course['utp_title']) ?>" required></div>
+      <div></div>
+      <?php $selectedProgram = $course['program_id']; $selectedUtp = $course['utp_id'] ?? ''; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
       <div class="field"><label>Руководитель курсов</label>
         <select name="manager_id"><option value="">—</option><?php foreach ($managers as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id']===($course['manager_id']??'')?'selected':'' ?>><?= h($m['full_name']) ?></option><?php endforeach; ?></select>
       </div>

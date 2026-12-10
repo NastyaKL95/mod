@@ -11,6 +11,7 @@ switch ($page) {
             'view' => 'courses',
             'courses' => array_merge(list_courses($pdo, 'планирование'), list_courses($pdo, 'комплектование')),
             'programs' => list_programs($pdo),
+            'utps' => all_utps($pdo),
             'filterStatus' => 'планирование',
         ]);
         break;

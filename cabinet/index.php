@@ -54,11 +54,15 @@ switch ($page) {
             'view' => 'courses',
             'courses' => list_courses($pdo, $status),
             'programs' => list_programs($pdo),
+            'utps' => all_utps($pdo),
             'filterStatus' => $status,
         ]);
         break;
     case 'course':
         require __DIR__ . '/pages/_course_controller.php';
+        break;
+    case 'program':
+        require __DIR__ . '/pages/_program_controller.php';
         break;
     case 'search':
         if (!can_manage($user)) redirect('/');

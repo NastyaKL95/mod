@@ -8,6 +8,7 @@ if (is_file(__DIR__ . "/config/config.local.php")) {
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/helpers.php';
+require_once __DIR__ . '/lib/migrate.php';
 
 $messages = [];
 $error = null;
@@ -28,15 +29,7 @@ try {
     $server->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $server->exec("USE `{$dbName}`");
 
-    $schema = file_get_contents(__DIR__ . '/sql/schema.sql');
-    // Skip CREATE DATABASE / USE lines already handled
-    $schema = preg_replace('/^CREATE DATABASE.*?;\s*/mi', '', $schema);
-    $schema = preg_replace('/^USE\s+\w+\s*;\s*/mi', '', $schema);
-    foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
-        if ($statement !== '') {
-            $server->exec($statement);
-        }
-    }
+    apply_schema($server);
     $messages[] = 'PHP ' . PHP_VERSION . ', MySQL ' . $server->query('SELECT VERSION()')->fetchColumn() . ' — ок.';
     $messages[] = 'Таблицы созданы.';
 
@@ -51,6 +44,28 @@ try {
     $messages[] = 'Готово. Откройте главную страницу.';
 } catch (Throwable $e) {
     $error = $e->getMessage();
+}
+
+function seed_utp(PDO $pdo, string $programId, string $title, array $modules): string
+{
+    static $topicIds = [];
+    $utpId = new_id('utp_');
+    $pdo->prepare('INSERT INTO utps (id, program_id, title) VALUES (?, ?, ?)')->execute([$utpId, $programId, $title]);
+    foreach ($modules as $mi => [$moduleTitle, $control, $items]) {
+        $moduleId = new_id('mod_');
+        $pdo->prepare('INSERT INTO utp_modules (id, utp_id, title, control_form, sort_order) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$moduleId, $utpId, $moduleTitle, $control, $mi + 1]);
+        foreach ($items as $ii => [$topic, $lecture, $practice, $self]) {
+            $key = $programId . '|' . $topic;
+            if (!isset($topicIds[$key])) {
+                $topicIds[$key] = new_id('top_');
+                $pdo->prepare('INSERT INTO program_topics (id, program_id, title) VALUES (?, ?, ?)')->execute([$topicIds[$key], $programId, $topic]);
+            }
+            $pdo->prepare('INSERT INTO utp_items (id, module_id, topic_id, lecture, practice, self_work, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                ->execute([new_id('itm_'), $moduleId, $topicIds[$key], $lecture, $practice, $self, $ii + 1]);
+        }
+    }
+    return $utpId;
 }
 
 function seed_demo(PDO $pdo): void
@@ -80,32 +95,87 @@ function seed_demo(PDO $pdo): void
     }
 
     $programId = new_id('prg_');
-    $pdo->prepare('INSERT INTO programs (id,code,title,kind,hours,department) VALUES (?,?,?,?,?,?)')
-        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование» (2 сессия)', 'ПП', 128, 'Кафедра общего образования']);
+    $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование» (2 сессия)', 'Дошкольное образование', 'ПП', 128, 'Кафедра общего образования']);
 
     $programPk = new_id('prg_');
-    $pdo->prepare('INSERT INTO programs (id,code,title,kind,hours,department) VALUES (?,?,?,?,72,?)')
-        ->execute([$programPk, 'ПК-ИО', 'ПК «Информационные технологии в образовании»', 'ПК', 'Кафедра общего образования']);
+    $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department) VALUES (?,?,?,?,?,72,?)')
+        ->execute([$programPk, 'ПК-ИО', 'ПК «Информационные технологии в образовании»', 'Информационные технологии в образовании', 'ПК', 'Кафедра общего образования']);
+
+    $programKr = new_id('prg_');
+    $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department,description,annotation) VALUES (?,?,?,?,?,?,?,?,?)')
+        ->execute([$programKr, 'ПК-КР', 'Актуальные направления деятельности классного руководителя', 'Актуальные направления деятельности классного руководителя',
+            'ПК', 16, 'Кафедра воспитания и дополнительного образования',
+            'Программа представляет собой структурированный план действий для достижения конкретных целей. Она включает ключевые этапы работы, необходимые ресурсы и критерии оценки результатов.',
+            'Совершенствование профессиональных компетенций педагогических работников в области актуальных направлений деятельности классного руководителя']);
+
+    $utpKr = seed_utp($pdo, $programKr, 'Актуальные направления деятельности классного руководителя', [
+        ['Модуль 3. Программно-методическое обеспечение деятельности классного руководителя', 'Практическое задание', [
+            ['Федеральная рабочая программа воспитания: структура и содержание', 2, 1, 0],
+            ['Требования к проектированию плана воспитательной работы и анализа воспитательных мероприятий в современной школе', 0, 2, 0],
+            ['Разработка плана воспитательной работы класса и составление технологической карты', 0, 2, 0],
+        ]],
+        ['Модуль 4. Технологическое обеспечение деятельности классного руководителя', 'Практическое задание', [
+            ['Использование современных воспитательных технологий в работе с родителями', 0, 2, 0],
+            ['Использование современных воспитательных технологий органов ученического самоуправления', 0, 2, 0],
+            ['Применение сервисов государственных информационных систем в работе классного руководителя', 0, 3, 0],
+            ['Итоговая аттестация', 0, 2, 0],
+        ]],
+    ]);
+
+    $utpPk72 = seed_utp($pdo, $programPk, 'Информационные технологии в образовании (72 ч.)', [
+        ['Модуль 1. Цифровая образовательная среда', 'Тест', [
+            ['Нормативные основы цифровой трансформации образования', 4, 4, 4],
+            ['Сервисы ФГИС «Моя школа»', 4, 8, 4],
+        ]],
+        ['Модуль 2. Цифровые инструменты педагога', 'Практическое задание', [
+            ['Интерактивные задания и онлайн-тесты', 4, 10, 6],
+            ['Видеоуроки и дистанционные занятия', 4, 10, 6],
+            ['Итоговая аттестация', 0, 4, 0],
+        ]],
+    ]);
+    seed_utp($pdo, $programPk, 'Информационные технологии в образовании (36 ч.)', [
+        ['Модуль 1. Цифровая образовательная среда', 'Тест', [
+            ['Сервисы ФГИС «Моя школа»', 2, 6, 2],
+        ]],
+        ['Модуль 2. Цифровые инструменты педагога', 'Практическое задание', [
+            ['Интерактивные задания и онлайн-тесты', 2, 8, 4],
+            ['Видеоуроки и дистанционные занятия', 2, 6, 2],
+            ['Итоговая аттестация', 0, 2, 0],
+        ]],
+    ]);
+    $utpDo = seed_utp($pdo, $programId, 'Дошкольное образование (128 ч.)', [
+        ['Модуль 1. Нормативно-правовые основы', 'Зачёт', [
+            ['Нормативно-правовые основы ДОО', 10, 6, 8],
+            ['Развивающая предметно-пространственная среда', 10, 8, 8],
+        ]],
+        ['Модуль 2. Психолого-педагогические технологии', 'Практическое задание', [
+            ['Проектирование образовательного пространства', 6, 12, 8],
+            ['Игровая деятельность дошкольников', 6, 12, 8],
+            ['Взаимодействие с семьями воспитанников', 4, 10, 8],
+            ['Итоговая аттестация', 0, 4, 0],
+        ]],
+    ]);
 
     $courseId = new_id('crs_');
     $pdo->prepare('INSERT INTO courses (
-        id,code,program_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,
+        id,code,program_id,utp_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,
         funding_type,format,listener_category,groups_planned,listeners_planned,hours,
         enroll_order_number,enroll_order_date,status,schedule_check,applications_closed,location
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
-            $courseId, '002989', $programId, 'ДОШКОЛЬНОЕ ОБРАЗОВАНИЕ', $ids['manager'], '2026', 'октябрь',
+            $courseId, '002989', $programId, $utpDo, 'Дошкольное образование (128 ч.)', $ids['manager'], '2026', 'октябрь',
             '2026-10-19', '2026-11-20', 'госзадание', 'очная с применением ДО', 'Работники ДОО',
             1, 25, 128, '№ 5-ЛС-ПП', '2026-10-19', 'комплектование', 'не проверено', 0, 'г. Чита, ул. Учебная, 1',
         ]);
 
     $currentId = new_id('crs_');
     $pdo->prepare('INSERT INTO courses (
-        id,code,program_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,
+        id,code,program_id,utp_id,utp_title,manager_id,academic_year,estimated_period,start_date,end_date,
         hours,status,schedule_check,applications_closed,listener_category,format,funding_type
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([
-            $currentId, '003102', $programPk, 'ИНФОРМАЦИОННЫЕ ТЕХНОЛОГИИ В ОБРАЗОВАНИИ', $ids['manager'],
+            $currentId, '003102', $programPk, $utpPk72, 'Информационные технологии в образовании (72 ч.)', $ids['manager'],
             '2026', 'ноябрь', '2026-11-01', '2026-11-28', 72, 'текущий', 'проверено', 1,
             'Педагоги ОО', 'очная с применением ДО', 'госзадание',
         ]);

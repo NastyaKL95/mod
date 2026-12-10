@@ -20,14 +20,55 @@ CREATE TABLE IF NOT EXISTS programs (
   kind VARCHAR(32) NOT NULL DEFAULT 'ПК',
   hours INT NOT NULL DEFAULT 0,
   department VARCHAR(255) NOT NULL DEFAULT 'Кафедра общего образования',
+  short_title VARCHAR(255) NULL,
+  description TEXT NULL,
+  annotation TEXT NULL,
   active TINYINT NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS program_topics (
+  id VARCHAR(40) PRIMARY KEY,
+  program_id VARCHAR(40) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_topics_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS utps (
+  id VARCHAR(40) PRIMARY KEY,
+  program_id VARCHAR(40) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_utps_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS utp_modules (
+  id VARCHAR(40) PRIMARY KEY,
+  utp_id VARCHAR(40) NOT NULL,
+  title VARCHAR(500) NOT NULL,
+  control_form VARCHAR(255) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_modules_utp FOREIGN KEY (utp_id) REFERENCES utps(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS utp_items (
+  id VARCHAR(40) PRIMARY KEY,
+  module_id VARCHAR(40) NOT NULL,
+  topic_id VARCHAR(40) NOT NULL,
+  lecture DECIMAL(5,1) NOT NULL DEFAULT 0,
+  practice DECIMAL(5,1) NOT NULL DEFAULT 0,
+  self_work DECIMAL(5,1) NOT NULL DEFAULT 0,
+  sort_order INT NOT NULL DEFAULT 0,
+  CONSTRAINT fk_items_module FOREIGN KEY (module_id) REFERENCES utp_modules(id) ON DELETE CASCADE,
+  CONSTRAINT fk_items_topic FOREIGN KEY (topic_id) REFERENCES program_topics(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS courses (
   id VARCHAR(40) PRIMARY KEY,
   code VARCHAR(64) NOT NULL UNIQUE,
   program_id VARCHAR(40) NOT NULL,
-  utp_title VARCHAR(255) NOT NULL,
+  utp_title VARCHAR(500) NOT NULL DEFAULT '',
+  utp_id VARCHAR(40) NULL,
   manager_id VARCHAR(40) NULL,
   academic_year VARCHAR(16) NOT NULL,
   estimated_period VARCHAR(64) NULL,
@@ -110,4 +151,9 @@ CREATE TABLE IF NOT EXISTS schedule_items (
   start_time VARCHAR(16) NOT NULL,
   teacher_id VARCHAR(40) NULL,
   CONSTRAINT fk_sch_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  k VARCHAR(64) PRIMARY KEY,
+  v VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB;

@@ -61,9 +61,11 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/reports.php';
+require_once __DIR__ . '/migrate.php';
 
 try {
     $pdo = db_connect($config['db']);
+    ensure_schema($pdo);
 } catch (Throwable $e) {
     if (php_sapi_name() !== 'cli' && !str_contains($_SERVER['SCRIPT_NAME'] ?? '', 'install.php')) {
         http_response_code(503);

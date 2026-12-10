@@ -22,11 +22,24 @@ $status = post('status') ?: 'планирование';
 if (!in_array($status, ['планирование', 'комплектование', 'текущий', 'отменен', 'завершен'], true)) {
     $status = 'планирование';
 }
+$utpId = post('utp_id') ?? '';
+$utp = null;
+if ($utpId !== '') {
+    $u = $pdo->prepare('SELECT * FROM utps WHERE id = ? AND program_id = ?');
+    $u->execute([$utpId, $programId]);
+    $utp = $u->fetch() ?: null;
+}
+$hours = (int)$program['hours'];
+if ($utp) {
+    $h = $pdo->prepare('SELECT COALESCE(SUM(i.lecture + i.practice + i.self_work), 0) FROM utp_items i JOIN utp_modules m ON m.id = i.module_id WHERE m.utp_id = ?');
+    $h->execute([$utp['id']]);
+    $hours = (int)round((float)$h->fetchColumn()) ?: $hours;
+}
 $id = new_id('crs_');
-$pdo->prepare('INSERT INTO courses (id,code,program_id,utp_title,manager_id,academic_year,hours,status,start_date,end_date)
-  VALUES (?,?,?,?,?,?,?,?,?,?)')->execute([
-    $id, $code, $programId, post('utp_title') ?: mb_strtoupper($program['title']), $user['id'],
-    post('academic_year') ?: date('Y'), (int)$program['hours'], $status,
+$pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_id,academic_year,hours,status,start_date,end_date)
+  VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute([
+    $id, $code, $programId, $utp ? $utp['id'] : null, $utp ? $utp['title'] : '', $user['id'],
+    post('academic_year') ?: date('Y'), $hours, $status,
     post('start_date') ?: null, post('end_date') ?: null,
 ]);
 $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')
