@@ -11,7 +11,7 @@ if ($user['role'] === 'listener') {
 } elseif ($user['role'] === 'teacher') {
     $nav = [
         ['/', 'Мои курсы', ['/']],
-        ['/?page=my-schedule', 'Расписание', ['/?page=my-schedule']],
+        ['/?page=calendar', 'Расписание', ['/?page=my-schedule', '/?page=calendar']],
     ];
 } elseif ($user['role'] === 'printer') {
     $nav = [
@@ -24,8 +24,8 @@ if ($user['role'] === 'listener') {
         ['/?page=courses', 'Курсы', ['/?page=courses', '/?page=planning']],
         ['/?page=programs', 'Программы', ['/?page=programs']],
         ['/?page=course-check', 'Заявки', ['/?page=course-check']],
-        ['/?page=schedule-check', 'Расписание', ['/?page=schedule-check']],
-        ['/?page=reports', 'Отчёты', ['/?page=reports']],
+        ['/?page=calendar', 'Расписание', ['/?page=schedule-check', '/?page=calendar']],
+        ['/?page=reports', 'Отчёты', ['/?page=reports', '/?page=stats']],
         ['/?page=print', 'Печать', ['/?page=print']],
     ];
     if (is_admin($user)) {

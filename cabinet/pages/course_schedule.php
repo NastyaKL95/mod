@@ -54,6 +54,8 @@
           <div class="field"><label>Преподаватель</label>
             <select name="teacher_id"><option value="">—</option><?php foreach ($teachers as $t): ?><option value="<?= h($t['id']) ?>"><?= h($t['full_name']) ?></option><?php endforeach; ?></select>
           </div>
+          <div class="field"><label>Аудитория</label><input name="room" maxlength="100" placeholder="например, 305 или онлайн" list="rooms-list"></div>
+          <datalist id="rooms-list"><?php foreach ($rooms as $r): ?><option value="<?= h($r) ?>"><?php endforeach; ?></datalist>
         </div>
         <button class="btn btn-primary" type="submit">Добавить занятие</button>
       </form>
@@ -63,7 +65,7 @@
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
+      <thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><th>Аудитория</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($items as $item): ?>
         <tr>
@@ -74,6 +76,7 @@
           <td><?= h($item['group_name'] ?? '—') ?></td>
           <td><?= h((string)$item['hours']) ?></td>
           <td><?= h($item['teacher_name'] ?: '—') ?></td>
+          <td><?= h(trim((string)($item['room'] ?? '')) ?: '—') ?><?php if (isset($conflicts[$item['id']])): ?><div><span class="badge danger" title="<?= h(implode('; ', $conflicts[$item['id']])) ?>">накладка</span></div><div class="muted" style="font-size:.8rem;max-width:260px"><?= h(implode('; ', $conflicts[$item['id']])) ?></div><?php endif; ?></td>
           <?php if (($canEdit ?? false)): ?>
           <td style="text-align:right">
             <form method="post" action="<?= h(url_for('/actions/schedule_delete.php')) ?>" onsubmit="return confirm('Удалить занятие?')">
@@ -85,7 +88,7 @@
           <?php endif; ?>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$items): ?><tr><td colspan="8" class="empty">Занятий пока нет.</td></tr><?php endif; ?>
+      <?php if (!$items): ?><tr><td colspan="9" class="empty">Занятий пока нет.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
