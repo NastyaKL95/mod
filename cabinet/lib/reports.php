@@ -12,6 +12,8 @@ function document_types(): array
     }
     $docs['certificate'] = ['title' => 'Удостоверение о повышении квалификации', 'kind' => 'print'];
     $docs['diploma'] = ['title' => 'Диплом о профессиональной переподготовке', 'kind' => 'print'];
+    $docs['statement'] = ['title' => 'Заявление слушателя', 'kind' => 'listener'];
+    $docs['contract'] = ['title' => 'Договор об обучении', 'kind' => 'listener'];
     return $docs;
 }
 
@@ -22,7 +24,7 @@ function document_lists(string $docId): array
         'vedomost_udst' => ['l'], 'vedomost_diplom' => ['l'],
         'ek_enroll' => ['l'], 'ek_expelled' => ['l'], 'ek_ending' => ['l'], 'ek_ending_pp' => ['l'],
         'rasp' => ['s'], 'ek_load' => ['t'], 'etp' => ['m', 'i'], 'ek_titul' => [],
-        'certificate' => ['l'], 'diploma' => ['l'],
+        'certificate' => ['l'], 'diploma' => ['l'], 'statement' => ['l'], 'contract' => ['l'],
     ];
     return $map[$docId] ?? ['l', 's', 't', 'm', 'i'];
 }
@@ -84,6 +86,11 @@ function placeholder_reference(): array
                 'certificate_number' => 'Номер удостоверения', 'diploma_number' => 'Номер диплома',
                 'snils' => 'СНИЛС', 'birthdate' => 'Дата рождения', 'email' => 'Email', 'phone' => 'Телефон', 'group' => 'Группа',
                 'status' => 'Статус заявки',
+                'gender' => 'Пол', 'citizenship' => 'Гражданство', 'edu_level' => 'Уровень образования',
+                'edu_institution' => 'Учебное заведение', 'diploma_lastname' => 'Фамилия в дипломе об образовании',
+                'edu_diploma' => 'Серия и номер диплома об образовании', 'edu_diploma_date' => 'Дата выдачи диплома об образовании',
+                'qualification' => 'Квалификация', 'experience_position' => 'Стаж в должности', 'pedagogical_experience' => 'Педагогический стаж',
+                'subjects' => 'Преподаваемые предметы', 'degree_title' => 'Учёная степень / звание',
             ]],
             's' => ['Занятия расписания: строка повторяется для каждого занятия', [
                 'n' => '№', 'date' => 'Дата (только в первой строке дня)', 'date_full' => 'Дата в каждой строке',
@@ -152,6 +159,52 @@ function background_path(string $docId): ?string
         }
     }
     return null;
+}
+
+function valid_variant_id(string $id): bool
+{
+    return (bool)preg_match('/^var_[a-z0-9]{6,40}$/', $id);
+}
+
+function variant_template_path(string $docId, string $variantId): string
+{
+    return documents_storage_dir() . '/' . $docId . '__' . $variantId . '.docx';
+}
+
+function variant_background_path(string $docId, string $variantId): ?string
+{
+    foreach (['png', 'jpg'] as $ext) {
+        $path = documents_storage_dir() . '/' . $docId . '__' . $variantId . '_bg.' . $ext;
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+    return null;
+}
+
+/** Варианты шаблонов по документам: [docId => [variantId => row]]. */
+function doc_variants(PDO $pdo): array
+{
+    $out = [];
+    foreach ($pdo->query('SELECT v.*, u.full_name AS uploaded_by_name FROM doc_variants v LEFT JOIN users u ON u.id = v.uploaded_by ORDER BY v.doc_id, v.title') as $row) {
+        $out[$row['doc_id']][$row['id']] = $row;
+    }
+    return $out;
+}
+
+/** Шаблон и фон для документа с учётом выбранного варианта: [templatePath, backgroundPath|null, variantTitle]. */
+function resolve_template(PDO $pdo, string $docId, string $variantId = ''): array
+{
+    if ($variantId !== '' && valid_variant_id($variantId)) {
+        $stmt = $pdo->prepare('SELECT title FROM doc_variants WHERE id = ? AND doc_id = ?');
+        $stmt->execute([$variantId, $docId]);
+        $title = $stmt->fetchColumn();
+        $path = variant_template_path($docId, $variantId);
+        if ($title !== false && is_file($path)) {
+            return [$path, variant_background_path($docId, $variantId) ?? background_path($docId), (string)$title];
+        }
+    }
+    return [template_path($docId), background_path($docId), ''];
 }
 
 function sample_background_path(string $docId): string
@@ -386,6 +439,18 @@ function listener_template_row(array $app, int $n, bool $isPp): array
         'phone' => (string)($st['phone'] ?? ''),
         'group' => (string)($app['group_name'] ?? ''),
         'status' => app_status_label((string)($app['status'] ?? '')),
+        'gender' => ($st['gender'] ?? '') === 'male' ? 'мужской' : (($st['gender'] ?? '') === 'female' ? 'женский' : ''),
+        'citizenship' => (string)($st['citizenship'] ?? ''),
+        'edu_level' => (string)($st['edu_level'] ?? ''),
+        'edu_institution' => (string)($st['edu_institution'] ?? ''),
+        'diploma_lastname' => (string)($st['diploma_lastname'] ?? ''),
+        'edu_diploma' => trim((string)($st['diploma_series'] ?? '') . ' ' . (string)($st['diploma_number'] ?? '')),
+        'edu_diploma_date' => format_date($st['diploma_date'] ?? null),
+        'qualification' => (string)($st['qualification'] ?? ''),
+        'experience_position' => (string)($st['experience_position'] ?? ''),
+        'pedagogical_experience' => (string)($st['pedagogical_experience'] ?? ''),
+        'subjects' => (string)($st['subjects'] ?? ''),
+        'degree_title' => (string)($st['degree_title'] ?? ''),
     ];
 }
 
@@ -510,14 +575,15 @@ function report_template_data(PDO $pdo, string $docId, array $course): array
     return [$vars, ['l' => $listeners, 's' => $sessions, 't' => $teachers, 'm' => $modules]];
 }
 
-function build_report_docx(PDO $pdo, string $reportId, array $course, ?string $templatePath = null): string
+function build_report_docx(PDO $pdo, string $reportId, array $course, string $variantId = ''): string
 {
     [$vars, $lists] = report_template_data($pdo, $reportId, $course);
-    return docx_render_template($templatePath ?? template_path($reportId), $vars, $lists);
+    [$path] = resolve_template($pdo, $reportId, $variantId);
+    return docx_render_template($path, $vars, $lists);
 }
 
 /** Удостоверения/дипломы: по странице на каждого слушателя. */
-function build_print_docx(PDO $pdo, string $docId, array $course, array $apps, bool $withBackground, ?string $templatePath = null): string
+function build_print_docx(PDO $pdo, string $docId, array $course, array $apps, bool $withBackground, string $variantId = ''): string
 {
     $vars = course_template_vars($pdo, $course);
     $isPp = $docId === 'diploma';
@@ -531,11 +597,27 @@ function build_print_docx(PDO $pdo, string $docId, array $course, array $apps, b
     }
     $vars['listeners_count'] = (string)count($pages);
     $options = ['pages' => $pages ?: [[]]];
-    $bg = $withBackground ? background_path($docId) : null;
-    if ($bg) {
+    [$path, $bg] = resolve_template($pdo, $docId, $variantId);
+    if ($withBackground && $bg) {
         $options['background'] = $bg;
     }
-    return docx_render_template($templatePath ?? template_path($docId), $vars, [], $options);
+    return docx_render_template($path, $vars, [], $options);
+}
+
+/** Заявление или договор конкретного слушателя для печати и подписи. */
+function build_listener_docx(PDO $pdo, string $docId, array $app): string
+{
+    $course = get_course($pdo, (string)$app['course_id']);
+    if (!$course) {
+        throw new RuntimeException('Курс не найден');
+    }
+    $vars = course_template_vars($pdo, $course);
+    $isPp = print_doc_for_course($pdo, $course) === 'diploma';
+    $page = [];
+    foreach (listener_template_row($app, 1, $isPp) as $key => $value) {
+        $page['l.' . $key] = $value;
+    }
+    return docx_render_template(template_path($docId), $vars, [], ['pages' => [$page]]);
 }
 
 function print_doc_for_course(PDO $pdo, array $course): string

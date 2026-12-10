@@ -31,8 +31,51 @@ $uploadForm = static function (string $docId): string {
         . '<span class="file-name muted"></span>'
         . '<button class="btn btn-primary btn-sm" type="submit">Загрузить</button></form>';
 };
+$previewForm = static function (string $docId, array $extra = []) use ($pdf): string {
+    $hidden = '';
+    foreach ($extra as $k => $v) {
+        $hidden .= '<input type="hidden" name="' . h($k) . '" value="' . h($v) . '">';
+    }
+    return '<form method="get" action="' . h(url_for('/actions/template_preview.php')) . '" class="preview-form"><input type="hidden" name="doc" value="' . h($docId) . '"><input type="hidden" name="course_id">' . $hidden
+        . '<button class="btn btn-ghost btn-sm" type="submit">Проверить</button>'
+        . ($pdf ? '<button class="btn btn-ghost btn-sm" type="submit" name="format" value="pdf" formtarget="_blank">PDF</button>' : '')
+        . '</form>';
+};
+$renderVariants = static function (string $docId, bool $withBg) use ($variants, $previewForm): string {
+    $list = $variants[$docId] ?? [];
+    $action = h(url_for('/actions/template_save.php'));
+    $html = '<details class="variants"' . ($list ? ' open' : '') . '><summary>Варианты шаблона' . ($list ? ' <span class="badge brand">' . count($list) . '</span>' : '') . '</summary>';
+    $html .= '<p class="hint" style="margin:.3rem 0 .6rem">Дополнительные шаблоны для этого же документа — например, бланк другого года. Вариант выбирается при формировании документа' . ($withBg ? '; свой фон необязателен — без него берётся основной' : '') . '.</p>';
+    foreach ($list as $vid => $v) {
+        $bg = $withBg ? variant_background_path($docId, $vid) : null;
+        $html .= '<div class="variant-row"><div class="variant-main"><strong>' . h($v['title']) . '</strong><div class="muted" style="font-size:.84rem">' . h($v['original_name']) . ' · ' . h(format_date($v['uploaded_at']))
+            . ($withBg ? ' · ' . ($bg ? 'свой фон' : 'основной фон') : '') . '</div></div><div class="doc-actions">'
+            . '<a class="btn btn-ghost btn-sm" href="' . h(url_for('/actions/template_file.php?doc=' . urlencode($docId) . '&kind=variant&variant=' . urlencode($vid))) . '">Скачать</a>'
+            . $previewForm($docId, ['variant' => $vid] + ($withBg ? ['bg' => '1'] : []))
+            . '<form method="post" action="' . $action . '" onsubmit="return confirm(\'Удалить вариант?\')"><input type="hidden" name="op" value="variant_delete"><input type="hidden" name="doc_id" value="' . h($docId) . '"><input type="hidden" name="variant_id" value="' . h($vid) . '"><button class="btn btn-ghost btn-sm" type="submit">Удалить</button></form>'
+            . '</div>';
+        if ($withBg) {
+            $html .= '<div class="variant-bg">'
+                . ($bg ? '<img src="' . h(url_for('/actions/template_file.php?doc=' . urlencode($docId) . '&kind=variant_bg&variant=' . urlencode($vid) . '&v=' . filemtime($bg))) . '" alt="Фон варианта">' : '')
+                . '<form method="post" enctype="multipart/form-data" action="' . $action . '" class="upload-form"><input type="hidden" name="op" value="variant_bg"><input type="hidden" name="doc_id" value="' . h($docId) . '"><input type="hidden" name="variant_id" value="' . h($vid) . '">'
+                . '<label class="file-pick"><input type="file" name="background" accept="image/png,image/jpeg" required onchange="this.closest(\'form\').querySelector(\'.file-name\').textContent=this.files[0]?this.files[0].name:\'\'"><span>' . ($bg ? 'Заменить фон' : 'Свой фон') . '</span></label><span class="file-name muted"></span><button class="btn btn-ghost btn-sm" type="submit">Загрузить</button></form>'
+                . ($bg ? '<form method="post" action="' . $action . '"><input type="hidden" name="op" value="variant_bg_delete"><input type="hidden" name="doc_id" value="' . h($docId) . '"><input type="hidden" name="variant_id" value="' . h($vid) . '"><button class="btn btn-ghost btn-sm" type="submit">Убрать фон</button></form>' : '')
+                . '</div>';
+        }
+        $html .= '</div>';
+    }
+    $html .= '<form method="post" enctype="multipart/form-data" action="' . $action . '" class="variant-add"><input type="hidden" name="op" value="variant_add"><input type="hidden" name="doc_id" value="' . h($docId) . '">'
+        . '<input class="input-sm" name="title" placeholder="Название варианта" required>'
+        . '<label class="file-pick"><input type="file" name="template" accept=".docx" required onchange="this.nextElementSibling.textContent=this.files[0]?this.files[0].name:\'Шаблон .docx\'"><span>Шаблон .docx</span></label>'
+        . ($withBg ? '<label class="file-pick"><input type="file" name="background" accept="image/png,image/jpeg" onchange="this.nextElementSibling.textContent=this.files[0]?this.files[0].name:\'Фон (необязательно)\'"><span>Фон (необязательно)</span></label>' : '')
+        . '<button class="btn btn-primary btn-sm" type="submit">Добавить вариант</button></form>';
+    return $html . '</details>';
+};
 ?>
 <div class="space-y">
+  <?php if (!$pdf): ?>
+    <div class="flash warn" style="margin:0">Предпросмотр в PDF недоступен: на сервере не найден LibreOffice. Установите LibreOffice (бесплатно, libreoffice.org) или укажите путь к <code>soffice</code> в <code>config/config.local.php</code> → <code>'soffice_path'</code>. Документы Word формируются как обычно.</div>
+  <?php endif; ?>
   <?php if (!$storageWritable): ?>
     <div class="flash danger">Папка <code><?= h($storageDir) ?></code> недоступна для записи — загрузка шаблонов не сработает. Дайте веб-серверу права на запись в папку <code>cabinet/storage</code>.</div>
   <?php endif; ?>
@@ -74,7 +117,7 @@ $uploadForm = static function (string $docId): string {
         <?php if (isset($records[$docId])): ?>
           <form method="post" action="<?= h(url_for('/actions/template_save.php')) ?>" onsubmit="return confirm('Вернуть стандартный шаблон?')"><input type="hidden" name="op" value="reset"><input type="hidden" name="doc_id" value="<?= h($docId) ?>"><button class="btn btn-ghost btn-sm" type="submit">Вернуть стандартный</button></form>
         <?php endif; ?>
-        <form method="get" action="<?= h(url_for('/actions/template_preview.php')) ?>" class="preview-form"><input type="hidden" name="doc" value="<?= h($docId) ?>"><input type="hidden" name="course_id"><input type="hidden" name="bg" value="1"><button class="btn btn-ghost btn-sm" type="submit">Проверить</button></form>
+        <?= $previewForm($docId, ['bg' => '1']) ?>
       </div>
       <?= $uploadForm($docId) ?>
       <div class="form-section" style="font-size:1rem;margin:1.2rem 0 .6rem">Фон под каждой страницей</div>
@@ -93,6 +136,29 @@ $uploadForm = static function (string $docId): string {
         <?php endif; ?>
       </div>
       <p class="hint">Картинка растягивается на всю страницу (размер страницы задаётся в шаблоне: Макет → Размер). Делайте фон в тех же пропорциях, например А4 альбомный — 297×210 мм. При печати можно выбрать «без фона», чтобы печатать на готовых бланках.</p>
+      <?= $renderVariants($docId, true) ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
+
+  <h2 class="section-title">Документы слушателя</h2>
+  <p class="muted" style="margin:.2rem 0 .8rem">Слушатель скачивает их на странице заявки с уже подставленными данными, подписывает и загружает скан.</p>
+  <div class="grid-2" style="align-items:start">
+    <?php foreach ($docs as $docId => $doc): if ($doc['kind'] !== 'listener') continue; ?>
+    <div class="panel panel-pad doc-card" id="doc-<?= h($docId) ?>">
+      <div class="doc-card-head">
+        <div><div class="eyebrow">Для подписи</div><strong class="doc-title"><?= h($doc['title']) ?></strong></div>
+        <?= $renderStatus($docId) ?>
+      </div>
+      <div class="doc-row"><span class="muted">Шаблон:</span> <?= $renderTags($docId) ?></div>
+      <div class="doc-actions">
+        <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/template_file.php?doc=' . urlencode($docId))) ?>">Скачать шаблон</a>
+        <?php if (isset($records[$docId])): ?>
+          <form method="post" action="<?= h(url_for('/actions/template_save.php')) ?>" onsubmit="return confirm('Вернуть стандартный шаблон?')"><input type="hidden" name="op" value="reset"><input type="hidden" name="doc_id" value="<?= h($docId) ?>"><button class="btn btn-ghost btn-sm" type="submit">Вернуть стандартный</button></form>
+        <?php endif; ?>
+        <?= $previewForm($docId) ?>
+      </div>
+      <?= $uploadForm($docId) ?>
     </div>
     <?php endforeach; ?>
   </div>
@@ -111,12 +177,13 @@ $uploadForm = static function (string $docId): string {
           <td>
             <div class="doc-actions" style="justify-content:flex-end">
               <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/template_file.php?doc=' . urlencode($docId))) ?>">Скачать</a>
-              <form method="get" action="<?= h(url_for('/actions/template_preview.php')) ?>" class="preview-form"><input type="hidden" name="doc" value="<?= h($docId) ?>"><input type="hidden" name="course_id"><button class="btn btn-ghost btn-sm" type="submit">Проверить</button></form>
+              <?= $previewForm($docId) ?>
               <?php if (isset($records[$docId])): ?>
                 <form method="post" action="<?= h(url_for('/actions/template_save.php')) ?>" onsubmit="return confirm('Вернуть стандартный шаблон?')"><input type="hidden" name="op" value="reset"><input type="hidden" name="doc_id" value="<?= h($docId) ?>"><button class="btn btn-ghost btn-sm" type="submit">Стандартный</button></form>
               <?php endif; ?>
             </div>
             <div style="margin-top:.5rem"><?= $uploadForm($docId) ?></div>
+            <div style="margin-top:.5rem;text-align:left"><?= $renderVariants($docId, false) ?></div>
           </td>
         </tr>
       <?php endforeach; ?>

@@ -17,10 +17,15 @@ if (!$course || !user_can_manage_course($user, $course)) {
     exit;
 }
 try {
-    $binary = build_report_docx($pdo, $reportId, $course);
+    $binary = build_report_docx($pdo, $reportId, $course, (string)($_GET['variant'] ?? ''));
 } catch (Throwable $e) {
     flash_set('danger', 'Не удалось сформировать документ по шаблону: ' . $e->getMessage());
     redirect('/?page=course&id=' . urlencode($courseId) . '&tab=reports');
 }
 audit($pdo, $user, 'report.download', reports_list()[$reportId] . ' — курс ' . $course['code'], $courseId, $reportId);
-send_docx($binary, reports_list()[$reportId] . ' — ' . $course['code'] . '.docx');
+try {
+    send_document($binary, reports_list()[$reportId] . ' — ' . $course['code']);
+} catch (Throwable $e) {
+    flash_set('danger', $e->getMessage());
+    redirect('/?page=course&id=' . urlencode($courseId) . '&tab=reports');
+}

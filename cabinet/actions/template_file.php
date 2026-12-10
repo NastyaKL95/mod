@@ -10,8 +10,15 @@ if (!isset($docs[$docId])) {
     http_response_code(404);
     exit;
 }
-if ($kind === 'bg' || $kind === 'sample') {
-    $path = $kind === 'bg' ? background_path($docId) : sample_background_path($docId);
+$variantId = (string)($_GET['variant'] ?? '');
+if ($kind === 'variant' || $kind === 'variant_bg') {
+    if (!valid_variant_id($variantId)) {
+        http_response_code(404);
+        exit;
+    }
+}
+if ($kind === 'bg' || $kind === 'sample' || $kind === 'variant_bg') {
+    $path = $kind === 'bg' ? background_path($docId) : ($kind === 'variant_bg' ? variant_background_path($docId, $variantId) : sample_background_path($docId));
     if (!$path || !is_file($path)) {
         http_response_code(404);
         exit;
@@ -25,7 +32,7 @@ if ($kind === 'bg' || $kind === 'sample') {
     readfile($path);
     exit;
 }
-$path = $kind === 'default' ? default_template_path($docId) : template_path($docId);
+$path = $kind === 'default' ? default_template_path($docId) : ($kind === 'variant' ? variant_template_path($docId, $variantId) : template_path($docId));
 if (!is_file($path)) {
     http_response_code(404);
     exit;

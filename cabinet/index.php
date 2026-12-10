@@ -146,6 +146,8 @@ switch ($page) {
             'courses' => list_courses($pdo),
             'storageDir' => $storageDir,
             'storageWritable' => is_dir($storageDir) && is_writable($storageDir),
+            'variants' => doc_variants($pdo),
+            'pdf' => pdf_available(),
         ]);
         break;
     case 'profile':
@@ -165,6 +167,8 @@ switch ($page) {
     case 'apply':
     case 'application':
     case 'my-schedule':
+    case 'calendar':
+    case 'stats':
         require __DIR__ . '/pages/_misc_controller.php';
         break;
     default:

@@ -7,6 +7,7 @@ $withBackground = ($_GET['bg'] ?? '1') === '1';
 $appId = (string)($_GET['app_id'] ?? '');
 $courseId = (string)($_GET['course_id'] ?? '');
 $onlyWaiting = ($_GET['only'] ?? '') === 'waiting';
+$variantId = (string)($_GET['variant'] ?? '');
 
 if ($appId !== '') {
     $courseId = application_course_id($pdo, $appId);
@@ -31,12 +32,18 @@ if (!$apps) {
 }
 $docId = print_doc_for_course($pdo, $course);
 try {
-    $binary = build_print_docx($pdo, $docId, $course, $apps, $withBackground);
+    $binary = build_print_docx($pdo, $docId, $course, $apps, $withBackground, $variantId);
 } catch (Throwable $e) {
     flash_set('danger', 'Не удалось сформировать документ по шаблону: ' . $e->getMessage());
     redirect('/?page=print');
 }
+$variantTitle = resolve_template($pdo, $docId, $variantId)[2];
 $title = $docId === 'diploma' ? 'Дипломы' : 'Удостоверения';
 $name = count($apps) === 1 ? ($docId === 'diploma' ? 'Диплом' : 'Удостоверение') . ' — ' . $apps[0]['full_name'] : $title . ' — курс ' . $course['code'];
-audit($pdo, $user, 'print.download', $name . ': ' . count($apps) . ' ' . plural_ru(count($apps), 'документ', 'документа', 'документов') . ($withBackground ? ', с фоном' : ', без фона'), $courseId, $appId ?: null);
-send_docx($binary, $name . '.docx');
+audit($pdo, $user, 'print.download', $name . ': ' . count($apps) . ' ' . plural_ru(count($apps), 'документ', 'документа', 'документов') . ($withBackground ? ', с фоном' : ', без фона') . ($variantTitle !== '' ? ', вариант «' . $variantTitle . '»' : ''), $courseId, $appId ?: null);
+try {
+    send_document($binary, $name);
+} catch (Throwable $e) {
+    flash_set('danger', $e->getMessage());
+    redirect('/?page=print');
+}
