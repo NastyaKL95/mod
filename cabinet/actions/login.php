@@ -31,4 +31,4 @@ if (!$user || !$user['password_hash'] || !verify_password($password, $user['pass
 login_attempt_record($pdo, $email, $ip, true);
 login_user($user['id']);
 audit($pdo, $user, 'auth.login', 'Вход в кабинет');
-redirect('/');
+redirect(after_auth_url($user));

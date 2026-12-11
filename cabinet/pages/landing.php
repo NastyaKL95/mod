@@ -8,9 +8,19 @@
         <a class="btn btn-primary" href="<?= h(url_for('/?page=login')) ?>">Войти в кабинет</a>
         <a class="btn btn-ghost" href="<?= h(url_for('/?page=register')) ?>">Регистрация слушателя</a>
       </div>
+      <?php if ($openCourses): ?><p class="hero-note"><a class="link" href="#open-courses">Сейчас идёт набор на <?= count($openCourses) ?> <?= plural_ru(count($openCourses), 'курс', 'курса', 'курсов') ?> ↓</a></p><?php endif; ?>
     </div>
     <div class="hero-art"><?php require __DIR__ . '/../views/partials/hero_art.php'; ?></div>
   </section>
+
+  <div class="section-row" id="open-courses" style="margin-top:2rem">
+    <div>
+      <div class="eyebrow">Идёт комплектование</div>
+      <h2 class="section-title" style="margin:.25rem 0 0">Открытые курсы</h2>
+    </div>
+    <?php if (count($openCourses) > 6): ?><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=open-courses')) ?>">Все открытые курсы (<?= count($openCourses) ?>)</a><?php endif; ?>
+  </div>
+  <?php $cardsLimit = 6; require __DIR__ . '/../views/partials/open_course_cards.php'; ?>
 
   <h2 class="section-title" style="margin-top:2rem">Для кого кабинет</h2>
   <div class="grid-4">

@@ -236,22 +236,85 @@ function list_schedule(PDO $pdo, string $courseId): array
     return $stmt->fetchAll();
 }
 
-function list_print_queue(PDO $pdo, ?string $managerId = null): array
+function list_print_queue(PDO $pdo, ?string $managerId = null, ?string $courseId = null): array
 {
+    $params = [];
+    $where = "a.status IN ('enrolled','completed')";
+    if ($managerId !== null) {
+        $where .= ' AND c.manager_id = ?';
+        $params[] = $managerId;
+    }
+    if ($courseId !== null) {
+        $where .= ' AND a.course_id = ?';
+        $params[] = $courseId;
+    }
     $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email, c.code AS course_code, p.title AS course_title, p.kind AS program_kind
         FROM applications a
         JOIN users u ON u.id=a.user_id
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id
+        WHERE {$where}
+        ORDER BY " . ($courseId !== null ? 'u.full_name' : 'a.printed_at IS NOT NULL, u.full_name'));
+    $stmt->execute($params);
+    return $stmt->fetchAll();
+}
+
+/** Курсы, по которым есть слушатели для печати документов, со счётчиками. */
+function list_print_courses(PDO $pdo, ?string $managerId = null): array
+{
+    $stmt = $pdo->prepare("SELECT c.id, c.code, c.status, c.start_date, c.end_date, c.hours, p.title AS program_title, p.kind AS program_kind,
+            m.full_name AS manager_name,
+            COUNT(*) AS total,
+            SUM(a.printed_at IS NULL) AS waiting,
+            SUM(a.printed_at IS NOT NULL AND a.issued_at IS NULL) AS printed,
+            SUM(a.issued_at IS NOT NULL) AS issued
+        FROM applications a
+        JOIN courses c ON c.id = a.course_id
+        JOIN programs p ON p.id = c.program_id
+        LEFT JOIN users m ON m.id = c.manager_id
         WHERE a.status IN ('enrolled','completed')" . ($managerId !== null ? ' AND c.manager_id = ?' : '') . "
-        ORDER BY a.printed_at IS NOT NULL, u.full_name");
+        GROUP BY c.id, c.code, c.status, c.start_date, c.end_date, c.hours, p.title, p.kind, m.full_name
+        ORDER BY SUM(a.printed_at IS NULL) = 0, c.end_date DESC, c.code");
     $stmt->execute($managerId !== null ? [$managerId] : []);
     return $stmt->fetchAll();
 }
 
+function remember_wanted_course(string $courseId): void
+{
+    if (preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $courseId)) {
+        $_SESSION['wanted_course'] = $courseId;
+    }
+}
+
+/** Куда вести после входа: слушателя, выбравшего курс на главной, — сразу к заявке на этот курс. */
+function after_auth_url(array $user): string
+{
+    $courseId = (string)($_SESSION['wanted_course'] ?? '');
+    unset($_SESSION['wanted_course']);
+    if ($courseId !== '' && ($user['role'] ?? '') === 'listener') {
+        return '/?page=apply&course=' . urlencode($courseId) . '#c-' . rawurlencode($courseId);
+    }
+    return '/';
+}
+
+function print_url(string $courseId = ''): string
+{
+    return '/?page=print' . ($courseId !== '' ? '&course_id=' . urlencode($courseId) : '');
+}
+
+/** Курсы, открытые для записи: показываются гостям на главной и слушателям. */
+function open_courses(PDO $pdo): array
+{
+    return $pdo->query("SELECT c.id, c.code, c.start_date, c.end_date, c.hours, c.format, c.listener_category, c.location, c.funding_type,
+            p.title AS program_title, p.kind AS program_kind, p.department, p.annotation, u.full_name AS manager_name
+        FROM courses c JOIN programs p ON p.id = c.program_id LEFT JOIN users u ON u.id = c.manager_id
+        WHERE c.status = 'комплектование' AND c.applications_closed = 0
+        ORDER BY c.start_date IS NULL, c.start_date, c.code")->fetchAll();
+}
+
 function user_applications(PDO $pdo, string $userId): array
 {
-    $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, c.hours
+    $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, p.kind AS program_kind, c.hours
         FROM applications a
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id

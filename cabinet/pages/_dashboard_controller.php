@@ -9,6 +9,8 @@ if ($user['role'] === 'listener') {
         'active' => '/',
         'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_listener',
         'apps' => user_applications($pdo, $user['id']),
+        'pdf' => pdf_available(),
+        'openCount' => count(open_courses($pdo)),
     ]);
     return;
 }
@@ -26,7 +28,9 @@ if ($user['role'] === 'teacher') {
 
 if ($user['role'] === 'printer') {
     $queue = list_print_queue($pdo);
+    $printCourses = array_values(array_filter(list_print_courses($pdo), static function ($c) { return (int)$c['waiting'] > 0; }));
     render('dashboard_printer', [
+        'printCourses' => $printCourses,
         'user' => $user,
         'title' => 'Рабочий стол печати',
         'active' => '/',

@@ -15,7 +15,7 @@ if ($appId !== '') {
 $course = $courseId !== '' ? get_course($pdo, $courseId) : null;
 if (!$course || ($user['role'] === 'manager' && !user_can_manage_course($user, $course))) {
     flash_set('danger', 'Курс не найден или нет доступа');
-    redirect('/?page=print');
+    redirect(print_url($courseId));
 }
 $apps = array_values(array_filter(list_applications($pdo, $courseId), static function ($a) use ($appId, $onlyWaiting) {
     if ($appId !== '') {
@@ -28,14 +28,14 @@ $apps = array_values(array_filter(list_applications($pdo, $courseId), static fun
 }));
 if (!$apps) {
     flash_set('warn', 'Нет слушателей для печати по этому курсу');
-    redirect('/?page=print');
+    redirect(print_url($courseId));
 }
 $docId = print_doc_for_course($pdo, $course);
 try {
     $binary = build_print_docx($pdo, $docId, $course, $apps, $withBackground, $variantId);
 } catch (Throwable $e) {
     flash_set('danger', 'Не удалось сформировать документ по шаблону: ' . $e->getMessage());
-    redirect('/?page=print');
+    redirect(print_url($courseId));
 }
 $variantTitle = resolve_template($pdo, $docId, $variantId)[2];
 $title = $docId === 'diploma' ? 'Дипломы' : 'Удостоверения';
@@ -45,5 +45,5 @@ try {
     send_document($binary, $name);
 } catch (Throwable $e) {
     flash_set('danger', $e->getMessage());
-    redirect('/?page=print');
+    redirect(print_url($courseId));
 }

@@ -7,14 +7,26 @@ require_once __DIR__ . '/lib/data.php';
 $page = $_GET['page'] ?? 'home';
 $user = current_user($pdo);
 
+if (isset($_GET['course']) && in_array($page, ['login', 'register', 'open-courses'], true)) {
+    remember_wanted_course((string)$_GET['course']);
+}
+
 if ($page === 'home' && !$user) {
-    render_auth('landing', ['title' => 'Кабинет комплектования']);
+    render_auth('landing', ['title' => 'Кабинет комплектования', 'openCourses' => open_courses($pdo)]);
+    exit;
+}
+
+if ($page === 'open-courses') {
+    if ($user) {
+        redirect($user['role'] === 'listener' ? after_auth_url($user) : '/?page=courses&status=' . urlencode('комплектование'));
+    }
+    render_auth('open_courses', ['title' => 'Открытые курсы', 'openCourses' => open_courses($pdo)]);
     exit;
 }
 
 if (in_array($page, ['login', 'register'], true)) {
     if ($user) {
-        redirect('/');
+        redirect(after_auth_url($user));
     }
     render_auth($page, ['title' => $page === 'login' ? 'Вход' : 'Регистрация']);
     exit;

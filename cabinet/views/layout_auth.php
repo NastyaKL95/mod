@@ -13,6 +13,7 @@
     </a>
     <nav class="main-nav">
       <a class="<?= $view === 'landing' ? 'active' : '' ?>" href="<?= h(url_for('/')) ?>">Главная</a>
+      <a class="<?= $view === 'open_courses' ? 'active' : '' ?>" href="<?= h(url_for('/?page=open-courses')) ?>">Открытые курсы</a>
       <a href="https://irozk.ru" target="_blank" rel="noopener">Сайт института</a>
     </nav>
     <div class="user-box">

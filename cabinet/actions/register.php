@@ -22,5 +22,6 @@ $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,em
     ->execute([$id, $email, hash_password($password), $fullName, $phone ?: null]);
 login_user($id);
 audit($pdo, ['id' => $id, 'full_name' => $fullName, 'role' => 'listener'], 'auth.register', 'Регистрация слушателя: ' . $fullName . ' (' . $email . ')');
-flash_set('ok', 'Аккаунт создан');
-redirect('/');
+$next = after_auth_url(['role' => 'listener']);
+flash_set('ok', $next === '/' ? 'Аккаунт создан' : 'Аккаунт создан. Чтобы записаться на выбранный курс, нажмите «Подать заявку».');
+redirect($next);

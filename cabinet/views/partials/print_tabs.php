@@ -1,5 +1,5 @@
 <?php
-$printTabs = ['print' => 'Очередь печати', 'registry' => 'Реестр документов'];
+$printTabs = ['print' => 'Печать по курсам', 'registry' => 'Реестр документов'];
 if (can_oversee($user)) {
     $printTabs['numbering'] = 'Нумерация';
 }

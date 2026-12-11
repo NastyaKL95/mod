@@ -121,7 +121,29 @@ switch ($page) {
 
     case 'print':
         if (!can_print($user)) redirect('/');
-        $queue = list_print_queue($pdo, scope_manager_id($user));
+        $scope = scope_manager_id($user);
+        $courseId = (string)($_GET['course_id'] ?? '');
+        $printCourse = null;
+        if ($courseId !== '') {
+            $printCourse = get_course($pdo, $courseId);
+            if (!$printCourse || ($scope !== null && (string)$printCourse['manager_id'] !== $scope)) {
+                flash_set('danger', 'Курс не найден или нет доступа');
+                redirect(print_url());
+            }
+        }
+        if (!$printCourse) {
+            $printCourses = list_print_courses($pdo, $scope);
+            render('print_courses', [
+                'user' => $user,
+                'title' => 'Печать удостоверений',
+                'subtitle' => 'Выберите курс, чтобы присвоить номера и напечатать документы',
+                'active' => '/?page=print',
+                'view' => 'print_courses',
+                'printCourses' => $printCourses,
+            ]);
+            break;
+        }
+        $queue = list_print_queue($pdo, $scope, $courseId);
         $settings = numbering_settings($pdo);
         $takenBlank = numbering_taken($pdo, 'blank');
         $takenReg = numbering_taken($pdo, 'reg');
@@ -138,15 +160,20 @@ switch ($page) {
                 'reg' => trim((string)$item['registration_number']) === '' ? numbering_next($pdo, $settings, $kind, 'reg', $resReg, $takenReg) : null,
             ];
         }
+        $docKind = print_doc_for_course($pdo, $printCourse);
+        $variants = doc_variants($pdo);
         render('print', [
             'user' => $user,
-            'title' => 'Печать удостоверений',
-            'subtitle' => 'Зачисленные слушатели, которым нужно выдать документ',
+            'title' => 'Курс ' . $printCourse['code'],
+            'subtitle' => $printCourse['program_title'],
             'active' => '/?page=print',
             'view' => 'print',
+            'crumbs' => [[print_url(), 'Печать удостоверений'], [null, 'Курс ' . $printCourse['code']]],
+            'course' => $printCourse,
+            'docKind' => $docKind,
             'queue' => $queue,
             'suggest' => $suggest,
-            'variants' => array_intersect_key(doc_variants($pdo), ['certificate' => 1, 'diploma' => 1]),
+            'variants' => $variants[$docKind] ?? [],
             'pdf' => pdf_available(),
         ]);
         break;
@@ -156,6 +183,8 @@ switch ($page) {
         $available = array_values(array_filter(
             list_courses($pdo),
             static function ($c) { return in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true); }));
+        $wanted = (string)($_GET['course'] ?? '');
+        usort($available, static function ($a, $b) use ($wanted) { return ($b['id'] === $wanted) <=> ($a['id'] === $wanted); });
         $mine = user_applications($pdo, $user['id']);
         $mineIds = array_column($mine, 'course_id');
         render('apply', [
