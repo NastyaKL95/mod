@@ -43,7 +43,7 @@
           </datalist>
           <?php endif; ?>
           <div class="field"><label>Вид занятия</label>
-            <select name="session_type"><option>лекция</option><option>практическое занятие</option><option>самостоятельная работа</option><option>итоговая аттестация</option></select>
+            <?= dict_select($pdo, 'session_types', 'session_type', '', true) ?>
           </div>
           <div class="field"><label>Группа</label>
             <select name="group_id"><option value="">—</option><?php foreach ($groups as $g): ?><option value="<?= h($g['id']) ?>"><?= h($g['name']) ?></option><?php endforeach; ?></select>
@@ -55,7 +55,7 @@
             <select name="teacher_id"><option value="">—</option><?php foreach ($teachers as $t): ?><option value="<?= h($t['id']) ?>"><?= h($t['full_name']) ?></option><?php endforeach; ?></select>
           </div>
           <div class="field"><label>Аудитория</label><input name="room" maxlength="100" placeholder="например, 305 или онлайн" list="rooms-list"></div>
-          <datalist id="rooms-list"><?php foreach ($rooms as $r): ?><option value="<?= h($r) ?>"><?php endforeach; ?></datalist>
+          <datalist id="rooms-list"><?php foreach (array_unique(array_merge(dict_values($pdo, 'rooms'), $rooms)) as $r): ?><option value="<?= h($r) ?>"><?php endforeach; ?></datalist>
         </div>
         <button class="btn btn-primary" type="submit">Добавить занятие</button>
       </form>

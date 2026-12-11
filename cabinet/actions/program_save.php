@@ -10,13 +10,15 @@ if ($title === '') {
     redirect($id !== '' ? '/?page=program&id=' . urlencode($id) : '/?page=programs');
 }
 $kind = post('kind') === 'ПП' ? 'ПП' : 'ПК';
+$oldProgram = $id !== '' ? (get_program($pdo, $id) ?: []) : [];
+$department = dict_require($pdo, 'departments', (string)post('department'), (string)($oldProgram['department'] ?? ''), $id !== '' ? '/?page=program&id=' . urlencode($id) : '/?page=programs');
 $values = [
     post('code') ?: '',
     $title,
     post('short_title') ?: null,
     $kind,
     (int)post('hours', '0'),
-    post('department') ?: 'Кафедра общего образования',
+    $department,
     post('description') ?: null,
     post('annotation') ?: null,
     post('qualification') ?: null,

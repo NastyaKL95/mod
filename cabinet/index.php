@@ -53,6 +53,11 @@ if (isset($_GET['ws'])) {
     redirect('/');
 }
 
+if (trim((string)($user['district'] ?? '')) === '' && $page !== 'profile') {
+    flash_set('warn', 'Укажите ваш район (городской округ) — это обязательное поле профиля.');
+    redirect('/?page=profile');
+}
+
 switch ($page) {
     case 'home':
         require __DIR__ . '/pages/_dashboard_controller.php';
@@ -127,6 +132,36 @@ switch ($page) {
             'roleCounts' => $roleCounts,
             'users' => list_users($pdo, $roleFilter),
             'locked' => locked_emails($pdo),
+        ]);
+        break;
+    case 'dicts':
+        if (!is_admin($user)) redirect('/');
+        $catalog = dict_catalog();
+        $dict = (string)($_GET['dict'] ?? 'districts');
+        if (!isset($catalog[$dict])) {
+            $dict = 'districts';
+        }
+        $items = dict_items($pdo, $dict);
+        foreach ($items as &$item) {
+            $item['used'] = dict_usage_count($pdo, $dict, (string)$item['value']);
+        }
+        unset($item);
+        $counts = [];
+        foreach ($pdo->query('SELECT dict, COUNT(*) AS n, SUM(active) AS a FROM dict_items GROUP BY dict') as $row) {
+            $counts[$row['dict']] = [(int)$row['n'], (int)$row['a']];
+        }
+        $have = array_column($items, 'value');
+        render('dicts', [
+            'user' => $user,
+            'title' => 'Справочники',
+            'subtitle' => 'Списки значений, из которых выбирают в формах кабинета',
+            'active' => '/?page=dicts',
+            'view' => 'dicts',
+            'catalog' => $catalog,
+            'dict' => $dict,
+            'items' => $items,
+            'counts' => $counts,
+            'unlisted' => array_values(array_filter(dict_used_values($pdo, $dict), static function ($v) use ($have) { return !in_array($v, $have, true); })),
         ]);
         break;
     case 'user':

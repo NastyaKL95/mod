@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   yandex_id VARCHAR(64) NULL UNIQUE,
   email_verified TINYINT NOT NULL DEFAULT 0,
   notify_email TINYINT NOT NULL DEFAULT 1,
+  district VARCHAR(255) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -19,6 +20,15 @@ CREATE TABLE IF NOT EXISTS user_roles (
   role ENUM('admin','supervisor','printer') NOT NULL,
   PRIMARY KEY (user_id, role),
   CONSTRAINT fk_user_roles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS dict_items (
+  id VARCHAR(40) PRIMARY KEY,
+  dict VARCHAR(32) NOT NULL,
+  value VARCHAR(255) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  active TINYINT NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_dict_value (dict, value)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS programs (

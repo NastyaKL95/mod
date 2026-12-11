@@ -29,7 +29,7 @@ if ($user['ws'] === 'learn') {
         ['/?page=print', 'Печать', ['/?page=print', '/?page=registry', '/?page=numbering', '/?page=frdo']],
     ];
     if (is_admin($user)) {
-        $nav[] = ['/?page=users', 'Администрирование', ['/?page=users', '/?page=templates', '/?page=audit', '/?page=mail']];
+        $nav[] = ['/?page=users', 'Администрирование', ['/?page=users', '/?page=dicts', '/?page=templates', '/?page=audit', '/?page=mail']];
     }
 }
 

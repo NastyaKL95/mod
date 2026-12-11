@@ -38,6 +38,9 @@ try {
     if ($count === 0) {
         seed_demo($pdo);
         $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
+        $pdo->exec("UPDATE users u SET district = COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) FROM applications a
+            WHERE a.user_id = u.id AND a.statement_data IS NOT NULL ORDER BY a.created_at DESC LIMIT 1), 'Чита (город)')");
+        dict_add_missing_used($pdo);
         $messages[] = 'Демо-данные загружены.';
     } else {
         $messages[] = 'Пользователи уже есть, seed пропущен.';

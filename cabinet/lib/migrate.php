@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '8';
+require_once __DIR__ . '/dicts.php';
+
+const SCHEMA_VERSION = '9';
 
 function apply_schema(PDO $pdo): void
 {
@@ -32,6 +34,7 @@ function apply_schema(PDO $pdo): void
         ],
         'users' => [
             'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
+            'district' => 'VARCHAR(255) NULL',
         ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
@@ -47,6 +50,10 @@ function apply_schema(PDO $pdo): void
     $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL DEFAULT 'listener'");
     $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
     seed_staff_accounts($pdo);
+    $pdo->exec("UPDATE users u SET district = (SELECT JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) FROM applications a
+        WHERE a.user_id = u.id AND a.statement_data IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) <> ''
+        ORDER BY a.created_at DESC LIMIT 1) WHERE u.district IS NULL OR u.district = ''");
+    seed_dicts($pdo);
 
     $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['schema_version', SCHEMA_VERSION]);
 }

@@ -133,7 +133,7 @@ function render(string $view, array $vars = []): void
 
 function render_auth(string $view, array $vars = []): void
 {
-    global $config, $BASE;
+    global $config, $BASE, $pdo;
     extract($vars, EXTR_SKIP);
     $flash = flash_get();
     require __DIR__ . '/../views/layout_auth.php';

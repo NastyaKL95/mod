@@ -63,7 +63,7 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
     $apps = [];
     if ($courses) {
         $in = implode(',', array_fill(0, count($courses), '?'));
-        $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email FROM applications a JOIN users u ON u.id = a.user_id
+        $stmt = $pdo->prepare("SELECT a.*, u.full_name, u.email, u.district AS user_district FROM applications a JOIN users u ON u.id = a.user_id
             WHERE a.course_id IN ($in) AND a.status IN ('enrolled','completed','expelled') ORDER BY u.full_name");
         $stmt->execute(array_keys($courses));
         $apps = $stmt->fetchAll();
@@ -91,7 +91,7 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
     foreach ($apps as $a) {
         $c = $courses[$a['course_id']];
         $st = json_decode((string)$a['statement_data'], true) ?: [];
-        $district = trim((string)($st['district'] ?? '')) ?: 'не указан';
+        $district = trim((string)($st['district'] ?? '')) ?: (trim((string)$a['user_district']) ?: 'не указан');
         $trained = $a['status'] !== 'expelled';
         $hours = $trained ? (int)$c['hours'] : 0;
         $fund = trim((string)$c['funding_type']) ?: 'не указано';

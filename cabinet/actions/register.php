@@ -7,8 +7,9 @@ $fullName = post('full_name') ?? '';
 $email = mb_strtolower(post('email') ?? '');
 $phone = post('phone');
 $password = post('password') ?? '';
-if ($fullName === '' || $email === '' || strlen($password) < 8) {
-    flash_set('danger', 'Заполните ФИО, почту и пароль (от 8 символов)');
+$district = (string)post('district');
+if ($fullName === '' || $email === '' || strlen($password) < 8 || !dict_has($pdo, 'districts', $district)) {
+    flash_set('danger', 'Заполните ФИО, почту, район и пароль (от 8 символов)');
     redirect('/?page=register');
 }
 $exists = $pdo->prepare('SELECT id FROM users WHERE LOWER(email)=?');
@@ -18,8 +19,8 @@ if ($exists->fetch()) {
     redirect('/?page=register');
 }
 $id = new_id('usr_');
-$pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,email_verified) VALUES (?,?,?,?,\'listener\',?,1)')
-    ->execute([$id, $email, hash_password($password), $fullName, $phone ?: null]);
+$pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,district,email_verified) VALUES (?,?,?,?,\'listener\',?,?,1)')
+    ->execute([$id, $email, hash_password($password), $fullName, $phone ?: null, $district]);
 login_user($id);
 audit($pdo, ['id' => $id, 'full_name' => $fullName, 'role' => 'listener'], 'auth.register', 'Регистрация слушателя: ' . $fullName . ' (' . $email . ')');
 $next = after_auth_url(['role' => 'listener']);

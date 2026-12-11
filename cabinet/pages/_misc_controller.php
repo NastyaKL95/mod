@@ -243,6 +243,7 @@ switch ($page) {
             'subtitle' => $app['course_code'] . ' · ' . $app['course_title'],
             'active' => $ownApp ? '/' : '/?page=course-check',
             'ownApp' => $ownApp,
+            'ownerDistrict' => (string)$pdo->query('SELECT district FROM users WHERE id = ' . $pdo->quote((string)$app['user_id']))->fetchColumn(),
             'canManageApp' => $canManageApp,
             'crumbs' => $ownApp
                 ? [['/', 'Мои заявки'], [null, 'Заявка']]

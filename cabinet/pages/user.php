@@ -6,7 +6,7 @@
         <span class="avatar" style="width:46px;height:46px;font-size:1rem"><?= h(initials($target['full_name'])) ?></span>
         <div>
           <div class="t-strong" style="font-size:1.15rem"><?= h($target['full_name']) ?></div>
-          <div class="muted"><?= h($target['email']) ?><?= $target['phone'] ? ' · ' . h($target['phone']) : '' ?></div>
+          <div class="muted"><?= h($target['email']) ?><?= $target['phone'] ? ' · ' . h($target['phone']) : '' ?> · <?= h(trim((string)($target['district'] ?? '')) ?: 'район не указан') ?></div>
         </div>
       </div>
       <div class="role-badges"><?php foreach (user_role_badges($target) as [$tone, $label]): ?><span class="badge <?= h($tone) ?>"><?= h($label) ?></span><?php endforeach; ?></div>
@@ -22,6 +22,7 @@
         <input type="hidden" name="full_name" value="<?= h($target['full_name']) ?>">
         <input type="hidden" name="email" value="<?= h($target['email']) ?>">
         <input type="hidden" name="phone" value="<?= h($target['phone'] ?? '') ?>">
+        <input type="hidden" name="district" value="<?= h($target['district'] ?? '') ?>">
         <input type="hidden" name="back" value="user">
         <div class="sys-roles">
           <?php foreach (system_roles() as $r => $label): ?>

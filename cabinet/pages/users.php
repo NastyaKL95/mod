@@ -34,6 +34,7 @@ foreach (users_filter_roles() as $r) {
           </div>
           <div class="field"><label>Пароль</label><input name="password" minlength="6" required placeholder="не короче 6 символов"></div>
           <div class="field"><label>Телефон</label><input name="phone"></div>
+          <div class="field"><label>Район</label><?= dict_select($pdo, 'districts', 'district', '', true, '— выберите район —') ?></div>
         </div>
         <button class="btn btn-primary" type="submit">Создать</button>
       </form>
@@ -50,7 +51,7 @@ foreach (users_filter_roles() as $r) {
           <td>
             <div style="display:flex;align-items:center;gap:.7rem">
               <span class="avatar"><?= h(initials($u['full_name'])) ?></span>
-              <div><div class="t-strong"><?= h($u['full_name']) ?><?= $self ? ' <span class="badge info">это вы</span>' : '' ?></div><div class="muted" style="font-size:.86rem"><?= h($u['email']) ?><?= $u['phone'] ? ' · ' . h($u['phone']) : '' ?></div></div>
+              <div><div class="t-strong"><?= h($u['full_name']) ?><?= $self ? ' <span class="badge info">это вы</span>' : '' ?></div><div class="muted" style="font-size:.86rem"><?= h($u['email']) ?><?= $u['phone'] ? ' · ' . h($u['phone']) : '' ?></div><div style="font-size:.84rem"><?= trim((string)($u['district'] ?? '')) !== '' ? '<span class="district-tag">' . h($u['district']) . '</span>' : '<span class="badge warn">район не указан</span>' ?></div></div>
             </div>
           </td>
           <td>
@@ -74,6 +75,7 @@ foreach (users_filter_roles() as $r) {
                 <div class="field"><label>ФИО</label><input name="full_name" value="<?= h($u['full_name']) ?>" required></div>
                 <div class="field"><label>Email</label><input type="email" name="email" value="<?= h($u['email']) ?>" required></div>
                 <div class="field"><label>Телефон</label><input name="phone" value="<?= h($u['phone'] ?? '') ?>"></div>
+                <div class="field"><label>Район</label><?= dict_select($pdo, 'districts', 'district', (string)($u['district'] ?? ''), true, '— выберите район —') ?></div>
                 <div class="field"><label>Общесистемные роли</label>
                   <div class="sys-roles"><?php foreach (system_roles() as $r => $label): ?><label class="check"><input type="checkbox" name="roles[]" value="<?= h($r) ?>" <?= in_array($r, $u['roles'], true) ? 'checked' : '' ?> <?= $self && $r === 'admin' ? 'disabled' : '' ?>> <?= h($label) ?></label><?php endforeach; ?></div>
                   <?php if ($self): ?><span class="hint">Снять с себя роль администратора нельзя</span><?php endif; ?>

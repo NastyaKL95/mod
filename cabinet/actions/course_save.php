@@ -13,6 +13,9 @@ if (can_oversee($user)) {
         redirect('/?page=course&id=' . urlencode($id));
     }
 }
+$back = '/?page=course&id=' . urlencode($id);
+$funding = dict_require($pdo, 'funding_types', (string)post('funding_type'), (string)$course['funding_type'], $back);
+$format = dict_require($pdo, 'formats', (string)post('format'), (string)$course['format'], $back);
 $programId = post('program_id') ?? '';
 $utpId = post('utp_id') ?? '';
 $utpTitle = '';
@@ -34,7 +37,7 @@ $pdo->prepare('UPDATE courses SET
   WHERE id=?')->execute([
     post('code'), $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
     post('academic_year'), $empty(post('estimated_period')), $empty(post('start_date')),
-    $empty(post('end_date')), post('funding_type'), post('format'), $empty(post('listener_category')),
+    $empty(post('end_date')), $funding, $format, $empty(post('listener_category')),
     (int)post('groups_planned', '0'), (int)post('listeners_planned', '0'), $empty(post('location')),
     (int)post('hours', '0'), $empty(post('enroll_order_number')), $empty(post('enroll_order_date')),
     $empty(post('end_order_number')), $empty(post('end_order_date')), $empty(post('expel_order_number')),

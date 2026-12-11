@@ -3,7 +3,7 @@
   <form method="post" action="<?= h(url_for('/actions/program_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($program['id']) ?>">
     <div class="grid-2">
-      <div class="field" style="grid-column:1/-1"><label>Подразделение</label><input name="department" value="<?= h($program['department']) ?>"></div>
+      <div class="field" style="grid-column:1/-1"><label>Подразделение</label><?= dict_select($pdo, 'departments', 'department', (string)$program['department'], true, '— выберите подразделение —') ?></div>
       <div class="field" style="grid-column:1/-1"><label>Название (сокращённое)</label><input name="short_title" value="<?= h($program['short_title'] ?? '') ?>" placeholder="Используется в списках и меню"></div>
       <div class="field" style="grid-column:1/-1"><label>Название (полное)</label><input name="title" value="<?= h($program['title']) ?>" required></div>
       <div class="field"><label>Вид программы</label>

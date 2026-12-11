@@ -63,7 +63,7 @@ $matches = (float)$totals['total'] === (float)$program['hours'];
               <input type="hidden" name="do" value="module_save">
               <input type="hidden" name="id" value="<?= h($m['id']) ?>">
               <div class="field"><label>Название модуля</label><input name="title" value="<?= h($m['title']) ?>" required></div>
-              <div class="field"><label>Форма контроля</label><input name="control_form" value="<?= h($m['control_form'] ?? '') ?>"></div>
+              <div class="field"><label>Форма контроля (аттестации)</label><input name="control_form" value="<?= h($m['control_form'] ?? '') ?>" list="control-forms"></div>
               <button class="btn btn-primary btn-sm" type="submit">Сохранить</button>
             </form>
           </details>
@@ -148,7 +148,8 @@ $matches = (float)$totals['total'] === (float)$program['hours'];
     <input type="hidden" name="do" value="module_add">
     <input type="hidden" name="utp_id" value="<?= h($utp['id']) ?>">
     <div class="field" style="margin:0;flex:2;min-width:260px"><label>Добавить модуль</label><input name="title" placeholder="Модуль <?= count($structure['modules']) + 1 ?>. …" required></div>
-    <div class="field" style="margin:0;flex:1;min-width:180px"><label>Форма контроля</label><input name="control_form" placeholder="Практическое задание"></div>
+    <div class="field" style="margin:0;flex:1;min-width:180px"><label>Форма контроля (аттестации)</label><input name="control_form" placeholder="выберите или введите" list="control-forms"></div>
     <button class="btn btn-primary" type="submit">Добавить модуль</button>
   </form>
+  <?= dict_datalist($pdo, 'control_forms', 'control-forms') ?>
 </div>

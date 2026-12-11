@@ -168,6 +168,7 @@ function audit_categories(): array
     return [
         'auth' => 'Вход и профиль',
         'user' => 'Пользователи',
+        'dict' => 'Справочники',
         'application' => 'Заявки',
         'print' => 'Печать',
         'course' => 'Курсы и расписание',
@@ -190,6 +191,7 @@ function audit_action_labels(): array
         'auth.password' => 'Смена пароля',
         'user.create' => 'Создан пользователь',
         'user.update' => 'Изменён пользователь',
+        'dict.update' => 'Изменён справочник',
         'user.delete' => 'Удалён пользователь',
         'user.unlock' => 'Снята блокировка входа',
         'application.create' => 'Подана заявка',

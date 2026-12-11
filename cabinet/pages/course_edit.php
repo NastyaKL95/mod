@@ -19,12 +19,12 @@
       </div>
       <div class="field"><label>Учебный год</label><input name="academic_year" value="<?= h($course['academic_year']) ?>"></div>
       <div class="field"><label>Ориентировочные сроки</label><input name="estimated_period" value="<?= h($course['estimated_period'] ?? '') ?>"></div>
-      <div class="field"><label>Место проведения</label><input name="location" value="<?= h($course['location'] ?? '') ?>"></div>
+      <div class="field"><label>Место проведения</label><input name="location" value="<?= h($course['location'] ?? '') ?>" list="dict-locations" placeholder="выберите или введите"><?= dict_datalist($pdo, 'locations', 'dict-locations') ?></div>
       <div class="field"><label>Дата начала</label><input type="date" name="start_date" value="<?= h($course['start_date'] ?? '') ?>"></div>
       <div class="field"><label>Дата окончания</label><input type="date" name="end_date" value="<?= h($course['end_date'] ?? '') ?>"></div>
-      <div class="field"><label>Вид финансирования</label><input name="funding_type" value="<?= h($course['funding_type']) ?>"></div>
-      <div class="field"><label>Форма проведения</label><input name="format" value="<?= h($course['format']) ?>"></div>
-      <div class="field" style="grid-column:1/-1"><label>Категория слушателей</label><textarea name="listener_category" rows="2"><?= h($course['listener_category'] ?? '') ?></textarea></div>
+      <div class="field"><label>Вид финансирования</label><?= dict_select($pdo, 'funding_types', 'funding_type', (string)$course['funding_type'], true) ?></div>
+      <div class="field"><label>Форма проведения</label><?= dict_select($pdo, 'formats', 'format', (string)$course['format'], true) ?></div>
+      <div class="field" style="grid-column:1/-1"><label>Категория слушателей</label><input name="listener_category" value="<?= h($course['listener_category'] ?? '') ?>" list="dict-categories" placeholder="выберите или введите"><?= dict_datalist($pdo, 'listener_categories', 'dict-categories') ?></div>
       <div class="field"><label>Количество групп</label><input type="number" name="groups_planned" value="<?= (int)$course['groups_planned'] ?>"></div>
       <div class="field"><label>Планируемое число слушателей</label><input type="number" name="listeners_planned" value="<?= (int)$course['listeners_planned'] ?>"></div>
       <div class="field"><label>Объём, ч.</label><input type="number" name="hours" value="<?= (int)$course['hours'] ?>"></div>

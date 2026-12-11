@@ -4,7 +4,7 @@
     <div class="drawer-body">
       <form method="post" action="<?= h(url_for('/actions/program_save.php')) ?>">
         <div class="grid-2">
-          <div class="field" style="grid-column:1/-1"><label>Подразделение</label><input name="department" value="Кафедра общего образования"></div>
+          <div class="field" style="grid-column:1/-1"><label>Подразделение</label><?= dict_select($pdo, 'departments', 'department', '', true, '— выберите подразделение —') ?></div>
           <div class="field" style="grid-column:1/-1"><label>Название (полное)</label><input name="title" required></div>
           <div class="field" style="grid-column:1/-1"><label>Название (сокращённое)</label><input name="short_title"></div>
           <div class="field"><label>Вид программы</label><select name="kind"><option value="ПК">повышение квалификации</option><option value="ПП">профессиональная переподготовка</option></select></div>

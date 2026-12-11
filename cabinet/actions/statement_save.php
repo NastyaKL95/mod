@@ -11,6 +11,8 @@ if (!$app) redirect('/');
 if (!is_own_application($user, $app)) {
     require_course_manage($pdo, $user, $app['course_id']);
 }
+$oldStatement = json_decode_array($app['statement_data']);
+$district = dict_require($pdo, 'districts', (string)post('district'), (string)($oldStatement['district'] ?? ''), '/?page=application&id=' . urlencode($id));
 $data = [
     'birthdate' => post('birthdate'),
     'snils' => post('snils'),
@@ -25,7 +27,7 @@ $data = [
     'diploma_date' => post('diploma_date'),
     'workplace' => post('workplace'),
     'position' => post('position'),
-    'district' => post('district'),
+    'district' => $district,
     'experience_position' => post('experience_position'),
     'pedagogical_experience' => post('pedagogical_experience'),
     'subjects' => post('subjects'),

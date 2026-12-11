@@ -7,6 +7,7 @@
     <div class="field"><label>ФИО</label><input name="full_name" required placeholder="Иванова Мария Петровна"></div>
     <div class="field"><label>Email</label><input type="email" name="email" required></div>
     <div class="field"><label>Телефон</label><input name="phone" placeholder="+7 (XXX) XXX-XX-XX"></div>
+    <div class="field"><label>Район (городской округ)</label><?= dict_select($pdo, 'districts', 'district', '', true, '— выберите район —') ?></div>
     <div class="field"><label>Пароль <span class="muted" style="font-weight:400">— не менее 8 символов</span></label><input type="password" name="password" minlength="8" required></div>
     <button class="btn btn-primary btn-block" type="submit">Зарегистрироваться</button>
   </form>
