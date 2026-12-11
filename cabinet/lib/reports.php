@@ -53,6 +53,7 @@ function placeholder_reference(): array
             'location' => 'Место проведения',
             'manager' => 'Руководитель (куратор) курсов — ФИО полностью',
             'manager_short' => 'Руководитель курсов — Фамилия И.О.',
+            'manager_initials' => 'Руководитель курсов — И.О. Фамилия (для подписи)',
             'manager_acc' => 'Руководитель курсов в винительном падеже («назначить Москвину Светлану Валерьевну»)',
             'groups_count' => 'Количество учебных групп',
             'listeners_count' => 'Количество слушателей в документе',
@@ -70,6 +71,7 @@ function placeholder_reference(): array
             'today' => 'Сегодняшняя дата, дд.мм.гггг',
             'city' => 'Город выдачи документа',
             'issue_date' => 'Дата выдачи удостоверения/диплома (дата приказа об окончании или сегодня)',
+            'issue_year' => 'Год выдачи удостоверения/диплома',
             'utp_total' => 'УТП: всего часов',
             'utp_lecture' => 'УТП: лекции, итого',
             'utp_practice' => 'УТП: практика, итого',
@@ -262,6 +264,17 @@ function fio_short(?string $fio): string
     return trim($last . ' ' . $initials);
 }
 
+/** «Петрова Анна Геннадьевна» → «А.Г. Петрова», как в подписи. */
+function fio_initials_first(?string $fio): string
+{
+    if (!$fio) {
+        return '';
+    }
+    [$last, $first, $middle] = split_fio($fio);
+    $initials = ($first !== '' ? mb_substr($first, 0, 1) . '.' : '') . ($middle !== '' ? mb_substr($middle, 0, 1) . '.' : '');
+    return trim($initials . ' ' . $last);
+}
+
 /** ФИО в винительном падеже (кого?) — упрощённые правила для русских имён. */
 function fio_accusative(?string $fio): string
 {
@@ -393,6 +406,7 @@ function course_template_vars(PDO $pdo, array $course): array
         'location' => (string)($course['location'] ?? ''),
         'manager' => (string)($course['manager_name'] ?? ''),
         'manager_short' => fio_short($course['manager_name'] ?? ''),
+        'manager_initials' => fio_initials_first($course['manager_name'] ?? ''),
         'manager_acc' => fio_accusative($course['manager_name'] ?? ''),
         'groups_count' => (string)count(list_groups($pdo, (string)$course['id'])),
         'enroll_order_number' => $num($course['enroll_order_number'] ?? null),
@@ -409,6 +423,7 @@ function course_template_vars(PDO $pdo, array $course): array
         'today' => date('d.m.Y'),
         'city' => (string)($config['org']['city'] ?? 'Чита'),
         'issue_date' => format_date(($course['end_order_date'] ?? null) ?: date('Y-m-d')),
+        'issue_year' => date('Y', strtotime(($course['end_order_date'] ?? null) ?: date('Y-m-d')) ?: time()),
         'utp_total' => '', 'utp_lecture' => '', 'utp_practice' => '', 'utp_self' => '',
     ];
 }
