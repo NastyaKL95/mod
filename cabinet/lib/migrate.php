@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 
-const SCHEMA_VERSION = '10';
+const SCHEMA_VERSION = '11';
 
 function apply_schema(PDO $pdo): void
 {
@@ -55,6 +55,10 @@ function apply_schema(PDO $pdo): void
         WHERE a.user_id = u.id AND a.statement_data IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) <> ''
         ORDER BY a.created_at DESC LIMIT 1) WHERE u.district IS NULL OR u.district = ''");
     seed_dicts($pdo);
+    $demo = $pdo->query("SELECT COUNT(*) FROM users WHERE email = 'admin@iro.demo'")->fetchColumn();
+    if ((int)$demo) {
+        $pdo->exec("INSERT IGNORE INTO app_meta (k, v) VALUES ('demo_data', '1')");
+    }
 
     $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['schema_version', SCHEMA_VERSION]);
 }
@@ -78,6 +82,26 @@ function seed_staff_accounts(PDO $pdo): void
             $insert->execute([$newId, $account['email'], hash_password($account['password']), $account['full_name'], $account['role']]);
             $pdo->prepare('INSERT IGNORE INTO user_roles (user_id, role) VALUES (?, ?)')->execute([$newId, $account['role']]);
         }
+    }
+}
+
+/** Создаёт базу из конфига, если её нет, обновляет схему и возвращает подключение к ней. */
+function install_database(array $db): PDO
+{
+    $server = db_connect_server($db);
+    $server->exec("CREATE DATABASE IF NOT EXISTS `" . str_replace('`', '', $db['name']) . "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    $pdo = db_connect($db);
+    apply_schema($pdo);
+    return $pdo;
+}
+
+/** В базе тестовые данные из seed.php — тогда на странице входа есть кнопки демо-доступа. */
+function demo_data_loaded(PDO $pdo): bool
+{
+    try {
+        return $pdo->query("SELECT v FROM app_meta WHERE k = 'demo_data'")->fetchColumn() === '1';
+    } catch (PDOException $e) {
+        return false;
     }
 }
 

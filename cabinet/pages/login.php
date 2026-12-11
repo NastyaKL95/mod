@@ -11,10 +11,12 @@
     <button class="btn btn-primary btn-block" type="submit">Войти</button>
   </form>
   <div class="auth-sep">Нет аккаунта? <a class="link" href="<?= h(url_for('/?page=register')) ?>">Регистрация слушателя</a></div>
+  <?php if (demo_data_loaded($pdo)): ?>
   <div class="demo-box">
     <strong>Демо-доступ</strong> <span class="muted">· пароль demo1234</span><br>
     <?php foreach (['admin' => 'Администратор', 'head' => 'Управляющий', 'manager' => 'Руководитель', 'listener' => 'Слушатель', 'teacher' => 'Преподаватель', 'printer' => 'Печать', 'manager2' => 'Несколько ролей', 'teacher2' => 'Преподаватель + печать'] as $r => $label): ?>
       <button type="button" onclick="document.getElementById('email').value='<?= $r ?>@iro.demo';document.getElementById('password').value='demo1234';document.getElementById('login-form').submit()"><?= h($label) ?></button>
     <?php endforeach; ?>
   </div>
+  <?php endif; ?>
 </div>
