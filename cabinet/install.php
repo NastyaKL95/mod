@@ -40,6 +40,8 @@ try {
         $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
         $pdo->exec("UPDATE users u SET district = COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) FROM applications a
             WHERE a.user_id = u.id AND a.statement_data IS NOT NULL ORDER BY a.created_at DESC LIMIT 1), 'Чита (город)')");
+        $pdo->prepare('INSERT INTO rector_deputies (id, full_name, position, date_from, date_to, reason, order_number, order_date) VALUES (?,?,?,?,?,?,?,?)')
+            ->execute([new_id('dep_'), 'Кузьмина Елена Анатольевна', 'проректор по учебной работе', '2026-10-12', '2026-10-25', 'ежегодный отпуск', '112-к', '2026-10-09']);
         dict_add_missing_used($pdo);
         $messages[] = 'Демо-данные загружены.';
     } else {

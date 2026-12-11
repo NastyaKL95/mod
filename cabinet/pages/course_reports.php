@@ -15,7 +15,11 @@ $docLinks[$printDoc] = $printTitle;
     ?>
       <li class="report-item">
         <span class="doc-ico"><?= $isPrint ? '⎙' : '⤓' ?></span>
-        <span class="report-title"><?= h($title) ?></span>
+        <span class="report-title"><?= h($title) ?>
+          <?php if (in_array($id, signed_docs(), true)): $sg = document_signer($pdo, signer_date_for_doc($id, $course)); ?>
+            <small class="report-signer <?= $sg['acting'] ? 'is-acting' : '' ?>">Подпись: <?= h($sg['vars']['rector_position'] . ' ' . $sg['vars']['rector_initials']) ?> · на <?= h(format_date($sg['date'])) ?></small>
+          <?php endif; ?>
+        </span>
         <form method="get" action="<?= h(url_for($isPrint ? '/actions/certificate_download.php' : '/actions/report_download.php')) ?>" class="report-actions">
           <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
           <?php if ($isPrint): ?><input type="hidden" name="bg" value="1"><?php else: ?><input type="hidden" name="report_id" value="<?= h($id) ?>"><?php endif; ?>

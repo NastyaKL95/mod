@@ -55,6 +55,15 @@ function placeholder_reference(): array
             'manager_short' => 'Руководитель курсов — Фамилия И.О.',
             'manager_initials' => 'Руководитель курсов — И.О. Фамилия (для подписи)',
             'manager_acc' => 'Руководитель курсов в винительном падеже («назначить Москвину Светлану Валерьевну»)',
+            'rector_position' => 'Подписант: «Ректор» или «И.о. ректора» — на дату документа (приказа, выдачи или сегодня)',
+            'rector_initials' => 'Подписант — И.О. Фамилия («Н.В. Храмцова»)',
+            'rector_short' => 'Подписант — Фамилия И.О.',
+            'rector' => 'Подписант — ФИО полностью',
+            'rector_position_dat' => 'Кому: «Ректору» или «И.о. ректора» (шапка заявления)',
+            'rector_dat_initials' => 'Кому: И.О. Фамилия в дательном падеже («Н.В. Храмцовой»)',
+            'rector_gen' => 'Подписант в родительном падеже («Храмцовой Натальи Викторовны»)',
+            'rector_in_person' => '«в лице …»: «ректора Храмцовой Натальи Викторовны» или «исполняющего обязанности ректора …»',
+            'rector_basis' => '«действующего на основании …»: «Устава» или «приказа от 01.07.2026 № 45-к»',
             'groups_count' => 'Количество учебных групп',
             'listeners_count' => 'Количество слушателей в документе',
             'enroll_order_number' => 'Номер приказа о зачислении',
@@ -593,6 +602,7 @@ function report_template_data(PDO $pdo, string $docId, array $course): array
 function build_report_docx(PDO $pdo, string $reportId, array $course, string $variantId = ''): string
 {
     [$vars, $lists] = report_template_data($pdo, $reportId, $course);
+    $vars = array_merge($vars, signer_template_vars($pdo, $reportId, $course));
     [$path] = resolve_template($pdo, $reportId, $variantId);
     return docx_render_template($path, $vars, $lists);
 }
@@ -600,7 +610,7 @@ function build_report_docx(PDO $pdo, string $reportId, array $course, string $va
 /** Удостоверения/дипломы: по странице на каждого слушателя. */
 function build_print_docx(PDO $pdo, string $docId, array $course, array $apps, bool $withBackground, string $variantId = ''): string
 {
-    $vars = course_template_vars($pdo, $course);
+    $vars = array_merge(course_template_vars($pdo, $course), signer_template_vars($pdo, $docId, $course));
     $isPp = $docId === 'diploma';
     $pages = [];
     foreach (array_values($apps) as $i => $app) {
@@ -626,7 +636,7 @@ function build_listener_docx(PDO $pdo, string $docId, array $app): string
     if (!$course) {
         throw new RuntimeException('Курс не найден');
     }
-    $vars = course_template_vars($pdo, $course);
+    $vars = array_merge(course_template_vars($pdo, $course), signer_template_vars($pdo, $docId, $course));
     $isPp = print_doc_for_course($pdo, $course) === 'diploma';
     $page = [];
     foreach (listener_template_row($app, 1, $isPp) as $key => $value) {

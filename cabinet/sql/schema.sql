@@ -31,6 +31,19 @@ CREATE TABLE IF NOT EXISTS dict_items (
   UNIQUE KEY uq_dict_value (dict, value)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS rector_deputies (
+  id VARCHAR(40) PRIMARY KEY,
+  full_name VARCHAR(255) NOT NULL,
+  position VARCHAR(255) NULL,
+  date_from DATE NOT NULL,
+  date_to DATE NOT NULL,
+  reason VARCHAR(255) NULL,
+  order_number VARCHAR(64) NULL,
+  order_date DATE NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_deputy_dates (date_from, date_to)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS programs (
   id VARCHAR(40) PRIMARY KEY,
   code VARCHAR(64) NOT NULL,

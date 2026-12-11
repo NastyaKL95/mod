@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/dicts.php';
+require_once __DIR__ . '/signers.php';
 
-const SCHEMA_VERSION = '9';
+const SCHEMA_VERSION = '10';
 
 function apply_schema(PDO $pdo): void
 {

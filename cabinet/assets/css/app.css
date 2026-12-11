@@ -757,3 +757,14 @@ a.metric-card[class*="accent-"]:hover, .action-card[class*="accent-"]:hover { bo
 .field-attention select { border-color: var(--c-sand); box-shadow: 0 0 0 3px rgba(242, 157, 56, .25); }
 .req { color: var(--danger-ink); }
 @media (max-width: 900px) { .dicts-layout { grid-template-columns: 1fr; } .dict-list { position: static; } }
+
+/* ---------- rector & deputies ---------- */
+.signer-now { display: flex; gap: 1rem; align-items: center; padding: 1rem 1.25rem; border-radius: 18px; background: linear-gradient(120deg, var(--brand-soft), #fff 70%); border: 1px solid rgba(var(--brand-rgb), .25); box-shadow: var(--shadow); }
+.signer-now.is-acting { background: linear-gradient(120deg, #fff1dc, #fff 70%); border-color: rgba(242, 157, 56, .45); }
+.signer-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--brand); font-size: 1.05rem; box-shadow: 0 8px 18px rgba(var(--brand-rgb), .3); }
+.signer-now.is-acting .signer-ico { background: var(--c-sand); box-shadow: 0 8px 18px rgba(242, 157, 56, .35); }
+.signer-name { font-size: 1.25rem; font-weight: 800; color: var(--heading); }
+.signer-sample { display: grid; gap: .45rem; padding: .8rem 1rem; border-radius: 14px; background: #f7faf9; border: 1px dashed var(--line); font-size: .93rem; }
+.signer-hint { margin: 0 0 1rem; }
+.report-title small.report-signer { display: block; margin-top: .15rem; font-weight: 500; font-size: .8rem; color: var(--muted); }
+.report-title small.report-signer.is-acting { color: #a85d00; font-weight: 700; }

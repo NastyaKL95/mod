@@ -134,6 +134,22 @@ switch ($page) {
             'locked' => locked_emails($pdo),
         ]);
         break;
+    case 'signers':
+        if (!is_admin($user)) redirect('/');
+        $checkDate = (string)($_GET['date'] ?? '');
+        render('signers', [
+            'user' => $user,
+            'title' => 'Ректор и замещения',
+            'subtitle' => 'Кто подписывает документы: ректор или исполняющий обязанности на время отпуска, командировки, отгула',
+            'active' => '/?page=signers',
+            'view' => 'signers',
+            'settings' => rector_settings($pdo),
+            'deputies' => list_rector_deputies($pdo),
+            'todaySigner' => document_signer($pdo, null),
+            'checkSigner' => document_signer($pdo, preg_match('/^\d{4}-\d{2}-\d{2}$/', $checkDate) ? $checkDate : null),
+            'staffNames' => array_column(staff_users($pdo), 'full_name'),
+        ]);
+        break;
     case 'dicts':
         if (!is_admin($user)) redirect('/');
         $catalog = dict_catalog();
