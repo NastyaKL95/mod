@@ -38,7 +38,12 @@
       <div class="field"><label>СНИЛС</label><input name="snils" value="<?= h($s['snils'] ?? '') ?>" required></div>
       <div class="field"><label>Пол</label><select name="gender"><option value="female" <?= ($s['gender'] ?? '')==='female'?'selected':'' ?>>женский</option><option value="male" <?= ($s['gender'] ?? '')==='male'?'selected':'' ?>>мужской</option></select></div>
       <div class="field"><label>Гражданство</label><input name="citizenship" value="<?= h($s['citizenship'] ?? 'Российская Федерация') ?>" required></div>
-      <div class="field"><label>Уровень образования</label><input name="edu_level" value="<?= h($s['edu_level'] ?? '') ?>" required></div>
+      <?php $eduRaw = (string)($s['edu_level'] ?? ''); $eduSel = frdo_edu_level($eduRaw); ?>
+      <div class="field"><label>Уровень образования</label><select name="edu_level" required>
+        <option value="">— выберите —</option>
+        <?php foreach (frdo_edu_levels() as $lvl): ?><option <?= $eduSel === $lvl ? 'selected' : '' ?>><?= h($lvl) ?></option><?php endforeach; ?>
+        <?php if ($eduRaw !== '' && $eduSel === ''): ?><option selected value="<?= h($eduRaw) ?>"><?= h($eduRaw) ?> (уточните)</option><?php endif; ?>
+      </select></div>
       <div class="field"><label>Учебное заведение</label><input name="edu_institution" value="<?= h($s['edu_institution'] ?? '') ?>" required></div>
       <div class="field"><label>Фамилия в дипломе</label><input name="diploma_lastname" value="<?= h($s['diploma_lastname'] ?? '') ?>" required></div>
       <div class="field"><label>Серия диплома</label><input name="diploma_series" value="<?= h($s['diploma_series'] ?? '') ?>" required></div>

@@ -599,3 +599,13 @@ select:disabled { background-color: var(--bg); color: var(--muted); cursor: not-
 .oc-facts dd { margin: 0; color: var(--ink); }
 .oc-actions { margin-top: auto; padding-top: .5rem; display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
 .is-wanted { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .18), var(--shadow-xs); }
+
+/* ---------- mail & frdo ---------- */
+.code-box { background: #f6f4ef; border: 1px solid var(--line-soft); border-radius: 12px; padding: .8rem 1rem; font-family: ui-monospace, Consolas, monospace; font-size: .82rem; overflow-x: auto; margin: 0 0 .6rem; }
+.mail-event { align-items: flex-start; margin: .55rem 0; }
+.mail-event span { display: grid; gap: .1rem; }
+.mail-event small { color: var(--muted); font-size: .84rem; }
+.mail-table details summary { cursor: pointer; }
+.mail-body { margin-top: .5rem; padding: .7rem .9rem; background: var(--bg); border-radius: 10px; font-size: .88rem; max-width: 640px; white-space: normal; word-break: break-word; }
+.frdo-steps { margin: 0 0 .8rem; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.frdo-table td { vertical-align: top; }

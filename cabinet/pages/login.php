@@ -5,7 +5,7 @@
   <form method="post" action="<?= h(url_for('/actions/login.php')) ?>" id="login-form">
     <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" required autocomplete="username"></div>
     <div class="field">
-      <div class="label-row"><label for="password">Пароль</label><button type="button" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Показать':'Скрыть'">Показать</button></div>
+      <div class="label-row"><label for="password">Пароль</label><a class="link" style="margin-left:auto;margin-right:.6rem;font-size:.86rem" href="<?= h(url_for('/?page=forgot')) ?>">Забыли пароль?</a><button type="button" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Показать':'Скрыть'">Показать</button></div>
       <input id="password" type="password" name="password" required autocomplete="current-password">
     </div>
     <button class="btn btn-primary btn-block" type="submit">Войти</button>

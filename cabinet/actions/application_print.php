@@ -50,6 +50,7 @@ if ($saveOnly) {
 $pdo->prepare("UPDATE applications SET printed_at=?, printed_by=?,
   status=CASE WHEN status='enrolled' THEN 'completed' ELSE status END WHERE id=?")
     ->execute([date('Y-m-d H:i:s'), $user['id'], $id]);
+notify_document_ready($pdo, $id);
 audit($pdo, $user, 'print.mark', $who . ': напечатано, ' . $numbersText, $courseId, $id);
 flash_set('ok', 'Печать отмечена: бланк ' . $number . ($regNumber !== '' ? ', рег. номер ' . $regNumber : '') . ($auto ? ' — ' . implode(' и ', $auto) . ' присвоены автоматически' : ''));
 redirect(print_url($courseId));

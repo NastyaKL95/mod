@@ -14,7 +14,7 @@
       </div>
       <div class="field"><label>Объём, ч.</label><input type="number" name="hours" min="0" value="<?= (int)$program['hours'] ?>"></div>
       <div class="field"><label>Код</label><input name="code" value="<?= h($program['code']) ?>"></div>
-      <div></div>
+      <div class="field"><label>Присваиваемая квалификация</label><input name="qualification" value="<?= h($program['qualification'] ?? '') ?>" placeholder="Для переподготовки, например «Воспитатель»"><span class="hint">Попадает в выгрузку ФИС ФРДО для дипломов о переподготовке</span></div>
       <div class="field" style="grid-column:1/-1"><label>Описание</label><textarea name="description" rows="4"><?= h($program['description'] ?? '') ?></textarea></div>
       <div class="field" style="grid-column:1/-1"><label>Аннотация</label><textarea name="annotation" rows="3"><?= h($program['annotation'] ?? '') ?></textarea></div>
     </div>

@@ -98,6 +98,27 @@ switch ($page) {
         ]);
         break;
 
+    case 'frdo':
+        if (!can_print($user)) redirect('/');
+        $filters = frdo_filters_from_request();
+        $scope = scope_manager_id($user);
+        $rows = frdo_rows($pdo, $filters, $scope);
+        $allRows = $filters['problems'] ? frdo_rows($pdo, array_merge($filters, ['problems' => false]), $scope) : $rows;
+        render('frdo', [
+            'user' => $user,
+            'title' => 'Выгрузка в ФИС ФРДО',
+            'subtitle' => 'Сведения о выданных удостоверениях и дипломах в формате шаблона ФРДО для ДПО',
+            'active' => '/?page=frdo',
+            'view' => 'frdo',
+            'filters' => $filters,
+            'rows' => $rows,
+            'totalCount' => count($allRows),
+            'problemCount' => count(array_filter($allRows, static function ($r) { return (bool)$r['problems']; })),
+            'courses' => list_print_courses($pdo, $scope),
+            'settings' => frdo_settings($pdo),
+        ]);
+        break;
+
     case 'numbering':
         if (!can_oversee($user)) redirect('/');
         $settings = numbering_settings($pdo);

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(64) NULL,
   yandex_id VARCHAR(64) NULL UNIQUE,
   email_verified TINYINT NOT NULL DEFAULT 0,
+  notify_email TINYINT NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS programs (
   short_title VARCHAR(255) NULL,
   description TEXT NULL,
   annotation TEXT NULL,
+  qualification VARCHAR(255) NULL,
   active TINYINT NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 
@@ -222,4 +224,31 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE TABLE IF NOT EXISTS app_meta (
   k VARCHAR(64) PRIMARY KEY,
   v VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS mail_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME NOT NULL,
+  event VARCHAR(64) NOT NULL,
+  event_key VARCHAR(190) NULL,
+  to_email VARCHAR(190) NOT NULL,
+  to_name VARCHAR(255) NULL,
+  subject VARCHAR(255) NOT NULL,
+  body TEXT NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  error VARCHAR(500) NULL,
+  user_id VARCHAR(40) NULL,
+  UNIQUE KEY uq_mail_event_key (event_key),
+  KEY idx_mail_created (created_at),
+  KEY idx_mail_to (to_email, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash CHAR(64) PRIMARY KEY,
+  user_id VARCHAR(40) NOT NULL,
+  created_at DATETIME NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  ip VARCHAR(45) NULL,
+  KEY idx_pr_user (user_id, created_at)
 ) ENGINE=InnoDB;

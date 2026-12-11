@@ -9,8 +9,9 @@ if ($fullName === '') {
     redirect('/?page=profile');
 }
 $phone = trim((string)post('phone'));
-$pdo->prepare('UPDATE users SET full_name=?, phone=? WHERE id=?')->execute([$fullName, $phone !== '' ? $phone : null, $user['id']]);
-$diff = audit_diff($user, ['full_name' => $fullName, 'phone' => $phone], ['full_name' => 'ФИО', 'phone' => 'Телефон']);
+$notify = post_bool('notify_email') ? 1 : 0;
+$pdo->prepare('UPDATE users SET full_name=?, phone=?, notify_email=? WHERE id=?')->execute([$fullName, $phone !== '' ? $phone : null, $notify, $user['id']]);
+$diff = audit_diff(array_merge($user, ['notify_email' => (int)($user['notify_email'] ?? 1) ? 'да' : 'нет']), ['full_name' => $fullName, 'phone' => $phone, 'notify_email' => $notify ? 'да' : 'нет'], ['full_name' => 'ФИО', 'phone' => 'Телефон', 'notify_email' => 'Уведомления на почту']);
 if ($diff !== '') {
     audit($pdo, $user, 'auth.profile', $diff, null, $user['id']);
 }

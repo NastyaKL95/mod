@@ -23,5 +23,8 @@ $pdo->prepare('UPDATE application_files SET status = ?, comment = ?, reviewed_by
     ->execute([$decision === 'accept' ? 'accepted' : 'rejected', $comment !== '' ? mb_substr($comment, 0, 1000) : null, $user['id'], date('Y-m-d H:i:s'), $file['id']]);
 $label = application_file_kinds()[$file['kind']] ?? $file['kind'];
 audit($pdo, $user, 'application.scan', $app['full_name'] . ' (курс ' . $app['course_code'] . '): ' . $label . ' — ' . ($decision === 'accept' ? 'принят' : 'отклонён: ' . $comment), $app['course_id'], $app['id']);
+if ($decision === 'reject') {
+    notify_scan_rejected($pdo, $app['id'], $label, $comment, (string)$file['id'] . ':' . date('YmdHis'));
+}
 flash_set('ok', $decision === 'accept' ? 'Документ принят' : 'Документ отклонён, слушатель увидит комментарий');
 redirect($back);

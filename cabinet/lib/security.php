@@ -174,6 +174,7 @@ function audit_categories(): array
         'program' => 'Программы и УТП',
         'template' => 'Шаблоны документов',
         'report' => 'Отчёты',
+        'mail' => 'Почта',
     ];
 }
 
@@ -219,6 +220,11 @@ function audit_action_labels(): array
         'report.download' => 'Сформирован отчёт',
         'report.stats' => 'Выгрузка статистики',
         'report.registry' => 'Выгрузка реестра документов',
+        'report.frdo' => 'Выгрузка в ФИС ФРДО',
+        'print.frdo_settings' => 'Настройки выгрузки ФРДО',
+        'auth.password_reset' => 'Восстановление пароля',
+        'mail.settings' => 'Настройки писем',
+        'mail.test' => 'Тестовое письмо',
     ];
 }
 

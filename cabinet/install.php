@@ -46,6 +46,32 @@ try {
     $error = $e->getMessage();
 }
 
+/** Заявление демо-слушателя: фамилия в дипломе и пол по ФИО, свои СНИЛС и дата рождения. */
+function demo_statement(PDO $pdo, array $base, string $userId, int $seed): array
+{
+    $stmt = $pdo->prepare('SELECT full_name FROM users WHERE id = ?');
+    $stmt->execute([$userId]);
+    $parts = preg_split('/\s+/u', trim((string)$stmt->fetchColumn()));
+    $st = $base;
+    $st['diploma_lastname'] = $parts[0] ?? $base['diploma_lastname'];
+    $st['gender'] = preg_match('/вич$/u', $parts[2] ?? '') ? 'male' : 'female';
+    $d = sprintf('%09d', 112233000 + $seed * 7919 % 100000);
+    $sum = 0;
+    for ($i = 0; $i < 9; $i++) {
+        $sum += (int)$d[$i] * (9 - $i);
+    }
+    $check = $sum % 101 % 100;
+    $st['snils'] = substr($d, 0, 3) . '-' . substr($d, 3, 3) . '-' . substr($d, 6, 3) . ' ' . sprintf('%02d', $check);
+    $st['birthdate'] = date('Y-m-d', strtotime('1975-01-01 +' . ($seed * 397 % 9000) . ' days'));
+    $st['diploma_number'] = (string)(1000000 + $seed * 1237 % 900000);
+    if ($seed % 4 === 3) {
+        $st['edu_level'] = 'Среднее профессиональное образование';
+        $st['edu_institution'] = 'Читинский педагогический колледж';
+        $st['diploma_series'] = '117524';
+    }
+    return $st;
+}
+
 function seed_utp(PDO $pdo, string $programId, string $title, array $modules): string
 {
     static $topicIds = [];
@@ -95,8 +121,8 @@ function seed_demo(PDO $pdo): void
     }
 
     $programId = new_id('prg_');
-    $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование» (2 сессия)', 'Дошкольное образование', 'ПП', 128, 'Кафедра общего образования']);
+    $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department,qualification) VALUES (?,?,?,?,?,?,?,?)')
+        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование» (2 сессия)', 'Дошкольное образование', 'ПП', 128, 'Кафедра общего образования', 'Воспитатель']);
 
     $programPk = new_id('prg_');
     $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department) VALUES (?,?,?,?,?,72,?)')
@@ -243,9 +269,10 @@ function seed_demo(PDO $pdo): void
     foreach ($listenerIds as $idx => $listenerId) {
         $status = $idx === 0 ? 'pending' : ($idx === 1 ? 'accepted' : 'enrolled');
         $wp = $workplaces[$idx % count($workplaces)];
-        $statement['workplace'] = $wp[0];
-        $statement['position'] = $wp[1];
-        $statement['district'] = $wp[2];
+        $st = demo_statement($pdo, $statement, $listenerId, $idx);
+        $st['workplace'] = $wp[0];
+        $st['position'] = $wp[1];
+        $st['district'] = $wp[2];
         $pdo->prepare('INSERT INTO applications (
             id,course_id,user_id,group_id,status,statement_data,contract_accepted,statement_verified,certificate_number,registration_number
           ) VALUES (?,?,?,?,?,?,?,?,?,?)')
@@ -255,7 +282,7 @@ function seed_demo(PDO $pdo): void
                 $listenerId,
                 $status === 'enrolled' ? $groupId : null,
                 $status,
-                json_encode($statement, JSON_UNESCAPED_UNICODE),
+                json_encode($st, JSON_UNESCAPED_UNICODE),
                 in_array($status, ['accepted', 'enrolled'], true) ? 1 : 0,
                 $status === 'enrolled' ? 1 : 0,
                 $status === 'enrolled' ? ('752417' . (290000 + $idx)) : null,
@@ -331,7 +358,7 @@ function seed_history(PDO $pdo, array $ids, array $listenerIds, array $statement
             $members[] = [$listenerIds[0], ['Иванова Мария Петровна', 'Чита (город)', 'МБДОУ «Детский сад №12»', 'Воспитатель']];
         }
         foreach ($members as $m => [$userId, $p]) {
-            $st = $statement;
+            $st = demo_statement($pdo, $statement, $userId, $n * 10 + $m + 1);
             $st['district'] = $p[1];
             $st['workplace'] = $p[2];
             $st['position'] = $p[3];

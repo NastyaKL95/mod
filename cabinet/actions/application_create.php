@@ -19,4 +19,5 @@ $pdo->prepare('INSERT INTO applications (id,course_id,user_id,status) VALUES (?,
     ->execute([$id, $courseId, $user['id']]);
 $app = audit_application($pdo, $id);
 audit($pdo, $user, 'application.create', 'Заявка на курс ' . ($app['course_code'] ?? ''), $courseId, $id);
+notify_application_new($pdo, $id);
 redirect('/?page=application&id=' . urlencode($id));

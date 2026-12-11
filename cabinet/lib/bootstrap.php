@@ -71,6 +71,8 @@ require_once __DIR__ . '/pdf.php';
 require_once __DIR__ . '/listener.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/numbering.php';
+require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/frdo.php';
 
 try {
     $pdo = db_connect($config['db']);
@@ -89,3 +91,7 @@ try {
 }
 
 csrf_guard();
+
+if (php_sapi_name() !== 'cli' && request_method() === 'GET') {
+    mail_reminders_run($pdo);
+}

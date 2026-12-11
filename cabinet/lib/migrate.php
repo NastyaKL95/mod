@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '6';
+const SCHEMA_VERSION = '7';
 
 function apply_schema(PDO $pdo): void
 {
@@ -17,6 +17,7 @@ function apply_schema(PDO $pdo): void
             'short_title' => 'VARCHAR(255) NULL',
             'description' => 'TEXT NULL',
             'annotation' => 'TEXT NULL',
+            'qualification' => 'VARCHAR(255) NULL',
         ],
         'courses' => [
             'utp_id' => 'VARCHAR(40) NULL',
@@ -28,6 +29,9 @@ function apply_schema(PDO $pdo): void
         ],
         'schedule_items' => [
             'room' => 'VARCHAR(100) NULL',
+        ],
+        'users' => [
+            'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
         ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');

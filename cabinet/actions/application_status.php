@@ -24,6 +24,9 @@ if ((string)($before['group_id'] ?? '') !== (string)(post('group_id') ?? '')) {
     $g->execute([post('group_id')]);
     $changes[] = 'группа: ' . ((string)$g->fetchColumn() ?: 'без группы');
 }
+if (($before['status'] ?? '') !== $status) {
+    notify_application_status($pdo, $id, $status);
+}
 if ($changes) {
     audit($pdo, $user, 'application.status', ($before['full_name'] ?? '') . ' (курс ' . ($before['course_code'] ?? '') . '): ' . implode(', ', $changes), $courseId, $id);
 }

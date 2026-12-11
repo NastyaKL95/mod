@@ -32,6 +32,17 @@ if (in_array($page, ['login', 'register'], true)) {
     exit;
 }
 
+if ($page === 'forgot') {
+    render_auth('forgot', ['title' => 'Восстановление пароля']);
+    exit;
+}
+
+if ($page === 'reset') {
+    $token = (string)($_GET['token'] ?? '');
+    render_auth('reset', ['title' => 'Новый пароль', 'token' => $token, 'resetUser' => password_reset_user($pdo, $token)]);
+    exit;
+}
+
 $user = require_login($pdo);
 
 switch ($page) {
@@ -162,6 +173,27 @@ switch ($page) {
             'pdf' => pdf_available(),
         ]);
         break;
+    case 'mail':
+        if (!is_admin($user)) redirect('/');
+        $mailStatus = (string)($_GET['status'] ?? '');
+        if (!in_array($mailStatus, ['', 'sent', 'failed', 'logged', 'sending'], true)) {
+            $mailStatus = '';
+        }
+        $counts = $pdo->query('SELECT status, COUNT(*) FROM mail_log GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
+        render('mail', [
+            'user' => $user,
+            'title' => 'Почта и уведомления',
+            'subtitle' => 'Письма слушателям и руководителям, восстановление пароля',
+            'active' => '/?page=mail',
+            'view' => 'mail',
+            'mailCfg' => mail_config(),
+            'configured' => mail_configured(),
+            'settings' => mail_settings($pdo),
+            'log' => mail_log_recent($pdo, 100, $mailStatus),
+            'mailStatus' => $mailStatus,
+            'counts' => $counts,
+        ]);
+        break;
     case 'profile':
         render('profile', [
             'user' => $user,
@@ -183,6 +215,7 @@ switch ($page) {
     case 'stats':
     case 'registry':
     case 'numbering':
+    case 'frdo':
         require __DIR__ . '/pages/_misc_controller.php';
         break;
     default:
