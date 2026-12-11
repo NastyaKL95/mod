@@ -31,10 +31,10 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
         ['Комплектование', count($staffing), '/?page=courses&status=' . urlencode('комплектование'), '◎', 'sand'],
         ['Текущие курсы', count($current), '/?page=courses&status=' . urlencode('текущий'), '▶', 'sage'],
         ['Планирование', count($planning), '/?page=planning', '✎', 'sky'],
-        ['Завершённые', count($completed), '/?page=courses&status=' . urlencode('завершен'), '★', 'rose'],
+        ['Завершённые', count($completed), '/?page=courses&status=' . urlencode('завершен'), '★', 'violet'],
     ];
     foreach ($metrics as [$label, $value, $href, $icon, $tone]): ?>
-      <a class="metric-card" href="<?= h(url_for($href)) ?>">
+      <a class="metric-card accent-<?= $tone ?>" href="<?= h(url_for($href)) ?>">
         <div class="metric-top">
           <span class="muted" style="font-weight:600"><?= h($label) ?></span>
           <span class="metric-ico tone-<?= $tone ?>"><?= h($icon) ?></span>
@@ -55,7 +55,7 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
           ['/?page=print', 'Выдача', 'Печать удостоверений', '⎙', 'rose', $printWaiting . ' в очереди'],
       ];
       foreach ($actions as [$href, $eyebrow, $label, $icon, $tone, $foot]): ?>
-        <a class="action-card" href="<?= h(url_for($href)) ?>">
+        <a class="action-card accent-<?= $tone ?>" href="<?= h(url_for($href)) ?>">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
             <div><div class="eyebrow"><?= h($eyebrow) ?></div><div class="a-title"><?= h($label) ?></div></div>
             <span class="a-ico tone-<?= $tone ?>"><?= h($icon) ?></span>

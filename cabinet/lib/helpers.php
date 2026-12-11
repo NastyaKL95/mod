@@ -159,7 +159,7 @@ function plural_ru(int $n, string $one, string $few, string $many): string
 
 function role_badge_tone(string $role): string
 {
-    $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'manager' => 'ok', 'teacher' => 'brand', 'printer' => 'info'];
+    $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'manager' => 'ok', 'teacher' => 'violet', 'printer' => 'info'];
     return $tones[$role] ?? '';
 }
 
@@ -222,7 +222,7 @@ function app_status_badge(string $status): string
         'rejected' => 'danger',
         'enrolled' => 'brand',
         'expelled' => 'danger',
-        'completed' => 'ok',
+        'completed' => 'violet',
     ];
     return '<span class="badge ' . ($map[$status] ?? '') . '">' . h(app_status_label($status)) . '</span>';
 }
@@ -232,9 +232,9 @@ function course_status_badge(string $status): string
     $map = [
         'планирование' => 'info',
         'комплектование' => 'warn',
-        'текущий' => 'brand',
+        'текущий' => 'ok',
         'отменен' => 'danger',
-        'завершен' => 'ok',
+        'завершен' => 'violet',
     ];
     return '<span class="badge ' . ($map[$status] ?? '') . '">' . h($status) . '</span>';
 }

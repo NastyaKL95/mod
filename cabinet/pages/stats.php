@@ -56,9 +56,9 @@ $maxOf = static function (array $rows, string $key): float {
         ['Обучено', $t['trained'], '★', 'sage'],
         ['Выдано документов', $t['issued'], '⎙', 'sky'],
         ['Отчислено', $t['expelled'], '✕', 'rose'],
-        ['Человеко-часов', $t['person_hours'], '◷', 'sage'],
+        ['Человеко-часов', $t['person_hours'], '◷', 'violet'],
     ] as [$label, $value, $icon, $tone]): ?>
-      <div class="metric-card">
+      <div class="metric-card accent-<?= $tone ?>">
         <div class="metric-top"><span class="muted" style="font-weight:600"><?= h($label) ?></span><span class="metric-ico tone-<?= $tone ?>"><?= h($icon) ?></span></div>
         <div class="metric-value"><?= h($num($value)) ?></div>
       </div>

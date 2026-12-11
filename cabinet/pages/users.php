@@ -8,7 +8,7 @@ foreach (all_roles() as $r) {
 <div class="space-y">
   <div class="grid-4">
     <?php foreach ([['admin', 'rose'], ['supervisor', 'sand'], ['manager', 'sage'], ['listener', 'sky']] as [$r, $tone]): ?>
-      <a class="metric-card" href="<?= h(url_for('/?page=users&role=' . $r)) ?>">
+      <a class="metric-card accent-<?= $tone ?>" href="<?= h(url_for('/?page=users&role=' . $r)) ?>">
         <div class="metric-top"><span class="muted" style="font-weight:600"><?= h(role_label($r)) ?></span><span class="metric-ico tone-<?= $tone ?>">●</span></div>
         <div class="metric-value"><?= (int)($roleCounts[$r] ?? 0) ?></div>
       </a>

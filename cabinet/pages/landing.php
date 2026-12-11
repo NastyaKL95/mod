@@ -32,7 +32,7 @@
         ['Сотрудники печати', 'Отмечают выдачу удостоверений и дипломов.', '⎙', 'rose'],
     ];
     foreach ($cards as [$t, $d, $i, $tone]): ?>
-      <div class="panel role-card">
+      <div class="panel role-card accent-<?= $tone ?>">
         <div class="r-ico tone-<?= $tone ?>"><?= h($i) ?></div>
         <h3><?= h($t) ?></h3>
         <p><?= h($d) ?></p>
