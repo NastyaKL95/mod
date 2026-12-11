@@ -412,6 +412,8 @@ function schedule_totals(array $items): array
     return $totals;
 }
 
+const SEARCH_LIMIT = 50;
+
 function search_courses(PDO $pdo, string $q, ?string $managerId = null): array
 {
     $like = '%' . $q . '%';
@@ -419,7 +421,7 @@ function search_courses(PDO $pdo, string $q, ?string $managerId = null): array
         FROM courses c JOIN programs p ON p.id=c.program_id
         LEFT JOIN users u ON u.id=c.manager_id
         WHERE (c.code LIKE ? OR c.utp_title LIKE ? OR p.title LIKE ?)' . ($managerId !== null ? ' AND c.manager_id = ?' : '') . '
-        ORDER BY c.start_date DESC LIMIT 50');
+        ORDER BY c.start_date DESC LIMIT ' . SEARCH_LIMIT);
     $stmt->execute($managerId !== null ? [$like, $like, $like, $managerId] : [$like, $like, $like]);
     return $stmt->fetchAll();
 }
@@ -434,7 +436,7 @@ function search_applications(PDO $pdo, string $q, ?string $managerId = null): ar
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id
         WHERE (u.full_name LIKE ? OR u.email LIKE ?)' . $scope . '
-        ORDER BY u.full_name LIMIT 50');
+        ORDER BY u.full_name LIMIT ' . SEARCH_LIMIT);
     $stmt->execute($managerId !== null ? [$like, $like, $managerId] : [$like, $like]);
     return $stmt->fetchAll();
 }

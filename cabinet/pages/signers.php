@@ -46,13 +46,17 @@ $sv = $checkSigner['vars']; ?>
     </div>
   </details>
 
+  <?php $pg = paginate(list_filter($deputies, ['full_name', 'position', 'reason', 'order_number'])); ?>
   <div class="panel" style="overflow:hidden">
     <div class="panel-head"><strong>Замещения ректора</strong><span class="badge brand"><?= count($deputies) ?></span></div>
+    <?php if (count($deputies) > min(list_page_sizes())): ?>
+    <div class="list-head"><?php $searchHint = 'ФИО, причина или номер приказа'; require __DIR__ . '/../views/partials/list_search.php'; ?></div>
+    <?php endif; ?>
     <div class="table-wrap">
       <table class="table">
         <thead><tr><th>Период</th><th>Исполняющий обязанности</th><th>Причина</th><th>Приказ</th><th>Статус</th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($deputies as $d): [$tone, $label] = $stateLabels[rector_deputy_state($d)]; ?>
+        <?php foreach ($pg['rows'] as $d): [$tone, $label] = $stateLabels[rector_deputy_state($d)]; ?>
           <tr>
             <td style="white-space:nowrap"><b><?= h(format_date($d['date_from'])) ?></b> — <b><?= h(format_date($d['date_to'])) ?></b></td>
             <td><div class="t-strong"><?= h($d['full_name']) ?></div><?php if ($d['position']): ?><div class="muted" style="font-size:.86rem"><?= h($d['position']) ?></div><?php endif; ?></td>
@@ -71,10 +75,11 @@ $sv = $checkSigner['vars']; ?>
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$deputies): ?><tr><td colspan="6" class="empty">Замещений пока нет — все документы подписывает ректор.</td></tr><?php endif; ?>
+        <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Замещений пока нет — все документы подписывает ректор.' ?></td></tr><?php endif; ?>
         </tbody>
       </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
   <p class="hint">Во встроенных шаблонах подпись подставляется сама. В своих шаблонах используйте поля <code>${rector_position}</code>, <code>${rector_initials}</code>, <code>${rector_in_person}</code>, <code>${rector_basis}</code> и другие из справки на странице «Шаблоны документов».</p>
 </div>

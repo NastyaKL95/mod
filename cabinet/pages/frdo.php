@@ -29,12 +29,25 @@ $qs = http_build_query(['from' => $filters['from'], 'to' => $filters['to'], 'kin
   <div class="flash warn" style="margin:0">У <?= (int)$problemCount ?> <?= plural_ru((int)$problemCount, 'документа', 'документов', 'документов') ?> не заполнены обязательные для ФРДО сведения. Их можно выгрузить и дописать в Excel, но удобнее исправить заявление слушателя — ссылка в строке таблицы.</div>
   <?php endif; ?>
 
+  <?php $pg = paginate(list_filter($rows, ['full_name', 'course_code']), 50);
+  $canFix = static function (string $courseId) use ($pdo, $user): bool {
+      static $cache = [];
+      if (!isset($cache[$courseId])) {
+          $c = get_course($pdo, $courseId);
+          $cache[$courseId] = $c && user_can_manage_course($user, $c);
+      }
+      return $cache[$courseId];
+  }; ?>
   <div class="panel" style="overflow:hidden">
+    <div class="list-head">
+      <span class="muted">В файл выгрузки попадают все строки по фильтру, а не только эта страница.</span>
+      <?php $searchHint = 'ФИО или код курса'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table frdo-table">
       <thead><tr><th>Получатель</th><th>Документ</th><th>Курс</th><th>Выдан</th><th>СНИЛС / дата рождения</th><th>Образование</th><th>Проверка</th></tr></thead>
       <tbody>
-      <?php foreach ($rows as $r): $c = $r['cells']; ?>
+      <?php foreach ($pg['rows'] as $r): $c = $r['cells']; ?>
         <tr>
           <td><div class="t-strong"><?= h($r['full_name']) ?></div><div class="muted" style="font-size:.84rem"><?= h($c[25] ?: 'пол не указан') ?> · <?= h($c[30]) ?></div></td>
           <td><?= $r['program_kind'] === 'ПП' ? 'Диплом' : 'Удостоверение' ?><div class="mono" style="font-size:.86rem"><?= h(trim($c[5] . ' ' . $c[6]) ?: '—') ?> · <?= h($c[8] ?: '—') ?></div></td>
@@ -45,15 +58,17 @@ $qs = http_build_query(['from' => $filters['from'], 'to' => $filters['to'], 'kin
           <td>
             <?php if ($r['problems']): ?>
               <div class="stack-legend" style="margin:0"><?php foreach ($r['problems'] as $p): ?><span class="badge warn"><?= h($p) ?></span><?php endforeach; ?></div>
-              <a class="link" style="font-size:.86rem" href="<?= h(url_for('/?page=application&id=' . urlencode($r['id']))) ?>">Исправить заявление</a>
+              <?php if ($canFix($r['course_id'])): ?><a class="link" style="font-size:.86rem" href="<?= h(url_for('/?page=application&id=' . urlencode($r['id']))) ?>">Исправить заявление</a>
+              <?php else: ?><span class="muted" style="font-size:.86rem">исправляет руководитель курса</span><?php endif; ?>
             <?php else: ?><span class="badge ok">готово</span><?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$rows): ?><tr><td colspan="7" class="empty"><?= $filters['problems'] ? 'Все сведения заполнены.' : 'За выбранный период документы не напечатаны.' ?></td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="7" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : ($filters['problems'] ? 'Все сведения заполнены.' : 'За выбранный период документы не напечатаны.') ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 
   <div class="grid-2" style="align-items:start">

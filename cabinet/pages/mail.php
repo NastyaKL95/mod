@@ -52,6 +52,7 @@ return [
     </div>
   </div>
 
+  <?php $pg = paginate(list_filter($log, ['to_email', 'to_name', 'subject']), 50); ?>
   <div class="panel" style="overflow:hidden">
     <div class="panel-head">
       <h3>Журнал писем</h3>
@@ -62,11 +63,15 @@ return [
         <?php endforeach; ?>
       </div>
     </div>
+    <div class="list-head">
+      <?php if (count($log) >= MAIL_LOG_SHOWN): ?><span class="muted">Показаны последние <?= MAIL_LOG_SHOWN ?> писем</span><?php endif; ?>
+      <?php $searchHint = 'Email, имя или тема'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table mail-table">
       <thead><tr><th>Когда</th><th>Кому</th><th>Письмо</th><th>Статус</th></tr></thead>
       <tbody>
-      <?php foreach ($log as $m): [$stLabel, $stTone] = $statusLabels[$m['status']] ?? [$m['status'], '']; ?>
+      <?php foreach ($pg['rows'] as $m): [$stLabel, $stTone] = $statusLabels[$m['status']] ?? [$m['status'], '']; ?>
         <tr>
           <td class="nowrap"><?= h(date('d.m.Y H:i', strtotime($m['created_at']))) ?></td>
           <td><div class="t-strong"><?= h($m['to_name'] ?: $m['to_email']) ?></div><div class="muted" style="font-size:.84rem"><?= h($m['to_email']) ?></div></td>
@@ -77,9 +82,10 @@ return [
           <td><span class="badge <?= h($stTone) ?>"><?= h($stLabel) ?></span><?php if ($m['error']): ?><div class="muted" style="font-size:.8rem;max-width:260px"><?= h($m['error']) ?></div><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$log): ?><tr><td colspan="4" class="empty">Писем пока не было.</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="4" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Писем пока не было.' ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 </div>

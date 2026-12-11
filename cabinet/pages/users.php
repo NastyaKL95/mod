@@ -41,12 +41,16 @@ foreach (users_filter_roles() as $r) {
     </div>
   </details>
 
+  <?php $pg = paginate(list_filter($users, ['full_name', 'email', 'phone', 'district'])); ?>
   <div class="panel" style="overflow:hidden">
+    <div class="list-head">
+      <?php $searchHint = 'ФИО, email, телефон или район'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Пользователь</th><th>Роли</th><th>Создан</th><th></th></tr></thead>
       <tbody>
-      <?php foreach ($users as $u): $self = $u['id'] === $user['id']; ?>
+      <?php foreach ($pg['rows'] as $u): $self = $u['id'] === $user['id']; ?>
         <tr>
           <td>
             <div style="display:flex;align-items:center;gap:.7rem">
@@ -93,9 +97,10 @@ foreach (users_filter_roles() as $r) {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$users): ?><tr><td colspan="4" class="empty">Пользователей не найдено.</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="4" class="empty">Пользователей не найдено.</td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 </div>

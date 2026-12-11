@@ -38,7 +38,7 @@
       <form method="post" action="<?= h(url_for('/actions/user_course_role.php')) ?>" class="num-row">
         <input type="hidden" name="user_id" value="<?= h($target['id']) ?>">
         <div class="field" style="margin:0;flex:1;min-width:220px"><label for="ucr-course">Курс</label>
-          <select id="ucr-course" name="course_id" required><option value="">— выберите курс —</option><?php foreach ($allCourses as $c): ?><option value="<?= h($c['id']) ?>"><?= h($c['code'] . ' · ' . $c['program_title'] . ' (' . $c['status'] . ')') ?></option><?php endforeach; ?></select></div>
+          <select id="ucr-course" name="course_id" required><option value="">— выберите курс (кроме завершённых и отменённых) —</option><?php foreach ($allCourses as $c): ?><option value="<?= h($c['id']) ?>"><?= h($c['code'] . ' · ' . $c['program_title'] . ' (' . $c['status'] . ')') ?></option><?php endforeach; ?></select></div>
         <div class="field" style="margin:0"><label for="ucr-role">Роль</label>
           <select id="ucr-role" name="role"><option value="teacher">Преподаватель</option><option value="manager">Руководитель курса</option></select></div>
         <button class="btn btn-primary" type="submit">Назначить</button>

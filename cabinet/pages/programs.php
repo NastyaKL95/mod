@@ -14,12 +14,16 @@
       </form>
     </div>
   </details>
+  <?php $pg = paginate(list_filter($programs, ['title', 'short_title', 'code', 'department'])); ?>
   <div class="panel" style="overflow:hidden">
+    <div class="list-head">
+      <?php $searchHint = 'Название, код или подразделение'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Программа</th><th>Вид</th><th>Часы</th><th>Темы</th><th>УТП</th><th></th></tr></thead>
       <tbody>
-      <?php foreach ($programs as $p): $href = url_for('/?page=program&id=' . urlencode($p['id'])); ?>
+      <?php foreach ($pg['rows'] as $p): $href = url_for('/?page=program&id=' . urlencode($p['id'])); ?>
         <tr>
           <td><a class="t-strong" href="<?= h($href) ?>"><?= h(program_name($p)) ?></a><div class="muted" style="font-size:.86rem"><?= h($p['department']) ?></div></td>
           <td><span class="badge <?= $p['kind'] === 'ПП' ? 'info' : 'brand' ?>"><?= h(program_kind_label($p['kind'])) ?></span></td>
@@ -29,9 +33,10 @@
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h($href) ?>">Открыть</a></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$programs): ?><tr><td colspan="6" class="empty">Программ пока нет.</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Программ пока нет.' ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 </div>

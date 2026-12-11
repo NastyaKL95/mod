@@ -5,6 +5,12 @@ foreach ($printCourses as $c) {
         $sum[$k] += (int)$c[$k];
     }
 }
+$show = (string)($_GET['show'] ?? '');
+if (!in_array($show, ['waiting', 'all'], true)) {
+    $show = $sum['waiting'] > 0 ? 'waiting' : 'all';
+}
+$shownCourses = $show === 'waiting' ? array_filter($printCourses, static function ($c) { return (int)$c['waiting'] > 0; }) : $printCourses;
+$pg = paginate(list_filter($shownCourses, ['code', 'program_title', 'manager_name']));
 ?>
 <?php require __DIR__ . '/../views/partials/print_tabs.php'; ?>
 <div class="space-y">
@@ -19,15 +25,16 @@ foreach ($printCourses as $c) {
     <div class="panel-head print-head">
       <h3 style="margin:0">Курсы</h3>
       <div class="segmented segmented-sm" id="print-filter">
-        <button type="button" class="active" data-f="waiting">Есть к печати</button>
-        <button type="button" data-f="all">Все курсы</button>
+        <a class="<?= $show === 'waiting' ? 'active' : '' ?>" href="<?= h(list_url(['show' => 'waiting', 'p' => null])) ?>">Есть к печати</a>
+        <a class="<?= $show === 'all' ? 'active' : '' ?>" href="<?= h(list_url(['show' => 'all', 'p' => null])) ?>">Все курсы</a>
       </div>
+      <?php $searchHint = 'Код, программа или руководитель'; require __DIR__ . '/../views/partials/list_search.php'; ?>
     </div>
     <div class="table-wrap">
     <table class="table print-courses">
       <thead><tr><th>Курс</th><th>Даты</th><th>Документ</th><th class="num">Слушателей</th><th>Ход выдачи</th><th></th></tr></thead>
       <tbody>
-      <?php foreach ($printCourses as $c): $total = max(1, (int)$c['total']); ?>
+      <?php foreach ($pg['rows'] as $c): $total = max(1, (int)$c['total']); ?>
         <tr data-waiting="<?= (int)$c['waiting'] > 0 ? '1' : '0' ?>">
           <td>
             <a class="t-code" href="<?= h(url_for(print_url($c['id']))) ?>"><?= h($c['code']) ?></a>
@@ -50,26 +57,10 @@ foreach ($printCourses as $c) {
           <td style="text-align:right"><a class="btn <?= (int)$c['waiting'] ? 'btn-primary' : 'btn-ghost' ?> btn-sm" href="<?= h(url_for(print_url($c['id']))) ?>">Слушатели и номера</a></td>
         </tr>
       <?php endforeach; ?>
-      <tr class="print-empty" <?= $printCourses ? 'hidden' : '' ?>><td colspan="6" class="empty">Нет курсов с зачисленными слушателями.</td></tr>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : ($printCourses ? 'Все документы по курсам напечатаны. Откройте «Все курсы», чтобы отметить выдачу.' : 'Нет курсов с зачисленными слушателями.') ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 </div>
-<script>
-(function () {
-  var box = document.getElementById('print-filter');
-  var rows = document.querySelectorAll('.print-courses tbody tr[data-waiting]');
-  var empty = document.querySelector('.print-courses .print-empty');
-  var apply = function (f) {
-    var shown = 0;
-    rows.forEach(function (r) { var on = f === 'all' || r.dataset.waiting === '1'; r.hidden = !on; if (on) shown++; });
-    empty.hidden = shown > 0;
-    empty.firstElementChild.textContent = rows.length ? 'Все документы по курсам напечатаны. Откройте «Все курсы», чтобы отметить выдачу.' : 'Нет курсов с зачисленными слушателями.';
-    box.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.f === f); });
-  };
-  box.addEventListener('click', function (e) { if (e.target.dataset.f) apply(e.target.dataset.f); });
-  var hasWaiting = Array.prototype.some.call(rows, function (r) { return r.dataset.waiting === '1'; });
-  apply(hasWaiting ? 'waiting' : 'all');
-})();
-</script>

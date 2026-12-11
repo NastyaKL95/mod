@@ -61,6 +61,9 @@ function csrf_inject_forms(string $buffer): string
         return $buffer;
     }
     $field = csrf_field();
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && array_intersect_key($_GET, array_flip(list_state_keys()))) {
+        $field .= '<input type="hidden" name="_return" value="' . htmlspecialchars('/?' . http_build_query($_GET), ENT_QUOTES, 'UTF-8') . '">';
+    }
     return (string)preg_replace_callback('~<form\b[^>]*>~i', static function ($m) use ($field) {
         return preg_match('~\bmethod\s*=\s*["\']?post\b~i', $m[0]) ? $m[0] . $field : $m[0];
     }, $buffer);

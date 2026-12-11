@@ -201,7 +201,7 @@ switch ($page) {
             'target' => $target,
             'self' => $target['id'] === $user['id'],
             'courseRoles' => user_course_roles($pdo, (string)$target['id']),
-            'allCourses' => list_courses($pdo),
+            'allCourses' => array_values(array_filter(list_courses($pdo), static function ($c) { return !in_array($c['status'], ['завершен', 'отменен'], true); })),
         ]);
         break;
     case 'audit':
@@ -269,7 +269,7 @@ switch ($page) {
             'mailCfg' => mail_config(),
             'configured' => mail_configured(),
             'settings' => mail_settings($pdo),
-            'log' => mail_log_recent($pdo, 100, $mailStatus),
+            'log' => mail_log_recent($pdo, MAIL_LOG_SHOWN, $mailStatus),
             'mailStatus' => $mailStatus,
             'counts' => $counts,
         ]);

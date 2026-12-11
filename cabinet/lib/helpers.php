@@ -34,6 +34,9 @@ function url_for(string $path = '/'): string
 
 function redirect(string $path): void
 {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $path = list_return_path($path);
+    }
     header('Location: ' . url_for($path));
     exit;
 }
@@ -257,4 +260,106 @@ function short_name(string $name): string
         $out .= ' ' . mb_substr($part, 0, 1) . '.';
     }
     return $out;
+}
+
+/** Размеры страницы, которые можно выбрать под списком (?per=). */
+function list_page_sizes(): array
+{
+    return [25, 50, 100];
+}
+
+/**
+ * Делит список на страницы по параметрам ?p= (номер страницы) и ?per= (строк на странице).
+ * Номер за пределами списка приводится к последней странице.
+ */
+function paginate(array $rows, int $defaultPer = 25): array
+{
+    $per = (int)($_GET['per'] ?? 0);
+    if (!in_array($per, list_page_sizes(), true)) {
+        $per = $defaultPer;
+    }
+    $total = count($rows);
+    $pages = max(1, (int)ceil($total / $per));
+    $page = min($pages, max(1, (int)($_GET['p'] ?? 1)));
+    $offset = ($page - 1) * $per;
+    return [
+        'rows' => array_slice(array_values($rows), $offset, $per),
+        'page' => $page,
+        'pages' => $pages,
+        'per' => $per,
+        'total' => $total,
+        'from' => $total ? $offset + 1 : 0,
+        'to' => min($total, $offset + $per),
+    ];
+}
+
+/** Строка поиска по списку (?q=). */
+function list_query(): string
+{
+    return trim(mb_substr((string)($_GET['q'] ?? ''), 0, 100));
+}
+
+/** Оставляет строки, где хотя бы одно из полей содержит каждое слово запроса ?q= (без учёта регистра). */
+function list_filter(array $rows, array $fields): array
+{
+    $words = preg_split('/\s+/u', mb_strtolower(list_query()), -1, PREG_SPLIT_NO_EMPTY);
+    if (!$words) {
+        return $rows;
+    }
+    return array_values(array_filter($rows, static function ($row) use ($fields, $words) {
+        $hay = '';
+        foreach ($fields as $f) {
+            $hay .= ' ' . mb_strtolower((string)($row[$f] ?? ''));
+        }
+        foreach ($words as $w) {
+            if (mb_strpos($hay, $w) === false) {
+                return false;
+            }
+        }
+        return true;
+    }));
+}
+
+/** Адрес текущей страницы с заменой параметров; null удаляет параметр. */
+function list_url(array $changes): string
+{
+    $q = $_GET;
+    foreach ($changes as $k => $v) {
+        if ($v === null || $v === '') {
+            unset($q[$k]);
+        } else {
+            $q[$k] = $v;
+        }
+    }
+    if (isset($q['p']) && (int)$q['p'] <= 1) {
+        unset($q['p']);
+    }
+    return url_for('/?' . http_build_query($q));
+}
+
+/** Параметры списка (страница, размер, поиск), которые нужно сохранить при возврате после действия. */
+function list_state_keys(): array
+{
+    return ['p', 'per', 'q'];
+}
+
+/**
+ * После POST-действия возвращает на ту же страницу списка: если форма прислала _return с тем же
+ * адресом, что и $path, но с параметрами страницы/поиска, к $path добавляются эти параметры.
+ */
+function list_return_path(string $path): string
+{
+    $ret = $_POST['_return'] ?? '';
+    if (!is_string($ret) || strpos($ret, '/?') !== 0 || strpos($path, '/?') !== 0) {
+        return $path;
+    }
+    parse_str((string)substr($ret, 2), $retQuery);
+    parse_str((string)substr(strtok($path, '#'), 2), $pathQuery);
+    $state = array_intersect_key($retQuery, array_flip(list_state_keys()));
+    $state = array_filter($state, 'is_string');
+    if (!$state || array_diff_key($retQuery, array_flip(list_state_keys())) != $pathQuery) {
+        return $path;
+    }
+    $hash = strpos($path, '#') !== false ? substr($path, strpos($path, '#')) : '';
+    return strtok($path, '#') . '&' . http_build_query($state) . $hash;
 }

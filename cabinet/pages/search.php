@@ -12,6 +12,7 @@
       <?php endforeach; ?>
       <?php if (!$foundCourses): ?><tr><td class="empty">Ничего не найдено.</td></tr><?php endif; ?>
     </tbody></table></div>
+    <?php if (count($foundCourses) >= SEARCH_LIMIT): ?><div class="list-pager"><span class="muted">Показаны первые <?= SEARCH_LIMIT ?> совпадений — уточните запрос.</span></div><?php endif; ?>
   </div>
   <div class="panel" style="overflow:hidden">
     <div class="panel-head"><strong>Слушатели</strong><span class="badge"><?= count($foundApps) ?></span></div>
@@ -26,5 +27,6 @@
       <?php endforeach; ?>
       <?php if (!$foundApps): ?><tr><td class="empty">Ничего не найдено.</td></tr><?php endif; ?>
     </tbody></table></div>
+    <?php if (count($foundApps) >= SEARCH_LIMIT): ?><div class="list-pager"><span class="muted">Показаны первые <?= SEARCH_LIMIT ?> совпадений — уточните запрос.</span></div><?php endif; ?>
   </div>
 </div>

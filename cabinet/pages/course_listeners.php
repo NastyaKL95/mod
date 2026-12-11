@@ -22,11 +22,16 @@
     </form>
   </div>
 
+  <?php $pg = paginate(list_filter($apps, ['full_name', 'email']), 50); ?>
+  <div class="list-head" style="padding-left:0;padding-right:0">
+    <span class="list-count">Заявки: <?= count($apps) ?></span>
+    <?php $searchHint = 'ФИО или email слушателя'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+  </div>
   <div class="table-wrap">
   <table class="table">
     <thead><tr><th>Слушатель</th><th>Заявление</th><th>Сканы</th><th>Статус</th><th>Группа</th><th>Действия</th></tr></thead>
     <tbody>
-    <?php foreach ($apps as $a): ?>
+    <?php foreach ($pg['rows'] as $a): ?>
       <tr>
         <td><a class="t-strong" href="<?= h(url_for('/?page=application&id=' . urlencode($a['id']))) ?>"><?= h($a['full_name']) ?></a><div class="muted" style="font-size:.86rem"><?= h($a['email']) ?></div></td>
         <td>
@@ -67,8 +72,9 @@
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$apps): ?><tr><td colspan="6" class="empty">Заявок на курс пока нет.</td></tr><?php endif; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Заявок на курс пока нет.' ?></td></tr><?php endif; ?>
     </tbody>
   </table>
   </div>
+  <?php require __DIR__ . '/../views/partials/pager.php'; ?>
 </div>

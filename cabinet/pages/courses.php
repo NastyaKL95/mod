@@ -46,12 +46,16 @@ $current = (string)($filterStatus ?? '');
   </details>
   <?php endif; ?>
 
+  <?php $pg = paginate(list_filter($courses, ['code', 'program_title', 'utp_title', 'manager_name', 'listener_category'])); ?>
   <div class="panel" style="overflow:hidden">
+    <div class="list-head">
+      <?php $searchHint = 'Код, программа, УТП или руководитель'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Код</th><th>Программа / УТП</th><th>Сроки</th><th>Руководитель</th><th>Статус</th><th></th></tr></thead>
       <tbody>
-      <?php foreach ($courses as $c): ?>
+      <?php foreach ($pg['rows'] as $c): ?>
         <tr>
           <td class="t-code"><?= h($c['code']) ?></td>
           <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title'] ?: 'УТП не выбран') ?></div></td>
@@ -61,9 +65,10 @@ $current = (string)($filterStatus ?? '');
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Работа с курсом</a></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$courses): ?><tr><td colspan="6" class="empty"><span class="empty-ico">▣</span>Курсов в этом разделе пока нет.</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><span class="empty-ico">▣</span><?= list_query() !== '' ? 'Ничего не найдено.' : 'Курсов в этом разделе пока нет.' ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
 </div>

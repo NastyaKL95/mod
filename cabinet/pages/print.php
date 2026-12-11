@@ -42,18 +42,22 @@ foreach ($queue as $item) {
     <p class="hint" style="margin:.2rem 0 0">Каждый слушатель — на отдельной странице документа. Номера, выделенные пунктиром, предложены автоматически по маске<?= can_oversee($user) ? ' (вкладка «Нумерация»)' : '' ?>: чтобы они попали в документ Word, нажмите «Присвоить номера», затем «Сформировать». Если поле оставить пустым, номер подставится сам при отметке печати. Без галочки «с фоном» документ удобно печатать на готовых бланках.<?php if (is_admin($user)): ?> Шаблоны и фон — в разделе <a class="link" href="<?= h(url_for('/?page=templates')) ?>">«Шаблоны документов»</a>.<?php endif; ?></p>
   </div>
 
+  <?php $pg = paginate(list_filter($queue, ['full_name', 'email', 'certificate_number', 'diploma_number', 'registration_number']), 50); ?>
   <div class="panel" style="overflow:hidden">
+    <div class="list-head">
+      <?php $searchHint = 'ФИО или номер документа'; require __DIR__ . '/../views/partials/list_search.php'; ?>
+    </div>
     <div class="table-wrap">
     <table class="table print-list">
       <thead><tr><th class="num">№</th><th>Слушатель</th><th>Номер бланка</th><th>Рег. номер</th><th>Статус</th><th></th></tr></thead>
       <tbody>
-      <?php foreach ($queue as $i => $item):
+      <?php foreach ($pg['rows'] as $i => $item):
           $docNumber = $isPp ? ($item['diploma_number'] ?: $item['certificate_number']) : $item['certificate_number'];
           $base = '/actions/certificate_download.php?app_id=' . urlencode($item['id']) . '&bg=1&variant=';
           $sg = $suggest[$item['id']] ?? [];
           $fid = 'pf-' . $item['id']; ?>
         <tr>
-          <td class="num muted"><?= $i + 1 ?></td>
+          <td class="num muted"><?= $i + $pg['from'] ?></td>
           <td><div class="t-strong"><?= h($item['full_name']) ?></div><div class="muted" style="font-size:.84rem"><?= h($item['email']) ?></div></td>
           <?php if (!$item['printed_at']): ?>
             <td><input form="<?= h($fid) ?>" class="input-sm <?= !empty($sg['blank']) ? 'auto-num' : '' ?>" name="doc_number" placeholder="№ бланка" aria-label="Номер бланка" value="<?= h($docNumber ?: ($sg['blank'] ?? '')) ?>" <?= !empty($sg['blank']) ? 'title="Предложен автоматически"' : '' ?>></td>
@@ -92,10 +96,11 @@ foreach ($queue as $item) {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$queue): ?><tr><td colspan="6" class="empty">На курсе нет зачисленных слушателей.</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'На курсе нет зачисленных слушателей.' ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
+    <?php require __DIR__ . '/../views/partials/pager.php'; ?>
   </div>
   <a class="btn btn-ghost" href="<?= h(url_for(print_url())) ?>">← Ко всем курсам</a>
 </div>

@@ -380,6 +380,8 @@ function mail_reminders_run(PDO $pdo, bool $force = false): int
     }
 }
 
+const MAIL_LOG_SHOWN = 2000;
+
 function mail_log_recent(PDO $pdo, int $limit = 100, string $status = ''): array
 {
     $sql = 'SELECT * FROM mail_log' . ($status !== '' ? ' WHERE status = ?' : '') . ' ORDER BY id DESC LIMIT ' . (int)$limit;
