@@ -7,12 +7,12 @@ $stmt = $pdo->prepare('SELECT * FROM application_files WHERE id = ?');
 $stmt->execute([(string)post('id')]);
 $file = $stmt->fetch();
 $app = $file ? find_application($pdo, (string)$file['application_id']) : null;
-if (!$file || !$app || $user['role'] === 'printer' || !user_can_view_application($pdo, $user, $app)) {
+if (!$file || !$app || !(is_own_application($user, $app) || user_can_manage_course($user, (array)get_course($pdo, (string)$app['course_id'])))) {
     flash_set('danger', 'Нет доступа к этому файлу');
     redirect('/');
 }
 $back = '/?page=application&id=' . urlencode($app['id']) . '#scans';
-if ($user['role'] === 'listener' && $file['status'] === 'accepted') {
+if (is_own_application($user, $app) && $file['status'] === 'accepted' && !user_can_manage_course($user, (array)get_course($pdo, (string)$app['course_id']))) {
     flash_set('warn', 'Принятый документ удалить нельзя');
     redirect($back);
 }

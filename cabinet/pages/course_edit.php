@@ -7,9 +7,11 @@
       <div class="field"><label>Код курса</label><input name="code" value="<?= h($course['code']) ?>" required></div>
       <div></div>
       <?php $selectedProgram = $course['program_id']; $selectedUtp = $course['utp_id'] ?? ''; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
-      <div class="field"><label>Руководитель курсов</label>
+      <div class="field"><label>Руководитель курса</label>
         <?php if (can_oversee($user)): ?>
-        <select name="manager_id"><option value="">— не назначен —</option><?php foreach ($managers as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id']===($course['manager_id']??'')?'selected':'' ?>><?= h($m['full_name']) ?><?= $m['role'] !== 'manager' ? ' (' . h(role_label($m['role'])) . ')' : '' ?></option><?php endforeach; ?></select>
+        <select name="manager_id"><option value="">— не назначен —</option><?php foreach ($managers as $m): ?><option value="<?= h($m['id']) ?>" <?= $m['id']===($course['manager_id']??'')?'selected':'' ?>><?= h($m['full_name']) ?><?= (int)$m['managed_count'] ? ' · курсов: ' . (int)$m['managed_count'] : '' ?></option><?php endforeach; ?></select>
+        <input type="email" name="manager_email" placeholder="или email любого пользователя кабинета" style="margin-top:.45rem">
+        <span class="hint">Руководителем курса может быть любой пользователь, в том числе преподаватель или слушатель других курсов</span>
         <?php else: ?>
         <input value="<?= h($course['manager_name'] ?? '—') ?>" disabled>
         <span class="hint">Назначить другого руководителя может управляющий курсами</span>

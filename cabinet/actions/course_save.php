@@ -5,7 +5,14 @@ $user = require_login($pdo);
 if (!can_manage($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
 $course = require_course_manage($pdo, $user, $id);
-$managerId = can_oversee($user) ? post('manager_id') : $course['manager_id'];
+$managerId = $course['manager_id'];
+if (can_oversee($user)) {
+    [$managerId, $pickError] = picked_user_id($pdo, 'manager_id', 'manager_email');
+    if ($pickError !== '') {
+        flash_set('danger', $pickError);
+        redirect('/?page=course&id=' . urlencode($id));
+    }
+}
 $programId = post('program_id') ?? '';
 $utpId = post('utp_id') ?? '';
 $utpTitle = '';

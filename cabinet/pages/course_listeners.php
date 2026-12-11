@@ -2,12 +2,22 @@
   <?php require __DIR__ . '/../views/partials/course_tabs.php'; ?>
   <div class="info-box" style="margin-bottom:1.25rem">
     <strong>Преподаватели курса</strong>
-    <div class="muted" style="margin:.25rem 0 .75rem;font-size:.92rem">Сейчас: <?= h(implode(', ', array_column($assignedTeachers, 'full_name')) ?: 'не назначены') ?></div>
+    <div class="teacher-chips">
+      <?php foreach ($assignedTeachers as $t): ?>
+        <form method="post" action="<?= h(url_for('/actions/teacher_assign.php')) ?>" class="teacher-chip">
+          <input type="hidden" name="course_id" value="<?= h($course['id']) ?>"><input type="hidden" name="remove_id" value="<?= h($t['id']) ?>">
+          <span><?= h($t['full_name']) ?></span><button type="submit" title="Снять с курса" aria-label="Снять с курса">×</button>
+        </form>
+      <?php endforeach; ?>
+      <?php if (!$assignedTeachers): ?><span class="muted" style="font-size:.92rem">Преподаватели не назначены</span><?php endif; ?>
+    </div>
     <form method="post" action="<?= h(url_for('/actions/teacher_assign.php')) ?>" style="display:flex;flex-wrap:wrap;gap:.6rem">
       <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
       <select name="teacher_id" class="input-sm" style="min-width:260px">
+        <option value="">— выберите сотрудника —</option>
         <?php foreach ($allTeachers as $t): ?><option value="<?= h($t['id']) ?>"><?= h($t['full_name']) ?></option><?php endforeach; ?>
       </select>
+      <input type="email" name="teacher_email" class="input-sm" style="min-width:240px" placeholder="или email любого пользователя">
       <button class="btn btn-primary btn-sm" type="submit">Назначить</button>
     </form>
   </div>

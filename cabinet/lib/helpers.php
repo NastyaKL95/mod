@@ -67,7 +67,7 @@ function role_label(string $role): string
     $labels = [
         'listener' => 'Слушатель',
         'manager' => 'Руководитель курсов',
-        'printer' => 'Сотрудник печати',
+        'printer' => 'Ответственный за печать',
         'teacher' => 'Преподаватель',
         'supervisor' => 'Управляющий курсами',
         'admin' => 'Администратор',
@@ -163,29 +163,30 @@ function role_badge_tone(string $role): string
     return $tones[$role] ?? '';
 }
 
+/** Управляющий, администратор или руководитель хотя бы одного курса. */
 function can_manage(?array $user): bool
 {
-    return $user && in_array($user['role'], ['manager', 'supervisor', 'admin'], true);
+    return can_oversee($user) || ($user && (int)($user['manages'] ?? 0) > 0);
 }
 
 function can_oversee(?array $user): bool
 {
-    return $user && in_array($user['role'], ['supervisor', 'admin'], true);
+    return has_role($user, 'admin') || has_role($user, 'supervisor');
 }
 
 function is_admin(?array $user): bool
 {
-    return $user && $user['role'] === 'admin';
+    return has_role($user, 'admin');
 }
 
 function can_print(?array $user): bool
 {
-    return $user && in_array($user['role'], ['printer', 'manager', 'supervisor', 'admin'], true);
+    return has_role($user, 'printer') || can_manage($user);
 }
 
 function can_teach(?array $user): bool
 {
-    return $user && in_array($user['role'], ['teacher', 'manager', 'supervisor', 'admin'], true);
+    return can_manage($user) || ($user && (int)($user['teaches'] ?? 0) > 0);
 }
 
 function initials(string $name): string

@@ -6,7 +6,7 @@ if (!can_print($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
 $courseId = application_course_id($pdo, $id);
 $course = $courseId !== '' ? get_course($pdo, $courseId) : null;
-if (!$course || ($user['role'] === 'manager' && !user_can_manage_course($user, $course))) {
+if (!$course || !user_can_print_course($user, $course)) {
     flash_set('danger', 'Нет доступа к этой заявке');
     redirect(print_url($courseId));
 }

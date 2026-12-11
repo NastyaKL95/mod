@@ -3,17 +3,17 @@
 /** @var string $active */
 $activeKey = $active ?? '';
 
-if ($user['role'] === 'listener') {
+if ($user['ws'] === 'learn') {
     $nav = [
         ['/', 'Мои заявки', ['/']],
         ['/?page=apply', 'Подать заявку', ['/?page=apply']],
     ];
-} elseif ($user['role'] === 'teacher') {
+} elseif ($user['ws'] === 'teach') {
     $nav = [
         ['/', 'Мои курсы', ['/']],
         ['/?page=calendar', 'Расписание', ['/?page=my-schedule', '/?page=calendar']],
     ];
-} elseif ($user['role'] === 'printer') {
+} elseif ($user['ws'] === 'print') {
     $nav = [
         ['/', 'Рабочий стол', ['/']],
         ['/?page=print', 'Печать удостоверений', ['/?page=print', '/?page=registry', '/?page=frdo']],
@@ -61,6 +61,17 @@ $isActive = static function (array $prefixes) use ($activeKey): bool {
           <span class="u-role truncate" style="display:block"><?= h(role_label($user['role'])) ?></span>
         </span>
       </a>
+      <?php if (count($user['workspaces']) > 1): ?>
+        <details class="ws-switch">
+          <summary title="Сменить роль"><span class="ws-ico">⇄</span><span class="ws-text">Роль</span></summary>
+          <div class="ws-menu">
+            <div class="ws-title">Работать как</div>
+            <?php foreach ($user['workspaces'] as $ws): ?>
+              <a class="<?= $ws === $user['ws'] ? 'active' : '' ?>" href="<?= h(url_for('/?ws=' . $ws)) ?>"><b><?= h(role_label(workspace_role($user, $ws))) ?></b><small><?= h(workspace_hint($user, $ws)) ?></small></a>
+            <?php endforeach; ?>
+          </div>
+        </details>
+      <?php endif; ?>
       <form method="post" action="<?= h(url_for('/actions/logout.php')) ?>">
         <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
       </form>

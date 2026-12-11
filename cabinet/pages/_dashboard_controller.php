@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-if ($user['role'] === 'listener') {
+if ($user['ws'] === 'learn') {
     render('dashboard_listener', [
         'user' => $user,
         'title' => 'Мои заявки',
@@ -15,7 +15,7 @@ if ($user['role'] === 'listener') {
     return;
 }
 
-if ($user['role'] === 'teacher') {
+if ($user['ws'] === 'teach') {
     render('dashboard_teacher', [
         'user' => $user,
         'title' => 'Мои курсы',
@@ -26,7 +26,7 @@ if ($user['role'] === 'teacher') {
     return;
 }
 
-if ($user['role'] === 'printer') {
+if ($user['ws'] === 'print') {
     $queue = list_print_queue($pdo);
     $printCourses = array_values(array_filter(list_print_courses($pdo), static function ($c) { return (int)$c['waiting'] > 0; }));
     render('dashboard_printer', [

@@ -61,6 +61,7 @@ $BASE = rtrim((string)($config['base_url'] ?? ''), '/');
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/roles.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/migrate.php';

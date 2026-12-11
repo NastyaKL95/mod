@@ -13,7 +13,7 @@ if ($appId !== '') {
     $courseId = application_course_id($pdo, $appId);
 }
 $course = $courseId !== '' ? get_course($pdo, $courseId) : null;
-if (!$course || ($user['role'] === 'manager' && !user_can_manage_course($user, $course))) {
+if (!$course || !user_can_print_course($user, $course)) {
     flash_set('danger', 'Курс не найден или нет доступа');
     redirect(print_url($courseId));
 }

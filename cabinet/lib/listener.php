@@ -87,14 +87,16 @@ function issue_place(): string
 /** Может ли пользователь видеть заявку (слушатель — свою, сотрудники — по доступу к курсу). */
 function user_can_view_application(PDO $pdo, array $user, array $app): bool
 {
-    if ($user['role'] === 'listener') {
-        return $app['user_id'] === $user['id'];
-    }
-    if ($user['role'] === 'printer') {
+    if (is_own_application($user, $app) || has_role($user, 'printer')) {
         return true;
     }
     $course = get_course($pdo, (string)$app['course_id']);
-    return $course && can_manage($user) && user_can_manage_course($user, $course);
+    return $course && user_can_manage_course($user, $course);
+}
+
+function is_own_application(array $user, array $app): bool
+{
+    return (string)$app['user_id'] === (string)$user['id'];
 }
 
 function find_application(PDO $pdo, string $id): ?array

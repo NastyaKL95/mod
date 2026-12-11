@@ -89,7 +89,7 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
       <tbody>
       <?php foreach ($overview as $m): ?>
         <tr>
-          <td><div style="display:flex;align-items:center;gap:.6rem"><span class="avatar"><?= h(initials($m['full_name'])) ?></span><div><div class="t-strong"><?= h($m['full_name']) ?></div><?php if ($m['role'] !== 'manager'): ?><div class="muted" style="font-size:.84rem"><?= h(role_label($m['role'])) ?></div><?php endif; ?></div></div></td>
+          <td><div style="display:flex;align-items:center;gap:.6rem"><span class="avatar"><?= h(initials($m['full_name'])) ?></span><div><div class="t-strong"><?= h($m['full_name']) ?></div></div></div></td>
           <td class="t-strong"><?= (int)$m['total'] ?></td>
           <td><?= (int)$m['planning'] ?></td>
           <td><?= (int)$m['staffing'] ?></td>

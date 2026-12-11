@@ -37,6 +37,7 @@ try {
     $count = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     if ($count === 0) {
         seed_demo($pdo);
+        $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
         $messages[] = 'Демо-данные загружены.';
     } else {
         $messages[] = 'Пользователи уже есть, seed пропущен.';
@@ -388,6 +389,21 @@ function seed_history(PDO $pdo, array $ids, array $listenerIds, array $statement
     foreach ($current as [$topic, $type, $date, $h, $time, $teacher, $room]) {
         $insertSchedule->execute([new_id('sch_'), $refs['current'], $currentGroup, $topic, $type, $date, $h, $time, $teacher, $room !== '' ? $room : null]);
     }
+
+    // Несколько ролей у одного человека: Лазарева руководит 002855, руководит и преподаёт на 003150,
+    // только преподаёт на 003102 и учится на 002989; Громова ещё и отвечает за печать.
+    $codeId = $pdo->prepare('SELECT id FROM courses WHERE code = ?');
+    $courseByCode = static function (string $code) use ($codeId): string {
+        $codeId->execute([$code]);
+        return (string)$codeId->fetchColumn();
+    };
+    foreach (['003150', '003102'] as $code) {
+        $pdo->prepare('INSERT INTO course_teachers (id,course_id,teacher_id) VALUES (?,?,?)')->execute([new_id('ct_'), $courseByCode($code), $ids['manager2']]);
+    }
+    $pdo->prepare("INSERT INTO applications (id,course_id,user_id,status,statement_data) VALUES (?,?,?,'pending',?)")
+        ->execute([new_id('app_'), $courseByCode('002989'), $ids['manager2'], json_encode(array_merge(demo_statement($pdo, $statement, $ids['manager2'], 77),
+            ['workplace' => 'ГУ ДПО «ИРО Забайкальского края»', 'position' => 'Методист', 'district' => 'Чита (город)']), JSON_UNESCAPED_UNICODE)]);
+    $pdo->prepare("INSERT INTO user_roles (user_id, role) VALUES (?, 'printer')")->execute([$teacher2]);
 }
 ?>
 <!DOCTYPE html>

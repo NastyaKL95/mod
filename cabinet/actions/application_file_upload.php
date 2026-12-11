@@ -4,7 +4,7 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (request_method() !== 'POST') redirect('/');
 $app = find_application($pdo, (string)post('application_id'));
-if (!$app || $user['role'] === 'printer' || !user_can_view_application($pdo, $user, $app)) {
+if (!$app || !(is_own_application($user, $app) || user_can_manage_course($user, (array)get_course($pdo, (string)$app['course_id'])))) {
     flash_set('danger', 'Нет доступа к этой заявке');
     redirect('/');
 }
@@ -16,7 +16,8 @@ if (!isset($kinds[$kind])) {
     redirect($back);
 }
 $existing = application_files($pdo, $app['id'])[$kind] ?? null;
-if ($existing && $existing['status'] === 'accepted' && $user['role'] === 'listener') {
+$byStaff = !is_own_application($user, $app);
+if ($existing && $existing['status'] === 'accepted' && !$byStaff) {
     flash_set('warn', 'Этот документ уже принят руководителем курса — загружать заново не нужно');
     redirect($back);
 }
@@ -50,7 +51,6 @@ if ($existing) {
     @unlink($dir . '/' . $existing['stored_name']);
     $pdo->prepare('DELETE FROM application_files WHERE id = ?')->execute([$existing['id']]);
 }
-$byStaff = $user['role'] !== 'listener';
 $pdo->prepare('INSERT INTO application_files (id, application_id, kind, original_name, stored_name, mime, size, status, uploaded_by, uploaded_at, reviewed_by, reviewed_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([
     $id, $app['id'], $kind, mb_substr((string)$file['name'], 0, 255), $stored, scan_mime($type), (int)$file['size'],

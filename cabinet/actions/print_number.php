@@ -5,7 +5,7 @@ $user = require_login($pdo);
 if (!can_print($user) || request_method() !== 'POST') redirect('/');
 $courseId = (string)post('course_id');
 $course = get_course($pdo, $courseId);
-if (!$course || ($user['role'] === 'manager' && !user_can_manage_course($user, $course))) {
+if (!$course || !user_can_print_course($user, $course)) {
     flash_set('danger', 'Курс не найден или нет доступа');
     redirect(print_url($courseId));
 }

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '7';
+const SCHEMA_VERSION = '8';
 
 function apply_schema(PDO $pdo): void
 {
@@ -44,7 +44,8 @@ function apply_schema(PDO $pdo): void
         }
     }
     $pdo->exec("ALTER TABLE courses MODIFY utp_title VARCHAR(500) NOT NULL DEFAULT ''");
-    $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL");
+    $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL DEFAULT 'listener'");
+    $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
     seed_staff_accounts($pdo);
 
     $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['schema_version', SCHEMA_VERSION]);
@@ -65,7 +66,9 @@ function seed_staff_accounts(PDO $pdo): void
         }
         $has->execute([$account['email']]);
         if (!(int)$has->fetchColumn()) {
-            $insert->execute([new_id('usr_'), $account['email'], hash_password($account['password']), $account['full_name'], $account['role']]);
+            $newId = new_id('usr_');
+            $insert->execute([$newId, $account['email'], hash_password($account['password']), $account['full_name'], $account['role']]);
+            $pdo->prepare('INSERT IGNORE INTO user_roles (user_id, role) VALUES (?, ?)')->execute([$newId, $account['role']]);
         }
     }
 }

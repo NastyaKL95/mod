@@ -10,7 +10,7 @@ function current_user(PDO $pdo): ?array
     $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
     $stmt->execute([$id]);
     $user = $stmt->fetch();
-    return $user ?: null;
+    return $user ? attach_user_roles($pdo, $user) : null;
 }
 
 function require_login(PDO $pdo): array

@@ -7,8 +7,8 @@ $id = post('id') ?? '';
 $stmt = $pdo->prepare('SELECT * FROM applications WHERE id=?');
 $stmt->execute([$id]);
 $app = $stmt->fetch();
-if (!$app || ($user['role'] === 'listener' && $app['user_id'] !== $user['id'])) redirect('/');
-if ($user['role'] !== 'listener') {
+if (!$app) redirect('/');
+if (!is_own_application($user, $app)) {
     require_course_manage($pdo, $user, $app['course_id']);
 }
 $data = [

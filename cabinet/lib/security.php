@@ -208,7 +208,7 @@ function audit_action_labels(): array
         'course.group' => 'Группы',
         'course.schedule' => 'Расписание',
         'course.schedule_check' => 'Проверка расписания',
-        'course.teacher' => 'Назначен преподаватель',
+        'course.teacher' => 'Преподаватели курса',
         'program.create' => 'Создана программа',
         'program.update' => 'Изменена программа',
         'program.delete' => 'Удалена программа',

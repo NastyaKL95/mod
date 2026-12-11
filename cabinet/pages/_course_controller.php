@@ -10,7 +10,7 @@ if (!$course) {
 }
 
 $canEdit = user_can_manage_course($user, $course);
-if (!$canEdit && !($user['role'] === 'teacher' && user_teaches_course($pdo, $user, $course['id']))) {
+if (!$canEdit && !user_teaches_course($pdo, $user, $course['id'])) {
     flash_set('danger', 'Нет доступа к этому курсу');
     redirect('/');
 }
@@ -24,7 +24,7 @@ $vars = [
     'subtitle' => 'Курс ' . $course['code'] . ($course['utp_name'] ? ' · УТП: ' . $course['utp_name'] : ' · УТП не выбран'),
     'active' => '/?page=courses',
     'canEdit' => $canEdit,
-    'crumbs' => can_manage($user)
+    'crumbs' => $canEdit
         ? [['/?page=courses', 'Курсы'], [null, 'Курс ' . $course['code']]]
         : [['/', 'Мои курсы'], [null, 'Курс ' . $course['code']]],
     'course' => $course,
@@ -45,7 +45,7 @@ switch ($tab) {
         $stmt = $pdo->prepare("SELECT u.id, u.full_name FROM users u JOIN course_teachers ct ON ct.teacher_id=u.id WHERE ct.course_id=?");
         $stmt->execute([$id]);
         $vars['assignedTeachers'] = $stmt->fetchAll();
-        $vars['allTeachers'] = $pdo->query("SELECT id, full_name FROM users WHERE role='teacher' ORDER BY full_name")->fetchAll();
+        $vars['allTeachers'] = staff_users($pdo);
         render('course_listeners', $vars);
         break;
     case 'schedule':
@@ -56,7 +56,7 @@ switch ($tab) {
         $vars['conflicts'] = course_schedule_conflicts($pdo, $vars['items']);
         $vars['rooms'] = $pdo->query("SELECT DISTINCT room FROM schedule_items WHERE room IS NOT NULL AND room <> '' ORDER BY room")->fetchAll(PDO::FETCH_COLUMN);
         $vars['utpStructure'] = !empty($course['utp_id']) ? utp_structure($pdo, $course['utp_id']) : null;
-        $vars['teachers'] = $pdo->query("SELECT id, full_name FROM users WHERE role IN ('teacher','manager') ORDER BY full_name")->fetchAll();
+        $vars['teachers'] = staff_users($pdo);
         render('course_schedule', $vars);
         break;
     case 'reports':

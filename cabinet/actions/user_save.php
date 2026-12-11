@@ -7,15 +7,16 @@ $id = post('id') ?? '';
 $fullName = trim((string)post('full_name'));
 $email = mb_strtolower(trim((string)post('email')));
 $phone = trim((string)post('phone'));
-$role = post('role') ?? '';
+$roles = array_values(array_intersect(array_keys(system_roles()), array_map('strval', (array)($_POST['roles'] ?? []))));
 $password = (string)post('password');
-$back = '/?page=users';
+$back = post('back') === 'user' && $id !== '' ? '/?page=user&id=' . urlencode($id) : '/?page=users';
 
-if ($id === $user['id']) {
-    $role = $user['role'];
+if ($id === $user['id'] && !in_array('admin', $roles, true)) {
+    array_unshift($roles, 'admin');
 }
-if ($fullName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($role, all_roles(), true)) {
-    flash_set('danger', 'Проверьте ФИО, email и роль');
+$rolesText = $roles ? implode(', ', array_map('role_label', $roles)) : 'без общесистемных ролей';
+if ($fullName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    flash_set('danger', 'Проверьте ФИО и email');
     redirect($back);
 }
 if ($password !== '' && mb_strlen($password) < 6) {
@@ -35,11 +36,12 @@ if ($id === '') {
         redirect($back);
     }
     $newId = new_id('usr_');
-    $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,role,phone,email_verified) VALUES (?,?,?,?,?,?,1)')
-        ->execute([$newId, $email, hash_password($password), $fullName, $role, $phone !== '' ? $phone : null]);
-    audit($pdo, $user, 'user.create', $fullName . ' (' . $email . '), роль: ' . role_label($role), null, $newId);
-    flash_set('ok', 'Пользователь создан: ' . $fullName . ' (' . role_label($role) . ')');
-    redirect('/?page=users&role=' . urlencode($role));
+    $pdo->prepare('INSERT INTO users (id,email,password_hash,full_name,phone,email_verified) VALUES (?,?,?,?,?,1)')
+        ->execute([$newId, $email, hash_password($password), $fullName, $phone !== '' ? $phone : null]);
+    set_user_system_roles($pdo, $newId, $roles);
+    audit($pdo, $user, 'user.create', $fullName . ' (' . $email . '), роли: ' . $rolesText, null, $newId);
+    flash_set('ok', 'Пользователь создан: ' . $fullName . ' (' . $rolesText . ')');
+    redirect('/?page=user&id=' . urlencode($newId));
 }
 
 $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
@@ -49,16 +51,19 @@ if (!$target) {
     flash_set('danger', 'Пользователь не найден');
     redirect($back);
 }
-$pdo->prepare('UPDATE users SET full_name=?, email=?, phone=?, role=? WHERE id=?')
-    ->execute([$fullName, $email, $phone !== '' ? $phone : null, $role, $id]);
+$oldRoles = user_system_roles($pdo, $id);
+$pdo->prepare('UPDATE users SET full_name=?, email=?, phone=? WHERE id=?')
+    ->execute([$fullName, $email, $phone !== '' ? $phone : null, $id]);
+set_user_system_roles($pdo, $id, $roles);
+$oldRolesText = $oldRoles ? implode(', ', array_map('role_label', $oldRoles)) : 'без общесистемных ролей';
 if ($password !== '') {
     $pdo->prepare('UPDATE users SET password_hash=? WHERE id=?')->execute([hash_password($password), $id]);
     login_lock_clear($pdo, (string)$target['email']);
 }
 $diff = audit_diff(
-    ['full_name' => $target['full_name'], 'email' => $target['email'], 'phone' => $target['phone'], 'role' => role_label((string)$target['role'])],
-    ['full_name' => $fullName, 'email' => $email, 'phone' => $phone, 'role' => role_label($role)],
-    ['full_name' => 'ФИО', 'email' => 'Email', 'phone' => 'Телефон', 'role' => 'Роль']
+    ['full_name' => $target['full_name'], 'email' => $target['email'], 'phone' => $target['phone'], 'role' => $oldRolesText],
+    ['full_name' => $fullName, 'email' => $email, 'phone' => $phone, 'role' => $rolesText],
+    ['full_name' => 'ФИО', 'email' => 'Email', 'phone' => 'Телефон', 'role' => 'Роли']
 );
 if ($password !== '') {
     $diff .= ($diff !== '' ? '; ' : '') . 'пароль сброшен администратором';

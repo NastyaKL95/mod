@@ -1,15 +1,15 @@
 <?php
 $roleFilters = ['' => 'Все'];
-foreach (all_roles() as $r) {
-    $roleFilters[$r] = role_label($r);
+foreach (users_filter_roles() as $r) {
+    $roleFilters[$r] = $r === 'multi' ? 'Несколько ролей' : role_label($r);
 }
 ?>
 <?php $adminTab = 'users'; require __DIR__ . '/../views/partials/admin_tabs.php'; ?>
 <div class="space-y">
   <div class="grid-4">
-    <?php foreach ([['admin', 'rose'], ['supervisor', 'sand'], ['manager', 'sage'], ['listener', 'sky']] as [$r, $tone]): ?>
+    <?php foreach ([['supervisor', 'sand'], ['manager', 'sage'], ['teacher', 'violet'], ['multi', 'sky']] as [$r, $tone]): ?>
       <a class="metric-card accent-<?= $tone ?>" href="<?= h(url_for('/?page=users&role=' . $r)) ?>">
-        <div class="metric-top"><span class="muted" style="font-weight:600"><?= h(role_label($r)) ?></span><span class="metric-ico tone-<?= $tone ?>">●</span></div>
+        <div class="metric-top"><span class="muted" style="font-weight:600"><?= h($roleFilters[$r]) ?></span><span class="metric-ico tone-<?= $tone ?>">●</span></div>
         <div class="metric-value"><?= (int)($roleCounts[$r] ?? 0) ?></div>
       </a>
     <?php endforeach; ?>
@@ -28,8 +28,9 @@ foreach (all_roles() as $r) {
         <div class="grid-2">
           <div class="field"><label>ФИО</label><input name="full_name" required></div>
           <div class="field"><label>Email (логин)</label><input type="email" name="email" required></div>
-          <div class="field"><label>Роль</label>
-            <select name="role"><?php foreach (all_roles() as $r): ?><option value="<?= h($r) ?>" <?= $r === ($roleFilter ?: 'manager') ? 'selected' : '' ?>><?= h(role_label($r)) ?></option><?php endforeach; ?></select>
+          <div class="field"><label>Общесистемные роли</label>
+            <div class="sys-roles"><?php foreach (system_roles() as $r => $label): ?><label class="check"><input type="checkbox" name="roles[]" value="<?= h($r) ?>" <?= $r === $roleFilter ? 'checked' : '' ?>> <?= h($label) ?></label><?php endforeach; ?></div>
+            <span class="hint">Без галочек — обычный пользователь. Руководителем или преподавателем курса его назначают на карточке курса или пользователя, слушателем он становится, подав заявку.</span>
           </div>
           <div class="field"><label>Пароль</label><input name="password" minlength="6" required placeholder="не короче 6 символов"></div>
           <div class="field"><label>Телефон</label><input name="phone"></div>
@@ -42,7 +43,7 @@ foreach (all_roles() as $r) {
   <div class="panel" style="overflow:hidden">
     <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Пользователь</th><th>Роль</th><th>Курсы</th><th>Создан</th><th></th></tr></thead>
+      <thead><tr><th>Пользователь</th><th>Роли</th><th>Создан</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($users as $u): $self = $u['id'] === $user['id']; ?>
         <tr>
@@ -53,20 +54,18 @@ foreach (all_roles() as $r) {
             </div>
           </td>
           <td>
-            <span class="badge <?= h(role_badge_tone($u['role'])) ?>"><?= h(role_label($u['role'])) ?></span>
+            <div class="role-badges">
+              <?php foreach (user_role_badges($u) as [$tone, $label]): ?><span class="badge <?= h($tone) ?>"><?= h($label) ?></span><?php endforeach; ?>
+              <?php if (!user_role_badges($u)): ?><span class="muted">нет ролей</span><?php endif; ?>
+            </div>
             <?php if (isset($locked[mb_strtolower($u['email'])])): ?>
               <div style="margin-top:.4rem"><span class="badge danger" title="Неудачных попыток: <?= (int)$locked[mb_strtolower($u['email'])]['n'] ?>">вход заблокирован</span></div>
               <form method="post" action="<?= h(url_for('/actions/user_unlock.php')) ?>" style="margin-top:.35rem"><input type="hidden" name="id" value="<?= h($u['id']) ?>"><button class="btn btn-ghost btn-sm" type="submit">Снять блокировку</button></form>
             <?php endif; ?>
           </td>
-          <td class="muted" style="font-size:.9rem">
-            <?php if ((int)$u['managed_count']): ?>руководит: <?= (int)$u['managed_count'] ?><br><?php endif; ?>
-            <?php if ((int)$u['teaching_count']): ?>преподаёт: <?= (int)$u['teaching_count'] ?><br><?php endif; ?>
-            <?php if ((int)$u['apps_count']): ?>заявок: <?= (int)$u['apps_count'] ?><?php endif; ?>
-            <?php if (!(int)$u['managed_count'] && !(int)$u['teaching_count'] && !(int)$u['apps_count']): ?>—<?php endif; ?>
-          </td>
           <td style="white-space:nowrap"><?= h(format_date($u['created_at'])) ?></td>
           <td style="text-align:right;white-space:nowrap">
+            <a class="btn btn-soft btn-sm" href="<?= h(url_for('/?page=user&id=' . urlencode($u['id']))) ?>">Роли на курсах</a>
             <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=audit&user_id=' . urlencode($u['id']))) ?>">История</a>
             <details class="inline-edit" style="display:inline-block;text-align:left">
               <summary class="btn btn-ghost btn-sm">Изменить</summary>
@@ -75,9 +74,9 @@ foreach (all_roles() as $r) {
                 <div class="field"><label>ФИО</label><input name="full_name" value="<?= h($u['full_name']) ?>" required></div>
                 <div class="field"><label>Email</label><input type="email" name="email" value="<?= h($u['email']) ?>" required></div>
                 <div class="field"><label>Телефон</label><input name="phone" value="<?= h($u['phone'] ?? '') ?>"></div>
-                <div class="field"><label>Роль</label>
-                  <select name="role" <?= $self ? 'disabled' : '' ?>><?php foreach (all_roles() as $r): ?><option value="<?= h($r) ?>" <?= $r === $u['role'] ? 'selected' : '' ?>><?= h(role_label($r)) ?></option><?php endforeach; ?></select>
-                  <?php if ($self): ?><span class="hint">Свою роль изменить нельзя</span><?php endif; ?>
+                <div class="field"><label>Общесистемные роли</label>
+                  <div class="sys-roles"><?php foreach (system_roles() as $r => $label): ?><label class="check"><input type="checkbox" name="roles[]" value="<?= h($r) ?>" <?= in_array($r, $u['roles'], true) ? 'checked' : '' ?> <?= $self && $r === 'admin' ? 'disabled' : '' ?>> <?= h($label) ?></label><?php endforeach; ?></div>
+                  <?php if ($self): ?><span class="hint">Снять с себя роль администратора нельзя</span><?php endif; ?>
                 </div>
                 <div class="field"><label>Новый пароль</label><input name="password" minlength="6" placeholder="оставьте пустым, чтобы не менять"></div>
                 <button class="btn btn-primary btn-sm" type="submit">Сохранить</button>
@@ -92,7 +91,7 @@ foreach (all_roles() as $r) {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$users): ?><tr><td colspan="5" class="empty">Пользователей не найдено.</td></tr><?php endif; ?>
+      <?php if (!$users): ?><tr><td colspan="4" class="empty">Пользователей не найдено.</td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>

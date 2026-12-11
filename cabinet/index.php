@@ -18,7 +18,7 @@ if ($page === 'home' && !$user) {
 
 if ($page === 'open-courses') {
     if ($user) {
-        redirect($user['role'] === 'listener' ? after_auth_url($user) : '/?page=courses&status=' . urlencode('комплектование'));
+        redirect(can_manage($user) ? '/?page=courses&status=' . urlencode('комплектование') : after_auth_url($user));
     }
     render_auth('open_courses', ['title' => 'Открытые курсы', 'openCourses' => open_courses($pdo)]);
     exit;
@@ -45,6 +45,14 @@ if ($page === 'reset') {
 
 $user = require_login($pdo);
 
+if (isset($_GET['ws'])) {
+    $ws = (string)$_GET['ws'];
+    if (in_array($ws, $user['workspaces'], true)) {
+        $_SESSION['ws'] = $ws;
+    }
+    redirect('/');
+}
+
 switch ($page) {
     case 'home':
         require __DIR__ . '/pages/_dashboard_controller.php';
@@ -61,7 +69,7 @@ switch ($page) {
         ]);
         break;
     case 'courses':
-        if (!can_manage($user) && $user['role'] !== 'printer') redirect('/');
+        if (!can_manage($user) && !has_role($user, 'printer')) redirect('/');
         $status = $_GET['status'] ?? null;
         $titles = [
             'текущий' => 'Текущие курсы',
@@ -105,13 +113,10 @@ switch ($page) {
     case 'users':
         if (!is_admin($user)) redirect('/');
         $roleFilter = (string)($_GET['role'] ?? '');
-        if (!in_array($roleFilter, all_roles(), true)) {
+        if (!in_array($roleFilter, users_filter_roles(), true)) {
             $roleFilter = '';
         }
-        $roleCounts = [];
-        foreach ($pdo->query('SELECT role, COUNT(*) AS n FROM users GROUP BY role') as $row) {
-            $roleCounts[$row['role']] = (int)$row['n'];
-        }
+        $roleCounts = users_role_counts($pdo);
         render('users', [
             'user' => $user,
             'title' => 'Пользователи',
@@ -122,6 +127,30 @@ switch ($page) {
             'roleCounts' => $roleCounts,
             'users' => list_users($pdo, $roleFilter),
             'locked' => locked_emails($pdo),
+        ]);
+        break;
+    case 'user':
+        if (!is_admin($user)) redirect('/');
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
+        $stmt->execute([(string)($_GET['id'] ?? '')]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            flash_set('danger', 'Пользователь не найден');
+            redirect('/?page=users');
+        }
+        $target['roles'] = user_system_roles($pdo, (string)$target['id']);
+        $target = array_merge($target, user_course_counts($pdo, (string)$target['id']));
+        render('user', [
+            'user' => $user,
+            'title' => $target['full_name'],
+            'subtitle' => 'Роли в системе и на курсах',
+            'active' => '/?page=users',
+            'crumbs' => [['/?page=users', 'Пользователи'], [null, $target['full_name']]],
+            'view' => 'user',
+            'target' => $target,
+            'self' => $target['id'] === $user['id'],
+            'courseRoles' => user_course_roles($pdo, (string)$target['id']),
+            'allCourses' => list_courses($pdo),
         ]);
         break;
     case 'audit':

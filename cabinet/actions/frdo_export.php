@@ -4,7 +4,7 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!can_print($user)) redirect('/');
 $filters = frdo_filters_from_request();
-$rows = frdo_rows($pdo, $filters, scope_manager_id($user));
+$rows = frdo_rows($pdo, $filters, print_scope_id($user));
 if (!$rows) {
     flash_set('warn', 'За выбранный период нет напечатанных документов');
     redirect('/?page=frdo&' . http_build_query($_GET));

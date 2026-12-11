@@ -97,7 +97,7 @@
           <div class="muted" style="font-size:.88rem">Принят<?= $f['reviewed_by_name'] ? ': ' . h(short_name($f['reviewed_by_name'])) : '' ?><?= $f['reviewed_at'] ? ', ' . h(format_date($f['reviewed_at'])) : '' ?><?= $f['comment'] ? ' · ' . h($f['comment']) : '' ?></div>
         <?php endif; ?>
       <?php endif; ?>
-      <?php if ($user['role'] !== 'printer' && (!$f || $f['status'] !== 'accepted' || $user['role'] !== 'listener')): ?>
+      <?php if (!$f || $f['status'] !== 'accepted' || !$ownApp): ?>
         <form method="post" enctype="multipart/form-data" action="<?= h(url_for('/actions/application_file_upload.php')) ?>" class="upload-form">
           <input type="hidden" name="application_id" value="<?= h($app['id']) ?>"><input type="hidden" name="kind" value="<?= h($kind) ?>">
           <label class="file-pick"><input type="file" name="scan" accept="application/pdf,image/jpeg,image/png" required onchange="this.closest('form').querySelector('.file-name').textContent=this.files[0]?this.files[0].name:''"><span><?= $f ? 'Заменить скан' : 'Выбрать скан' ?></span></label>
@@ -105,7 +105,7 @@
           <button class="btn btn-primary btn-sm" type="submit">Загрузить</button>
         </form>
       <?php endif; ?>
-      <?php if ($f && can_manage($user) && $f['status'] !== 'accepted'): ?>
+      <?php if ($f && $canManageApp && $f['status'] !== 'accepted'): ?>
         <form method="post" action="<?= h(url_for('/actions/application_file_review.php')) ?>" class="review-form">
           <input type="hidden" name="id" value="<?= h($f['id']) ?>">
           <input class="input-sm" name="comment" placeholder="Комментарий (обязателен при отклонении)">
@@ -113,7 +113,7 @@
           <button class="btn btn-danger btn-sm" name="decision" value="reject" type="submit">Отклонить</button>
         </form>
       <?php endif; ?>
-      <?php if ($f && $user['role'] !== 'printer' && ($user['role'] !== 'listener' || $f['status'] !== 'accepted')): ?>
+      <?php if ($f && (!$ownApp || $canManageApp || $f['status'] !== 'accepted')): ?>
         <form method="post" action="<?= h(url_for('/actions/application_file_delete.php')) ?>" onsubmit="return confirm('Удалить файл?')" style="margin-top:.4rem">
           <input type="hidden" name="id" value="<?= h($f['id']) ?>"><button class="btn btn-ghost btn-sm" type="submit">Удалить файл</button>
         </form>

@@ -81,7 +81,7 @@ switch ($page) {
     case 'registry':
         if (!can_print($user)) redirect('/');
         $filters = registry_filters_from_request();
-        [$entries, $total] = registry_search($pdo, $filters, scope_manager_id($user), 50);
+        [$entries, $total] = registry_search($pdo, $filters, print_scope_id($user), 50);
         $years = $pdo->query('SELECT DISTINCT YEAR(printed_at) FROM applications WHERE printed_at IS NOT NULL ORDER BY 1 DESC')->fetchAll(PDO::FETCH_COLUMN);
         render('registry', [
             'user' => $user,
@@ -101,7 +101,7 @@ switch ($page) {
     case 'frdo':
         if (!can_print($user)) redirect('/');
         $filters = frdo_filters_from_request();
-        $scope = scope_manager_id($user);
+        $scope = print_scope_id($user);
         $rows = frdo_rows($pdo, $filters, $scope);
         $allRows = $filters['problems'] ? frdo_rows($pdo, array_merge($filters, ['problems' => false]), $scope) : $rows;
         render('frdo', [
@@ -142,7 +142,7 @@ switch ($page) {
 
     case 'print':
         if (!can_print($user)) redirect('/');
-        $scope = scope_manager_id($user);
+        $scope = print_scope_id($user);
         $courseId = (string)($_GET['course_id'] ?? '');
         $printCourse = null;
         if ($courseId !== '') {
@@ -200,7 +200,6 @@ switch ($page) {
         break;
 
     case 'apply':
-        if ($user['role'] !== 'listener') redirect('/');
         $available = array_values(array_filter(
             list_courses($pdo),
             static function ($c) { return in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true); }));
@@ -208,6 +207,9 @@ switch ($page) {
         usort($available, static function ($a, $b) use ($wanted) { return ($b['id'] === $wanted) <=> ($a['id'] === $wanted); });
         $mine = user_applications($pdo, $user['id']);
         $mineIds = array_column($mine, 'course_id');
+        $available = array_values(array_filter($available, static function ($c) use ($pdo, $user) {
+            return (string)$c['manager_id'] !== (string)$user['id'] && !user_teaches_course($pdo, $user, $c['id']);
+        }));
         render('apply', [
             'user' => $user,
             'title' => 'Подать заявку',
@@ -225,22 +227,24 @@ switch ($page) {
             FROM applications a JOIN courses c ON c.id=a.course_id JOIN programs p ON p.id=c.program_id WHERE a.id=?');
         $stmt->execute([$id]);
         $app = $stmt->fetch();
-        if (!$app || ($user['role'] === 'listener' && $app['user_id'] !== $user['id'])) {
+        if (!$app) {
             redirect('/');
         }
-        if ($user['role'] !== 'listener') {
-            $appCourse = get_course($pdo, $app['course_id']);
-            if (!$appCourse || !user_can_manage_course($user, $appCourse)) {
-                flash_set('danger', 'Нет доступа к этой заявке');
-                redirect('/');
-            }
+        $ownApp = is_own_application($user, $app);
+        $appCourse = get_course($pdo, $app['course_id']);
+        $canManageApp = $appCourse && user_can_manage_course($user, $appCourse);
+        if (!$ownApp && !$canManageApp) {
+            flash_set('danger', 'Нет доступа к этой заявке');
+            redirect('/');
         }
         render('application', [
             'user' => $user,
             'title' => 'Заявка на курс',
             'subtitle' => $app['course_code'] . ' · ' . $app['course_title'],
-            'active' => $user['role'] === 'listener' ? '/' : '/?page=course-check',
-            'crumbs' => $user['role'] === 'listener'
+            'active' => $ownApp ? '/' : '/?page=course-check',
+            'ownApp' => $ownApp,
+            'canManageApp' => $canManageApp,
+            'crumbs' => $ownApp
                 ? [['/', 'Мои заявки'], [null, 'Заявка']]
                 : [['/?page=course&id=' . urlencode($app['course_id']) . '&tab=listeners', 'Курс ' . $app['course_code']], [null, 'Заявка']],
             'view' => 'application',

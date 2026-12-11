@@ -717,3 +717,26 @@ a.metric-card[class*="accent-"]:hover, .action-card[class*="accent-"]:hover { bo
 .site-footer .wave path { fill: var(--footer); }
 .footer-cta { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); }
 .demo-box { border-color: rgba(var(--brand-rgb), .5); background: #f0faf6; }
+
+/* ---------- multiple roles ---------- */
+.ws-switch { position: relative; }
+.ws-switch > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .75rem; border-radius: var(--pill); border: 1px solid rgba(var(--brand-rgb), .35); background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; font-size: .86rem; }
+.ws-switch > summary::-webkit-details-marker { display: none; }
+.ws-switch > summary:hover { background: #c9ecdf; }
+.ws-switch[open] > summary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.ws-menu { position: absolute; right: 0; top: calc(100% + .45rem); z-index: 60; min-width: 270px; background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; box-shadow: var(--shadow-md); padding: .45rem; display: grid; gap: .2rem; }
+.ws-title { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: .35rem .6rem .2rem; }
+.ws-menu a { display: grid; gap: .05rem; padding: .5rem .7rem; border-radius: 12px; border-left: 4px solid transparent; }
+.ws-menu a:hover { background: var(--brand-soft); }
+.ws-menu a.active { background: var(--brand-soft); border-left-color: var(--brand); }
+.ws-menu a b { color: var(--heading); font-size: .94rem; }
+.ws-menu a small { color: var(--muted); font-size: .8rem; }
+.role-badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+.teacher-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .8rem; }
+.teacher-chip { display: inline-flex; align-items: center; gap: .3rem; margin: 0; padding: .2rem .3rem .2rem .75rem; border-radius: var(--pill); background: #fff; border: 1px solid rgba(124, 92, 219, .3); color: var(--violet-ink); font-weight: 600; font-size: .88rem; }
+.teacher-chip button { border: 0; background: var(--violet-bg); color: var(--violet-ink); width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 1rem; line-height: 1; }
+.teacher-chip button:hover { background: var(--c-violet); color: #fff; }
+.course-roles td { vertical-align: middle; }
+.sys-roles { display: grid; gap: .3rem; margin: .2rem 0 .6rem; }
+.sys-roles .check { margin: 0; }
+@media (max-width: 640px) { .ws-text { display: none; } }
