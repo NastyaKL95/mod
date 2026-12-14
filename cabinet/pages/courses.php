@@ -58,7 +58,14 @@ $current = (string)($filterStatus ?? '');
   $cfHint = 'Код, программа, УТП, руководитель, место…';
   require __DIR__ . '/../views/partials/course_filters.php';
   $pg = paginate($found);
+  $exportQs = http_build_query(array_filter(array_merge(
+      ['status' => $current !== '' ? $current : null],
+      $cf
+  ), static function ($v) { return $v !== '' && $v !== null; }));
   ?>
+  <div style="display:flex;justify-content:flex-end;margin:.4rem 0 .7rem">
+    <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/courses_export.php?' . $exportQs)) ?>">Excel по текущим фильтрам</a>
+  </div>
   <div class="panel" style="overflow:hidden">
     <div class="table-wrap">
     <table class="table">

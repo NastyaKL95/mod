@@ -17,7 +17,7 @@ if ($page === 'home' && !$user) {
 }
 
 if ($page === 'open-courses') {
-    $searchQuery = array_diff_key($_GET, ['page' => 1, 'course' => 1, 'when' => 1]);
+    $searchQuery = array_diff_key($_GET, ['page' => 1, 'course' => 1, 'when' => 1, 'view' => 1, 'cal' => 1, 'date' => 1]);
     if ($user) {
         redirect(can_manage($user)
             ? '/?' . http_build_query(['page' => 'courses', 'status' => 'комплектование'] + $searchQuery)
@@ -25,11 +25,26 @@ if ($page === 'open-courses') {
     }
     $catalog = public_courses($pdo);
     $filters = course_filters_from_request(['q', 'when', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to']);
+    $viewMode = (string)($_GET['view'] ?? 'list');
+    if (!in_array($viewMode, ['list', 'calendar'], true)) {
+        $viewMode = 'list';
+    }
+    $calMode = (string)($_GET['cal'] ?? 'month');
+    if (!in_array($calMode, ['week', 'month'], true)) {
+        $calMode = 'month';
+    }
+    $calDate = (string)($_GET['date'] ?? date('Y-m-d'));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $calDate)) {
+        $calDate = date('Y-m-d');
+    }
     render_auth('open_courses', [
         'title' => 'Курсы ИРО Забайкальского края',
         'filters' => $filters,
         'filterOptions' => course_filter_options($catalog),
         'found' => course_filter_apply($catalog, $filters),
+        'viewMode' => $viewMode,
+        'calMode' => $calMode,
+        'calDate' => $calDate,
     ]);
     exit;
 }
@@ -269,6 +284,11 @@ switch ($page) {
         if (!in_array($mailStatus, ['', 'sent', 'failed', 'logged', 'sending'], true)) {
             $mailStatus = '';
         }
+        $previewEvent = (string)($_GET['preview'] ?? 'course_reminder');
+        if (!isset(mail_events()[$previewEvent])) {
+            $previewEvent = 'course_reminder';
+        }
+        $previewMsg = mail_compose_event($previewEvent, mail_preview_sample());
         $counts = $pdo->query('SELECT status, COUNT(*) FROM mail_log GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
         render('mail', [
             'user' => $user,
@@ -282,6 +302,8 @@ switch ($page) {
             'log' => mail_log_recent($pdo, MAIL_LOG_SHOWN, $mailStatus),
             'mailStatus' => $mailStatus,
             'counts' => $counts,
+            'previewEvent' => $previewEvent,
+            'previewMsg' => $previewMsg,
         ]);
         break;
     case 'profile':

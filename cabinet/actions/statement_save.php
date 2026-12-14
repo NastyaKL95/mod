@@ -18,5 +18,14 @@ $pdo->prepare('UPDATE applications SET statement_data=?, statement_verified=0, s
     ->execute([json_encode($data, JSON_UNESCAPED_UNICODE), $id]);
 $info = audit_application($pdo, $id);
 audit($pdo, $user, 'application.statement', ($info['full_name'] ?? '') . ' (курс ' . ($info['course_code'] ?? '') . '): заявление сохранено', $app['course_id'], $id);
-flash_set('ok', 'Заявление сохранено');
+$dupes = snils_duplicates($pdo, (string)$data['snils'], (string)$id, (string)$app['user_id']);
+if ($dupes) {
+    $names = array_map(static function ($d) {
+        return $d['full_name'] . ' (' . $d['course_code'] . ')';
+    }, array_slice($dupes, 0, 3));
+    $more = count($dupes) > 3 ? ' и ещё ' . (count($dupes) - 3) : '';
+    flash_set('warn', 'Заявление сохранено. Внимание: такой СНИЛС уже указан у другого слушателя — ' . implode(', ', $names) . $more . '. Проверьте, нет ли дубля.');
+} else {
+    flash_set('ok', 'Заявление сохранено');
+}
 redirect($back);

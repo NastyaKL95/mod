@@ -797,3 +797,10 @@ a.metric-card[class*="accent-"]:hover, .action-card[class*="accent-"]:hover { bo
 .hero-search input[type=search] { flex: 1; min-width: 220px; padding: .75rem 1rem; border-radius: 12px; font-size: 1rem; }
 
 input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b); box-shadow: 0 0 0 2px rgba(192,57,43,.15); }
+
+
+/* ---------- bulk actions & mail preview ---------- */
+.bulk-bar { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; margin:0 0 .9rem; padding:.7rem .85rem; border:1px solid var(--line-soft); border-radius: var(--radius-sm); background: linear-gradient(180deg,#fff,#f7faf8); }
+.bulk-sep { width:1px; height:1.4rem; background: var(--line); margin:0 .15rem; }
+.mail-preview-frame { border:1px solid var(--line-soft); border-radius: 12px; overflow:hidden; background:#eef2f0; padding:1rem; }
+.mail-preview-frame table { margin:0 auto; }

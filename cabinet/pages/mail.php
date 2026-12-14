@@ -52,6 +52,39 @@ return [
     </div>
   </div>
 
+  <?php
+  $previewMsg = $previewMsg ?? null;
+  $previewEvent = $previewEvent ?? 'course_reminder';
+  $previewHtml = $previewMsg
+      ? mail_html($previewMsg['subject'], $previewMsg['text'], $previewMsg['button'] ?? null)
+      : '';
+  ?>
+  <div class="panel panel-pad">
+    <div class="doc-card-head" style="margin-bottom:.8rem">
+      <h3 style="margin:0">Превью письма</h3>
+      <span class="badge info">как увидит получатель</span>
+    </div>
+    <form method="get" action="<?= h(url_for('/')) ?>" class="num-row" style="margin-bottom:1rem">
+      <input type="hidden" name="page" value="mail">
+      <?php if ($mailStatus !== ''): ?><input type="hidden" name="status" value="<?= h($mailStatus) ?>"><?php endif; ?>
+      <div class="field" style="margin:0;flex:1;min-width:260px">
+        <label for="mail-preview">Шаблон</label>
+        <select id="mail-preview" name="preview" onchange="this.form.submit()">
+          <?php foreach ($events as $id => [$title]): ?>
+            <option value="<?= h($id) ?>" <?= $previewEvent === $id ? 'selected' : '' ?>><?= h($title) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <noscript><button class="btn btn-ghost" type="submit">Показать</button></noscript>
+    </form>
+    <?php if ($previewMsg): ?>
+      <p class="muted" style="margin:0 0 .6rem">Кому: <b><?= h($previewMsg['to_name']) ?></b> &lt;<?= h($previewMsg['to_email']) ?>&gt; · тема: <b><?= h($previewMsg['subject']) ?></b></p>
+      <div class="mail-preview-frame"><?= $previewHtml ?></div>
+    <?php else: ?>
+      <p class="muted">Не удалось собрать пример для этого события.</p>
+    <?php endif; ?>
+  </div>
+
   <?php $pg = paginate(list_filter($log, ['to_email', 'to_name', 'subject']), 50); ?>
   <div class="panel" style="overflow:hidden">
     <div class="panel-head">

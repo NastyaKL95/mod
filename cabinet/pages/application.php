@@ -31,6 +31,12 @@
   <?php endif; ?>
 
   <div class="form-section" style="margin-top:1.6rem">Заявление</div>
+  <?php if (!empty($statementPrefilled)): ?>
+    <p class="note-box">Телефон, район и фамилия подставлены из <a class="link" href="<?= h(url_for('/?page=profile')) ?>">профиля</a> (<?= h($ownerProfile['full_name'] ?? '') ?>). Проверьте и дополните остальные поля.</p>
+  <?php endif; ?>
+  <?php if (!empty($snilsDupes)): ?>
+    <div class="flash warn" style="margin-bottom:1rem">Такой СНИЛС уже указан у другого слушателя<?= count($snilsDupes) === 1 ? ': ' . h($snilsDupes[0]['full_name']) . ' (курс ' . h($snilsDupes[0]['course_code']) . ')' : ' (' . count($snilsDupes) . ')' ?>. Возможно, это дубль учётной записи — проверьте перед зачислением.</div>
+  <?php endif; ?>
   <form method="post" action="<?= h(url_for('/actions/statement_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($app['id']) ?>">
     <div class="grid-2">
@@ -73,19 +79,27 @@
   </form>
 
   <hr class="divider">
-  <div class="form-section" id="scans">Подписанные документы</div>
-  <p class="muted" style="margin-top:0">Скачайте заявление и договор — в них уже подставлены ваши данные. Распечатайте, подпишите и загрузите скан или фото (PDF, JPG или PNG, до <?= (int)(SCAN_MAX_BYTES / 1048576) ?> МБ). Руководитель курса проверит документы.</p>
+  <div class="form-section" id="scans">Документы к заявке</div>
+  <p class="muted" style="margin-top:0">Скачайте заявление и договор — в них уже подставлены ваши данные. Распечатайте, подпишите и загрузите скан или фото. После заявки также приложите документ об образовании (диплом или аттестат). Форматы: PDF, JPG или PNG, до <?= (int)(SCAN_MAX_BYTES / 1048576) ?> МБ. Руководитель курса проверит документы.</p>
   <div class="grid-2 scans-grid">
-    <?php foreach (application_file_kinds() as $kind => $kindTitle): $f = $files[$kind] ?? null; $docName = $kind === 'statement' ? 'заявление' : 'договор'; ?>
+    <?php foreach (application_file_kinds() as $kind => $kindTitle):
+      $f = $files[$kind] ?? null;
+      $isEducation = $kind === 'education';
+      $docName = $kind === 'statement' ? 'заявление' : ($kind === 'contract' ? 'договор' : '');
+    ?>
     <div class="scan-card">
       <div class="scan-head">
         <strong><?= h($kindTitle) ?></strong>
         <?= $f ? application_file_status_badge($f['status']) : '<span class="badge warn">не загружен</span>' ?>
       </div>
+      <?php if ($isEducation): ?>
+        <p class="muted" style="margin:0;font-size:.88rem">Копия диплома (или иного документа об образовании), указанного в заявлении.</p>
+      <?php else: ?>
       <div class="doc-actions">
         <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/listener_document.php?app_id=' . urlencode($app['id']) . '&doc=' . $kind)) ?>">Скачать <?= h($docName) ?> (Word)</a>
         <?php if ($pdf): ?><a class="btn btn-ghost btn-sm" target="_blank" href="<?= h(url_for('/actions/listener_document.php?app_id=' . urlencode($app['id']) . '&doc=' . $kind . '&format=pdf')) ?>">PDF для печати</a><?php endif; ?>
       </div>
+      <?php endif; ?>
       <?php if ($f): ?>
         <div class="scan-file">
           <a class="link" target="_blank" href="<?= h(url_for('/actions/application_file.php?id=' . urlencode($f['id']))) ?>"><?= h($f['original_name']) ?></a>
@@ -100,7 +114,7 @@
       <?php if (!$f || $f['status'] !== 'accepted' || !$ownApp): ?>
         <form method="post" enctype="multipart/form-data" action="<?= h(url_for('/actions/application_file_upload.php')) ?>" class="upload-form">
           <input type="hidden" name="application_id" value="<?= h($app['id']) ?>"><input type="hidden" name="kind" value="<?= h($kind) ?>">
-          <label class="file-pick"><input type="file" name="scan" accept="application/pdf,image/jpeg,image/png" required onchange="this.closest('form').querySelector('.file-name').textContent=this.files[0]?this.files[0].name:''"><span><?= $f ? 'Заменить скан' : 'Выбрать скан' ?></span></label>
+          <label class="file-pick"><input type="file" name="scan" accept="application/pdf,image/jpeg,image/png" required onchange="this.closest('form').querySelector('.file-name').textContent=this.files[0]?this.files[0].name:''"><span><?= $f ? 'Заменить файл' : 'Выбрать файл' ?></span></label>
           <span class="file-name muted"></span>
           <button class="btn btn-primary btn-sm" type="submit">Загрузить</button>
         </form>

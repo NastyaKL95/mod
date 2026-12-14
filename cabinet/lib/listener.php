@@ -13,7 +13,80 @@ function application_file_kinds(): array
     return [
         'statement' => 'Подписанное заявление',
         'contract' => 'Подписанный договор',
+        'education' => 'Документ об образовании',
     ];
+}
+
+/** Фамилия из ФИО в профиле (первое слово). */
+function fio_lastname(string $fullName): string
+{
+    $parts = preg_split('/\s+/u', trim($fullName)) ?: [];
+    return (string)($parts[0] ?? '');
+}
+
+/**
+ * Подставляет в пустые поля заявления телефон, район и фамилию из карточки пользователя.
+ * Уже сохранённые значения не перезаписывает.
+ */
+function statement_prefill(array $statement, array $owner): array
+{
+    $phone = trim((string)($owner['phone'] ?? ''));
+    $district = trim((string)($owner['district'] ?? ''));
+    $lastname = fio_lastname((string)($owner['full_name'] ?? ''));
+    if (trim((string)($statement['phone'] ?? '')) === '' && $phone !== '') {
+        $statement['phone'] = $phone;
+    }
+    if (trim((string)($statement['district'] ?? '')) === '' && $district !== '') {
+        $statement['district'] = $district;
+    }
+    if (trim((string)($statement['diploma_lastname'] ?? '')) === '' && $lastname !== '') {
+        $statement['diploma_lastname'] = $lastname;
+    }
+    return $statement;
+}
+
+/**
+ * Другие слушатели (другой user_id) с тем же СНИЛС в заявлении.
+ * @return list<array{id:string,user_id:string,full_name:string,email:string,course_code:string}>
+ */
+function snils_duplicates(PDO $pdo, string $snils, string $excludeAppId = '', string $excludeUserId = ''): array
+{
+    $digits = digits_only($snils);
+    if (strlen($digits) !== 11) {
+        return [];
+    }
+    $rows = $pdo->query("SELECT a.id, a.user_id, u.full_name, u.email, c.code AS course_code, a.statement_data
+        FROM applications a
+        JOIN users u ON u.id = a.user_id
+        JOIN courses c ON c.id = a.course_id
+        WHERE a.statement_data IS NOT NULL AND a.statement_data <> ''")->fetchAll();
+    $out = [];
+    $seenUsers = [];
+    foreach ($rows as $row) {
+        if ($excludeAppId !== '' && (string)$row['id'] === $excludeAppId) {
+            continue;
+        }
+        if ($excludeUserId !== '' && (string)$row['user_id'] === $excludeUserId) {
+            continue;
+        }
+        $data = json_decode_array($row['statement_data']);
+        if (digits_only((string)($data['snils'] ?? '')) !== $digits) {
+            continue;
+        }
+        $uid = (string)$row['user_id'];
+        if (isset($seenUsers[$uid])) {
+            continue;
+        }
+        $seenUsers[$uid] = true;
+        $out[] = [
+            'id' => (string)$row['id'],
+            'user_id' => $uid,
+            'full_name' => (string)$row['full_name'],
+            'email' => (string)$row['email'],
+            'course_code' => (string)$row['course_code'],
+        ];
+    }
+    return $out;
 }
 
 function application_file_status_badge(string $status): string
@@ -113,17 +186,28 @@ function listener_steps(array $app, array $files): array
 {
     $status = (string)$app['status'];
     $statementFilled = !empty($app['statement_data']);
-    $scansOk = isset($files['statement'], $files['contract'])
-        && $files['statement']['status'] === 'accepted' && $files['contract']['status'] === 'accepted';
-    $scansSent = isset($files['statement'], $files['contract']);
+    $requiredKinds = array_keys(application_file_kinds());
+    $scansAccepted = 0;
+    $scansPresent = 0;
+    foreach ($requiredKinds as $kind) {
+        if (!isset($files[$kind])) {
+            continue;
+        }
+        $scansPresent++;
+        if ($files[$kind]['status'] === 'accepted') {
+            $scansAccepted++;
+        }
+    }
+    $scansOk = $scansAccepted >= count($requiredKinds);
+    $scansSent = $scansPresent >= count($requiredKinds);
     $enrolled = in_array($status, ['enrolled', 'completed'], true);
     $steps = [
         ['Заявка подана', 'done', ''],
         ['Заявление', $statementFilled ? ((int)$app['statement_verified'] ? 'done' : 'current') : 'current',
             $statementFilled ? ((int)$app['statement_verified'] ? 'проверено' : 'на проверке') : 'заполните'],
         ['Договор', (int)$app['contract_accepted'] ? 'done' : 'current', (int)$app['contract_accepted'] ? 'принят' : 'примите условия'],
-        ['Подписанные документы', $scansOk ? 'done' : ($scansSent ? 'current' : 'todo'),
-            $scansOk ? 'приняты' : ($scansSent ? 'на проверке' : 'загрузите сканы')],
+        ['Документы', $scansOk ? 'done' : ($scansSent ? 'current' : 'todo'),
+            $scansOk ? 'приняты' : ($scansSent ? 'на проверке' : 'сканы и диплом')],
         ['Зачисление', $enrolled ? 'done' : ($status === 'rejected' ? 'fail' : 'todo'),
             $enrolled ? 'зачислен(а)' : ($status === 'rejected' ? 'заявка отклонена' : '')],
         ['Документ об обучении', !empty($app['issued_at']) ? 'done' : (!empty($app['printed_at']) ? 'current' : ($status === 'expelled' ? 'fail' : 'todo')),

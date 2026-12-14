@@ -269,17 +269,122 @@ function notify_course_line(array $a): string
     return '«' . $a['course_title'] . '», курс ' . $a['course_code'] . $dates;
 }
 
+/** Пример контекста для превью писем в админке. */
+function mail_preview_sample(): array
+{
+    $start = date('Y-m-d', strtotime('+5 days'));
+    $end = date('Y-m-d', strtotime('+19 days'));
+    return [
+        'id' => 'app_preview',
+        'user_id' => 'usr_preview',
+        'email' => 'listener@example.ru',
+        'full_name' => 'Иванова Мария Петровна',
+        'notify_email' => 1,
+        'course_id' => 'crs_preview',
+        'course_code' => '003200',
+        'course_title' => 'Современные подходы к оценке качества образования',
+        'start_date' => $start,
+        'end_date' => $end,
+        'location' => 'г. Чита, ул. Бабушкина, 108',
+        'format' => 'очная',
+        'program_kind' => 'ПК',
+        'manager_id' => 'usr_mgr',
+        'manager_email' => 'manager@iro.demo',
+        'manager_name' => 'Петров Иван Сергеевич',
+        'manager_notify' => 1,
+        'certificate_number' => '1234',
+        'diploma_number' => '',
+        'registration_number' => '56',
+        'file_title' => 'Подписанное заявление',
+        'comment' => 'Скан размыт, загрузите более чёткую копию',
+        'file_id' => 'fil_preview',
+    ];
+}
+
+/**
+ * Текст письма по событию. Возвращает subject, text, button[label,url] или null.
+ * @param array $a контекст заявки (notify_app_context / mail_preview_sample)
+ */
+function mail_compose_event(string $event, array $a, array $extra = []): ?array
+{
+    $appUrl = site_url('/?page=application&id=' . urlencode((string)$a['id']));
+    $listenersUrl = site_url('/?page=course&id=' . urlencode((string)$a['course_id']) . '&tab=listeners');
+    $course = notify_course_line($a);
+    $helloListener = "Здравствуйте, {$a['full_name']}!\n\n";
+    if ($event === 'application_new') {
+        return [
+            'subject' => 'Новая заявка: ' . $a['full_name'],
+            'text' => "Здравствуйте, {$a['manager_name']}!\n\nНа курс {$course} подана новая заявка от слушателя {$a['full_name']} ({$a['email']}).\n\nЗаявка ждёт рассмотрения в кабинете.\n\n{$listenersUrl}",
+            'button' => ['Открыть слушателей курса', $listenersUrl],
+            'to_name' => (string)$a['manager_name'],
+            'to_email' => (string)$a['manager_email'],
+        ];
+    }
+    if ($event === 'application_accepted') {
+        $text = $helloListener . "Ваша заявка на курс {$course} подтверждена руководителем курса.\n\nПроверьте в кабинете, что договор принят и все документы загружены.\n\n{$appUrl}";
+        return ['subject' => 'Заявка подтверждена', 'text' => $text, 'button' => ['Открыть заявку', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+    }
+    if ($event === 'application_enrolled') {
+        $text = $helloListener . "Вы зачислены на курс {$course}."
+            . (!empty($a['location']) ? "\n\nМесто проведения: {$a['location']}." : '')
+            . (!empty($a['format']) ? "\nФорма обучения: {$a['format']}." : '')
+            . "\n\nРасписание занятий — в кабинете.\n\n{$appUrl}";
+        return ['subject' => 'Вы зачислены на курс', 'text' => $text, 'button' => ['Открыть заявку', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+    }
+    if ($event === 'application_rejected') {
+        $comment = (string)($extra['comment'] ?? ($a['comment'] ?? ''));
+        $text = $helloListener . "К сожалению, ваша заявка на курс {$course} отклонена."
+            . ($comment !== '' ? "\n\nКомментарий: {$comment}" : '')
+            . "\n\nЕсли есть вопросы, свяжитесь с руководителем курса"
+            . (!empty($a['manager_name']) ? " ({$a['manager_name']})" : '') . ".\n\n{$appUrl}";
+        return ['subject' => 'Заявка отклонена', 'text' => $text, 'button' => ['Открыть заявку', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+    }
+    if ($event === 'scan_rejected') {
+        $fileTitle = (string)($extra['file_title'] ?? ($a['file_title'] ?? 'Документ'));
+        $comment = (string)($extra['comment'] ?? ($a['comment'] ?? ''));
+        $text = $helloListener . "Скан «{$fileTitle}» по курсу {$course} не принят."
+            . ($comment !== '' ? "\n\nПричина: {$comment}" : '')
+            . "\n\nЗагрузите, пожалуйста, исправленный скан в кабинете.\n\n{$appUrl}";
+        return ['subject' => 'Скан не принят: ' . $fileTitle, 'text' => $text, 'button' => ['Загрузить скан', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+    }
+    if ($event === 'document_ready') {
+        $isPp = ($a['program_kind'] ?? '') === 'ПП';
+        $doc = $isPp ? 'Диплом о профессиональной переподготовке' : 'Удостоверение о повышении квалификации';
+        $num = $isPp ? ($a['diploma_number'] ?: $a['certificate_number']) : $a['certificate_number'];
+        $text = $helloListener . "{$doc} по курсу {$course} готов"
+            . ($num ? " (№ {$num}" . (!empty($a['registration_number']) ? ", рег. № {$a['registration_number']}" : '') . ')' : '')
+            . ".\n\nПолучить документ можно " . issue_place() . ".\n\nЭлектронная копия доступна в кабинете.\n\n{$appUrl}";
+        return [
+            'subject' => ($isPp ? 'Диплом' : 'Удостоверение') . ' готов — можно забрать',
+            'text' => $text,
+            'button' => ['Скачать электронную копию', $appUrl],
+            'to_name' => $a['full_name'],
+            'to_email' => $a['email'],
+        ];
+    }
+    if ($event === 'course_reminder') {
+        $days = isset($a['start_date']) ? (int)floor((strtotime((string)$a['start_date']) - strtotime(date('Y-m-d'))) / 86400) : 5;
+        $when = $days <= 0 ? 'сегодня' : ($days === 1 ? 'завтра' : 'через ' . $days . ' ' . plural_ru($days, 'день', 'дня', 'дней'));
+        $text = $helloListener . "Напоминаем: курс {$course} начинается {$when}, " . format_date($a['start_date']) . '.'
+            . (!empty($a['location']) ? "\n\nМесто проведения: {$a['location']}." : '')
+            . "\n\nРасписание и документы — в кабинете.\n\n{$appUrl}";
+        return ['subject' => 'Курс начинается ' . $when, 'text' => $text, 'button' => ['Открыть кабинет', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+    }
+    return null;
+}
+
 function notify_application_new(PDO $pdo, string $appId): void
 {
     $a = notify_app_context($pdo, $appId);
     if (!$a || !$a['manager_email']) {
         return;
     }
-    $url = site_url('/?page=course&id=' . urlencode($a['course_id']) . '&tab=listeners');
+    $msg = mail_compose_event('application_new', $a);
+    if (!$msg) {
+        return;
+    }
     mail_send($pdo, 'application_new', ['email' => $a['manager_email'], 'name' => $a['manager_name'], 'id' => $a['manager_id'], 'notify_email' => $a['manager_notify']],
-        'Новая заявка: ' . $a['full_name'],
-        "Здравствуйте, {$a['manager_name']}!\n\nНа курс " . notify_course_line($a) . " подана новая заявка от слушателя {$a['full_name']} ({$a['email']}).\n\nЗаявка ждёт рассмотрения в кабинете.\n\n{$url}",
-        ['key' => 'application_new:' . $appId, 'button' => ['Открыть слушателей курса', $url]]);
+        $msg['subject'], $msg['text'], ['key' => 'application_new:' . $appId, 'button' => $msg['button']]);
 }
 
 /** Письмо слушателю при смене статуса заявки (подтверждена, зачислен, отклонена). */
@@ -289,25 +394,16 @@ function notify_application_status(PDO $pdo, string $appId, string $status, stri
     if (!$a) {
         return;
     }
-    $url = site_url('/?page=application&id=' . urlencode($appId));
-    $hello = "Здравствуйте, {$a['full_name']}!\n\n";
-    $course = notify_course_line($a);
-    if ($status === 'accepted') {
-        $event = 'application_accepted';
-        $subject = 'Заявка подтверждена';
-        $text = $hello . "Ваша заявка на курс {$course} подтверждена руководителем курса.\n\nПроверьте в кабинете, что договор принят и все документы загружены.";
-    } elseif ($status === 'enrolled') {
-        $event = 'application_enrolled';
-        $subject = 'Вы зачислены на курс';
-        $text = $hello . "Вы зачислены на курс {$course}." . ($a['location'] ? "\n\nМесто проведения: {$a['location']}." : '') . ($a['format'] ? "\nФорма обучения: {$a['format']}." : '') . "\n\nРасписание занятий — в кабинете.";
-    } elseif ($status === 'rejected') {
-        $event = 'application_rejected';
-        $subject = 'Заявка отклонена';
-        $text = $hello . "К сожалению, ваша заявка на курс {$course} отклонена." . ($comment !== '' ? "\n\nКомментарий: {$comment}" : '') . "\n\nЕсли есть вопросы, свяжитесь с руководителем курса" . ($a['manager_name'] ? " ({$a['manager_name']})" : '') . '.';
-    } else {
+    $map = ['accepted' => 'application_accepted', 'enrolled' => 'application_enrolled', 'rejected' => 'application_rejected'];
+    if (!isset($map[$status])) {
         return;
     }
-    mail_send($pdo, $event, notify_listener_to($a), $subject, $text . "\n\n" . $url, ['key' => $event . ':' . $appId, 'button' => ['Открыть заявку', $url]]);
+    $event = $map[$status];
+    $msg = mail_compose_event($event, $a, ['comment' => $comment]);
+    if (!$msg) {
+        return;
+    }
+    mail_send($pdo, $event, notify_listener_to($a), $msg['subject'], $msg['text'], ['key' => $event . ':' . $appId, 'button' => $msg['button']]);
 }
 
 function notify_scan_rejected(PDO $pdo, string $appId, string $fileTitle, string $comment, string $fileId): void
@@ -316,10 +412,11 @@ function notify_scan_rejected(PDO $pdo, string $appId, string $fileTitle, string
     if (!$a) {
         return;
     }
-    $url = site_url('/?page=application&id=' . urlencode($appId));
-    mail_send($pdo, 'scan_rejected', notify_listener_to($a), 'Скан не принят: ' . $fileTitle,
-        "Здравствуйте, {$a['full_name']}!\n\nСкан «{$fileTitle}» по курсу " . notify_course_line($a) . " не принят." . ($comment !== '' ? "\n\nПричина: {$comment}" : '') . "\n\nЗагрузите, пожалуйста, исправленный скан в кабинете.\n\n{$url}",
-        ['key' => 'scan_rejected:' . $fileId, 'button' => ['Загрузить скан', $url]]);
+    $msg = mail_compose_event('scan_rejected', $a, ['file_title' => $fileTitle, 'comment' => $comment]);
+    if (!$msg) {
+        return;
+    }
+    mail_send($pdo, 'scan_rejected', notify_listener_to($a), $msg['subject'], $msg['text'], ['key' => 'scan_rejected:' . $fileId, 'button' => $msg['button']]);
 }
 
 function notify_document_ready(PDO $pdo, string $appId): void
@@ -328,13 +425,11 @@ function notify_document_ready(PDO $pdo, string $appId): void
     if (!$a) {
         return;
     }
-    $isPp = $a['program_kind'] === 'ПП';
-    $doc = $isPp ? 'Диплом о профессиональной переподготовке' : 'Удостоверение о повышении квалификации';
-    $num = $isPp ? ($a['diploma_number'] ?: $a['certificate_number']) : $a['certificate_number'];
-    $url = site_url('/?page=application&id=' . urlencode($appId));
-    mail_send($pdo, 'document_ready', notify_listener_to($a), ($isPp ? 'Диплом' : 'Удостоверение') . ' готов — можно забрать',
-        "Здравствуйте, {$a['full_name']}!\n\n{$doc} по курсу " . notify_course_line($a) . " готов" . ($num ? " (№ {$num}" . ($a['registration_number'] ? ", рег. № {$a['registration_number']}" : '') . ')' : '') . ".\n\nПолучить документ можно " . issue_place() . ".\n\nЭлектронная копия доступна в кабинете.\n\n{$url}",
-        ['key' => 'document_ready:' . $appId, 'button' => ['Скачать электронную копию', $url]]);
+    $msg = mail_compose_event('document_ready', $a);
+    if (!$msg) {
+        return;
+    }
+    mail_send($pdo, 'document_ready', notify_listener_to($a), $msg['subject'], $msg['text'], ['key' => 'document_ready:' . $appId, 'button' => $msg['button']]);
 }
 
 /** Напоминания о начале курса. Запускается не чаще раза в час с любой страницы или из планировщика (cli/mail_reminders.php). */
@@ -360,13 +455,12 @@ function mail_reminders_run(PDO $pdo, bool $force = false): int
             if (!$a) {
                 continue;
             }
-            $url = site_url('/?page=application&id=' . urlencode((string)$appId));
-            $days = (int)floor((strtotime($a['start_date']) - strtotime(date('Y-m-d'))) / 86400);
-            $when = $days <= 0 ? 'сегодня' : ($days === 1 ? 'завтра' : 'через ' . $days . ' ' . plural_ru($days, 'день', 'дня', 'дней'));
-            $status = mail_send($pdo, 'course_reminder', notify_listener_to($a), 'Курс начинается ' . $when,
-                "Здравствуйте, {$a['full_name']}!\n\nНапоминаем: курс " . notify_course_line($a) . " начинается {$when}, " . format_date($a['start_date']) . '.'
-                . ($a['location'] ? "\n\nМесто проведения: {$a['location']}." : '') . "\n\nРасписание и документы — в кабинете.\n\n{$url}",
-                ['key' => 'course_reminder:' . $appId . ':' . $a['start_date'], 'button' => ['Открыть кабинет', $url]]);
+            $msg = mail_compose_event('course_reminder', $a);
+            if (!$msg) {
+                continue;
+            }
+            $status = mail_send($pdo, 'course_reminder', notify_listener_to($a), $msg['subject'], $msg['text'],
+                ['key' => 'course_reminder:' . $appId . ':' . $a['start_date'], 'button' => $msg['button']]);
             if ($status === 'failed') {
                 break;
             }

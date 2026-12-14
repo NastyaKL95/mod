@@ -242,22 +242,40 @@ switch ($page) {
             flash_set('danger', 'Нет доступа к этой заявке');
             redirect('/');
         }
+        $ownerStmt = $pdo->prepare('SELECT id, full_name, phone, district, email FROM users WHERE id = ?');
+        $ownerStmt->execute([(string)$app['user_id']]);
+        $owner = $ownerStmt->fetch() ?: ['id' => $app['user_id'], 'full_name' => '', 'phone' => '', 'district' => '', 'email' => ''];
+        $statementRaw = json_decode_array($app['statement_data']);
+        $statement = statement_prefill($statementRaw, $owner);
+        $prefilled = empty($statementRaw) && (
+            trim((string)($statement['phone'] ?? '')) !== ''
+            || trim((string)($statement['district'] ?? '')) !== ''
+            || trim((string)($statement['diploma_lastname'] ?? '')) !== ''
+        );
+        $snilsDupes = [];
+        if (!empty($statement['snils'])) {
+            $snilsDupes = snils_duplicates($pdo, (string)$statement['snils'], (string)$app['id'], (string)$app['user_id']);
+        }
+        $files = application_files($pdo, $app['id']);
         render('application', [
             'user' => $user,
             'title' => 'Заявка на курс',
             'subtitle' => $app['course_code'] . ' · ' . $app['course_title'],
             'active' => $ownApp ? '/' : '/?page=course-check',
             'ownApp' => $ownApp,
-            'ownerDistrict' => (string)$pdo->query('SELECT district FROM users WHERE id = ' . $pdo->quote((string)$app['user_id']))->fetchColumn(),
+            'ownerDistrict' => (string)($owner['district'] ?? ''),
+            'ownerProfile' => $owner,
+            'statementPrefilled' => $prefilled,
+            'snilsDupes' => $snilsDupes,
             'canManageApp' => $canManageApp,
             'crumbs' => $ownApp
                 ? [['/', 'Мои заявки'], [null, 'Заявка']]
                 : [['/?page=course&id=' . urlencode($app['course_id']) . '&tab=listeners', 'Курс ' . $app['course_code']], [null, 'Заявка']],
             'view' => 'application',
             'app' => $app,
-            'statement' => json_decode_array($app['statement_data']),
-            'files' => application_files($pdo, $app['id']),
-            'steps' => listener_steps($app, application_files($pdo, $app['id'])),
+            'statement' => $statement,
+            'files' => $files,
+            'steps' => listener_steps($app, $files),
             'docKind' => print_doc_for_course($pdo, get_course($pdo, $app['course_id'])),
             'pdf' => pdf_available(),
         ]);

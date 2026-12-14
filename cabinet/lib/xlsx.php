@@ -117,3 +117,49 @@ function send_xlsx(string $binary, string $filename): void
     echo $binary;
     exit;
 }
+
+/** Excel по отфильтрованному списку курсов. */
+function courses_xlsx(array $courses): string
+{
+    $rows = [['Код', 'Программа', 'УТП', 'Начало', 'Окончание', 'Учебный год', 'Часы', 'Форма', 'Место', 'Финансирование', 'Руководитель', 'Статус']];
+    foreach ($courses as $c) {
+        $rows[] = [
+            $c['code'] ?? '',
+            $c['program_title'] ?? '',
+            $c['utp_title'] ?? ($c['utp_name'] ?? ''),
+            $c['start_date'] ?? '',
+            $c['end_date'] ?? '',
+            $c['academic_year'] ?? '',
+            (int)($c['hours'] ?? 0),
+            $c['format'] ?? '',
+            $c['location'] ?? '',
+            $c['funding_type'] ?? '',
+            $c['manager_name'] ?? '',
+            $c['status'] ?? '',
+        ];
+    }
+    return xlsx_build([['title' => 'Курсы', 'rows' => $rows, 'widths' => [12, 40, 28, 12, 12, 12, 8, 14, 20, 16, 22, 14], 'header_rows' => 1]]);
+}
+
+/** Excel по заявкам курса (с учётом текстового фильтра). */
+function listeners_xlsx(array $apps, string $courseCode = ''): string
+{
+    $rows = [['ФИО', 'Email', 'Статус', 'Группа', 'Заявление', 'СНИЛС', 'Телефон', 'Район', 'Дата заявки']];
+    foreach ($apps as $a) {
+        $st = json_decode_array($a['statement_data'] ?? null);
+        $statement = (int)($a['statement_verified'] ?? 0) ? 'проверено' : (!empty($a['statement_data']) ? 'заполнено' : 'нет');
+        $rows[] = [
+            $a['full_name'] ?? '',
+            $a['email'] ?? '',
+            app_status_label((string)($a['status'] ?? '')),
+            $a['group_name'] ?? '',
+            $statement,
+            $st['snils'] ?? '',
+            $st['phone'] ?? '',
+            $st['district'] ?? '',
+            isset($a['created_at']) ? format_date($a['created_at']) : '',
+        ];
+    }
+    $title = $courseCode !== '' ? 'Слушатели ' . $courseCode : 'Слушатели';
+    return xlsx_build([['title' => mb_substr($title, 0, 31), 'rows' => $rows, 'widths' => [28, 28, 14, 14, 12, 16, 18, 20, 12], 'header_rows' => 1]]);
+}
