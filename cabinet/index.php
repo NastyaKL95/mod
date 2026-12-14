@@ -17,10 +17,20 @@ if ($page === 'home' && !$user) {
 }
 
 if ($page === 'open-courses') {
+    $searchQuery = array_diff_key($_GET, ['page' => 1, 'course' => 1, 'when' => 1]);
     if ($user) {
-        redirect(can_manage($user) ? '/?page=courses&status=' . urlencode('комплектование') : after_auth_url($user));
+        redirect(can_manage($user)
+            ? '/?' . http_build_query(['page' => 'courses', 'status' => 'комплектование'] + $searchQuery)
+            : '/?' . http_build_query(['page' => 'apply'] + $searchQuery));
     }
-    render_auth('open_courses', ['title' => 'Открытые курсы', 'openCourses' => open_courses($pdo)]);
+    $catalog = public_courses($pdo);
+    $filters = course_filters_from_request(['q', 'when', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to']);
+    render_auth('open_courses', [
+        'title' => 'Курсы ИРО Забайкальского края',
+        'filters' => $filters,
+        'filterOptions' => course_filter_options($catalog),
+        'found' => course_filter_apply($catalog, $filters),
+    ]);
     exit;
 }
 

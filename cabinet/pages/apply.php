@@ -1,5 +1,7 @@
-<div class="grid-2">
-<?php $wanted = (string)($_GET['course'] ?? ''); foreach ($courses as $c): ?>
+<?php $cf = $filters; $co = $filterOptions; $cfFound = count($courses); require __DIR__ . '/../views/partials/course_filters.php'; ?>
+<?php $pg = paginate($courses); ?>
+<div class="grid-2" style="margin-top:1rem">
+<?php $wanted = (string)($_GET['course'] ?? ''); foreach ($pg['rows'] as $c): ?>
   <div class="panel panel-pad <?= $c['id'] === $wanted ? 'is-wanted' : '' ?>" id="c-<?= h($c['id']) ?>" style="display:flex;flex-direction:column;gap:.8rem">
     <?php if ($c['id'] === $wanted && !in_array($c['id'], $mineIds, true)): ?><div class="badge brand" style="align-self:flex-start">Вы выбрали этот курс</div><?php endif; ?>
     <div style="display:flex;justify-content:space-between;gap:1rem"><span class="t-code" style="font-family:var(--font-display);font-weight:700;color:var(--brand-ink)"><?= h($c['code']) ?></span><?= course_status_badge($c['status']) ?></div>
@@ -19,5 +21,6 @@
     </div>
   </div>
 <?php endforeach; ?>
-<?php if (!$courses): ?><div class="panel empty" style="grid-column:1/-1">Нет открытых курсов для записи.</div><?php endif; ?>
+<?php if (!$courses): ?><div class="panel empty" style="grid-column:1/-1"><?= $filters['q'] !== '' || course_filters_active($filters) ? 'По запросу ничего не нашлось. Попробуйте убрать часть фильтров.' : 'Нет открытых курсов для записи.' ?></div><?php endif; ?>
 </div>
+<?php if ($pg['pages'] > 1): ?><div class="panel" style="overflow:hidden;margin-top:1rem"><?php require __DIR__ . '/../views/partials/pager.php'; ?></div><?php endif; ?>

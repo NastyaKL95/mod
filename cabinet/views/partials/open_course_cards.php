@@ -4,12 +4,13 @@ $cardsLimit = $cardsLimit ?? null;
 $shownCourses = $cardsLimit ? array_slice($openCourses, 0, $cardsLimit) : $openCourses;
 ?>
 <div class="open-courses">
-<?php foreach ($shownCourses as $c): $apply = '/?page=register&course=' . urlencode($c['id']); ?>
-  <article class="panel open-course" id="c-<?= h($c['id']) ?>">
+<?php foreach ($shownCourses as $c): $apply = '/?page=register&course=' . urlencode($c['id']); $isOpen = !isset($c['is_open']) || (int)$c['is_open']; ?>
+  <article class="panel open-course <?= $isOpen ? '' : 'is-planned' ?>" id="c-<?= h($c['id']) ?>">
     <div class="oc-top">
       <span class="oc-code"><?= h($c['code']) ?></span>
       <span class="badge <?= $c['program_kind'] === 'ПП' ? 'brand' : 'ok' ?>"><?= $c['program_kind'] === 'ПП' ? 'Переподготовка' : 'Повышение квалификации' ?></span>
     </div>
+    <?php if (!$isOpen): ?><span class="badge warn" style="align-self:flex-start">Набор скоро</span><?php endif; ?>
     <h3><?= h($c['program_title']) ?></h3>
     <?php if (trim((string)$c['annotation']) !== ''): ?><p class="oc-annot"><?= h(mb_strimwidth(trim((string)$c['annotation']), 0, 220, '…')) ?></p><?php endif; ?>
     <dl class="oc-facts">
@@ -21,12 +22,16 @@ $shownCourses = $cardsLimit ? array_slice($openCourses, 0, $cardsLimit) : $openC
       <?php if ($c['funding_type']): ?><div><dt>Обучение</dt><dd><?= h($c['funding_type']) ?></dd></div><?php endif; ?>
     </dl>
     <div class="oc-actions">
+      <?php if ($isOpen): ?>
       <a class="btn btn-primary btn-sm" href="<?= h(url_for($apply)) ?>">Записаться</a>
       <a class="link" href="<?= h(url_for('/?page=login&course=' . urlencode($c['id']))) ?>">Уже есть аккаунт — войти</a>
+      <?php else: ?>
+      <span class="muted">Приём заявок откроется ближе к началу курса</span>
+      <?php endif; ?>
     </div>
   </article>
 <?php endforeach; ?>
 <?php if (!$shownCourses): ?>
-  <div class="panel empty" style="grid-column:1/-1"><span class="empty-ico">☰</span>Сейчас нет курсов, на которые идёт набор. Загляните позже.</div>
+  <div class="panel empty" style="grid-column:1/-1"><span class="empty-ico">☰</span><?= h($cardsEmpty ?? 'Сейчас нет курсов, на которые идёт набор. Загляните позже.') ?></div>
 <?php endif; ?>
 </div>

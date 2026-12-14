@@ -4,8 +4,13 @@
       <div class="eyebrow">ГУ ДПО «ИРО Забайкальского края»</div>
       <h2 style="font-size:clamp(2rem,4vw,2.9rem)">Кабинет комплектования курсов</h2>
       <p>Заявки слушателей, подтверждение руководителем, расписание, отчёты и печать удостоверений — в одном месте.</p>
-      <div class="form-actions" style="margin-top:1.5rem">
-        <a class="btn btn-primary" href="<?= h(url_for('/?page=login')) ?>">Войти в кабинет</a>
+      <form method="get" action="<?= h(url_for('/')) ?>" class="hero-search" role="search">
+        <input type="hidden" name="page" value="open-courses"><input type="hidden" name="when" value="all">
+        <input type="search" name="q" placeholder="Найти курс: тема, программа, место…" aria-label="Найти курс">
+        <button class="btn btn-primary" type="submit">Найти курс</button>
+      </form>
+      <div class="form-actions" style="margin-top:1rem">
+        <a class="btn btn-soft" href="<?= h(url_for('/?page=login')) ?>">Войти в кабинет</a>
         <a class="btn btn-ghost" href="<?= h(url_for('/?page=register')) ?>">Регистрация слушателя</a>
       </div>
       <?php if ($openCourses): ?><p class="hero-note"><a class="link" href="#open-courses">Сейчас идёт набор на <?= count($openCourses) ?> <?= plural_ru(count($openCourses), 'курс', 'курса', 'курсов') ?> ↓</a></p><?php endif; ?>
@@ -18,7 +23,7 @@
       <div class="eyebrow">Идёт комплектование</div>
       <h2 class="section-title" style="margin:.25rem 0 0">Открытые курсы</h2>
     </div>
-    <?php if (count($openCourses) > 6): ?><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=open-courses')) ?>">Все открытые курсы (<?= count($openCourses) ?>)</a><?php endif; ?>
+    <?php if (count($openCourses) > 6): ?><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=open-courses')) ?>">Все открытые курсы (<?= count($openCourses) ?>)</a><?php else: ?><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=open-courses&when=all')) ?>">Поиск курсов с фильтрами</a><?php endif; ?>
   </div>
   <?php $cardsLimit = 6; require __DIR__ . '/../views/partials/open_course_cards.php'; ?>
 

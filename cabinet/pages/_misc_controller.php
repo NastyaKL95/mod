@@ -210,7 +210,12 @@ switch ($page) {
         $available = array_values(array_filter($available, static function ($c) use ($pdo, $user) {
             return (string)$c['manager_id'] !== (string)$user['id'] && !user_teaches_course($pdo, $user, $c['id']);
         }));
+        $filters = course_filters_from_request(['q', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to']);
+        $filterOptions = course_filter_options($available);
+        $available = course_filter_apply($available, $filters);
         render('apply', [
+            'filters' => $filters,
+            'filterOptions' => $filterOptions,
             'user' => $user,
             'title' => 'Подать заявку',
             'subtitle' => 'Курсы, открытые для записи',

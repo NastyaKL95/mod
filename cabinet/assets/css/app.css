@@ -782,3 +782,16 @@ a.metric-card[class*="accent-"]:hover, .action-card[class*="accent-"]:hover { bo
 .list-pages .current, .list-per .current { background: var(--brand); color: #fff; }
 .list-pages .gap { color: var(--muted, #6b7a75); }
 .list-per { color: var(--muted, #6b7a75); }
+
+/* Поиск курсов с фильтрами */
+.course-filters { padding: 1rem 1.25rem; display: grid; gap: .85rem; }
+.cf-main { display: flex; gap: .6rem; flex-wrap: wrap; }
+.cf-main input[type=search] { flex: 1; min-width: 240px; padding: .65rem .9rem; border-radius: 12px; font-size: 1rem; }
+.cf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem .8rem; }
+.cf-field { min-width: 0; display: grid; gap: .25rem; font-size: .84rem; font-weight: 600; color: var(--muted); margin: 0; }
+.cf-field select, .cf-field input { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; font-weight: 400; color: var(--ink, inherit); padding: .45rem .6rem; border-radius: 10px; }
+.cf-foot { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .92rem; }
+.cf-found b { color: var(--brand-ink); }
+.open-course.is-planned { border-style: dashed; }
+.hero-search { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1.4rem; max-width: 560px; }
+.hero-search input[type=search] { flex: 1; min-width: 220px; padding: .75rem 1rem; border-radius: 12px; font-size: 1rem; }

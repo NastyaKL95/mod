@@ -64,6 +64,7 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/roles.php';
 require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
+require_once __DIR__ . '/course_search.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/migrate.php';

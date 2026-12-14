@@ -108,7 +108,7 @@ function list_courses(PDO $pdo, ?string $status = null, ?string $managerId = nul
         $where[] = 'c.manager_id = ?';
         $params[] = $managerId;
     }
-    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name
+    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, p.short_title, p.kind AS program_kind, p.department, u.full_name AS manager_name
         FROM courses c JOIN programs p ON p.id=c.program_id
         LEFT JOIN users u ON u.id=c.manager_id'
         . ($where ? ' WHERE ' . implode(' AND ', $where) : '')

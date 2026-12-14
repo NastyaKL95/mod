@@ -46,11 +46,20 @@ $current = (string)($filterStatus ?? '');
   </details>
   <?php endif; ?>
 
-  <?php $pg = paginate(list_filter($courses, ['code', 'program_title', 'utp_title', 'manager_name', 'listener_category'])); ?>
+  <?php
+  $cfFields = ['q', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to', 'year'];
+  if (can_oversee($user)) {
+      $cfFields[] = 'manager';
+  }
+  $cf = course_filters_from_request($cfFields);
+  $co = course_filter_options($courses);
+  $found = course_filter_apply($courses, $cf);
+  $cfFound = count($found);
+  $cfHint = 'Код, программа, УТП, руководитель, место…';
+  require __DIR__ . '/../views/partials/course_filters.php';
+  $pg = paginate($found);
+  ?>
   <div class="panel" style="overflow:hidden">
-    <div class="list-head">
-      <?php $searchHint = 'Код, программа, УТП или руководитель'; require __DIR__ . '/../views/partials/list_search.php'; ?>
-    </div>
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Код</th><th>Программа / УТП</th><th>Сроки</th><th>Руководитель</th><th>Статус</th><th></th></tr></thead>
@@ -65,7 +74,7 @@ $current = (string)($filterStatus ?? '');
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Работа с курсом</a></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><span class="empty-ico">▣</span><?= list_query() !== '' ? 'Ничего не найдено.' : 'Курсов в этом разделе пока нет.' ?></td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty"><span class="empty-ico">▣</span><?= $cf['q'] !== '' || course_filters_active($cf) ? 'По запросу ничего не нашлось.' : 'Курсов в этом разделе пока нет.' ?></td></tr><?php endif; ?>
       </tbody>
     </table>
     </div>
