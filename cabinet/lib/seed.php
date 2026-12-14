@@ -15,7 +15,16 @@ function demo_statement(PDO $pdo, array $base, string $userId, int $seed): array
     for ($i = 0; $i < 9; $i++) {
         $sum += (int)$d[$i] * (9 - $i);
     }
-    $check = $sum % 101 % 100;
+    if ($sum < 100) {
+        $check = $sum;
+    } elseif ($sum === 100 || $sum === 101) {
+        $check = 0;
+    } else {
+        $check = $sum % 101;
+        if ($check === 100) {
+            $check = 0;
+        }
+    }
     $st['snils'] = substr($d, 0, 3) . '-' . substr($d, 3, 3) . '-' . substr($d, 6, 3) . ' ' . sprintf('%02d', $check);
     $st['birthdate'] = date('Y-m-d', strtotime('1975-01-01 +' . ($seed * 397 % 9000) . ' days'));
     $st['diploma_number'] = (string)(1000000 + $seed * 1237 % 900000);
@@ -195,7 +204,7 @@ function seed_demo(PDO $pdo): void
 
     $statement = [
         'birthdate' => '1988-05-14',
-        'snils' => '123-456-789 01',
+        'snils' => '123-456-789 64',
         'gender' => 'female',
         'citizenship' => 'Российская Федерация',
         'edu_level' => 'Высшее',

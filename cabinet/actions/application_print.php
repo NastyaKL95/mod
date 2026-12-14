@@ -11,8 +11,12 @@ if (!$course || !user_can_print_course($user, $course)) {
     redirect(print_url($courseId));
 }
 $saveOnly = (bool)post('save_only');
-$number = trim((string)(post('doc_number') ?? post('certificate_number') ?? ''));
-$regNumber = trim((string)post('registration_number'));
+$number = normalize_doc_number((string)(post('doc_number') ?? post('certificate_number') ?? ''));
+$regNumber = normalize_doc_number((string)post('registration_number'));
+if ($number === null || $regNumber === null) {
+    flash_set('danger', 'Номер бланка и регистрационный номер: буквы, цифры, дефис, пробел');
+    redirect(print_url($courseId));
+}
 $docKind = print_doc_for_course($pdo, $course);
 $auto = [];
 if (!$saveOnly) {

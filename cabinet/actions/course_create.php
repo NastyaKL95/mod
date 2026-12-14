@@ -3,13 +3,28 @@ declare(strict_types=1);
 require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!can_manage($user) || request_method() !== 'POST') redirect('/');
-$code = post('code') ?? '';
+$code = normalize_course_code((string)(post('code') ?? ''));
 $programId = post('program_id') ?? '';
 $program = $pdo->prepare('SELECT * FROM programs WHERE id=?');
 $program->execute([$programId]);
 $program = $program->fetch();
-if ($code === '' || !$program) {
-    flash_set('danger', 'Укажите код курса и программу');
+if ($code === null || $code === '' || !$program) {
+    flash_set('danger', 'Укажите корректный код курса и программу');
+    redirect('/?page=courses');
+}
+$start = normalize_date((string)(post('start_date') ?? ''));
+$end = normalize_date((string)(post('end_date') ?? ''));
+if ($start === null || $end === null) {
+    flash_set('danger', 'Проверьте даты начала и окончания курса');
+    redirect('/?page=courses');
+}
+if ($start !== '' && $end !== '' && $start > $end) {
+    flash_set('danger', 'Дата окончания не может быть раньше даты начала');
+    redirect('/?page=courses');
+}
+$year = normalize_year((string)(post('academic_year') ?: date('Y')));
+if ($year === null || $year === '') {
+    flash_set('danger', 'Учебный год: укажите год вида 2026 или 2026/27');
     redirect('/?page=courses');
 }
 $exists = $pdo->prepare('SELECT id FROM courses WHERE code=?');
@@ -39,8 +54,8 @@ $id = new_id('crs_');
 $pdo->prepare('INSERT INTO courses (id,code,program_id,utp_id,utp_title,manager_id,academic_year,hours,status,start_date,end_date)
   VALUES (?,?,?,?,?,?,?,?,?,?,?)')->execute([
     $id, $code, $programId, $utp ? $utp['id'] : null, $utp ? $utp['title'] : '', (can_oversee($user) && post('manager_id')) ? post('manager_id') : $user['id'],
-    post('academic_year') ?: date('Y'), $hours, $status,
-    post('start_date') ?: null, post('end_date') ?: null,
+    $year, $hours, $status,
+    $start !== '' ? $start : null, $end !== '' ? $end : null,
 ]);
 $pdo->prepare('INSERT INTO course_groups (id,course_id,name,capacity) VALUES (?,?,?,25)')
     ->execute([new_id('grp_'), $id, 'Группа 1']);

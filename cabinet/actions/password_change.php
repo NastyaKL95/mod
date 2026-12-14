@@ -6,8 +6,8 @@ if (request_method() !== 'POST') redirect('/');
 $password = (string)post('password');
 if (!verify_password((string)post('current'), (string)$user['password_hash'])) {
     flash_set('danger', 'Текущий пароль указан неверно');
-} elseif (mb_strlen($password) < 6) {
-    flash_set('danger', 'Новый пароль должен быть не короче 6 символов');
+} elseif (normalize_password($password) === null) {
+    flash_set('danger', 'Новый пароль должен быть не короче ' . PASSWORD_MIN_LEN . ' символов');
 } elseif ($password !== (string)post('password2')) {
     flash_set('danger', 'Пароли не совпадают');
 } else {

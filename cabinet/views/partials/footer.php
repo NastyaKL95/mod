@@ -31,3 +31,4 @@
     <div class="footer-bottom">© ИРО Забайкальского края, <?= date('Y') ?></div>
   </div>
 </footer>
+<script src="<?= h(url_for('/assets/js/masks.js')) ?>" defer></script>

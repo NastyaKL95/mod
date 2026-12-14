@@ -49,8 +49,8 @@
             <select name="group_id"><option value="">—</option><?php foreach ($groups as $g): ?><option value="<?= h($g['id']) ?>"><?= h($g['name']) ?></option><?php endforeach; ?></select>
           </div>
           <div class="field"><label>Дата</label><input type="date" name="session_date" required></div>
-          <div class="field"><label>Время начала</label><input type="time" name="start_time" value="09:00" required></div>
-          <div class="field"><label>Часы</label><input type="number" step="0.5" name="hours" value="2"></div>
+          <div class="field"><label>Время начала</label><input type="time" name="start_time" value="09:00" required pattern="\d{2}:\d{2}" title="ЧЧ:ММ"></div>
+          <div class="field"><label>Часы</label><input type="number" step="0.5" name="hours" value="2" min="0.5" max="12"></div>
           <div class="field"><label>Преподаватель</label>
             <select name="teacher_id"><option value="">—</option><?php foreach ($teachers as $t): ?><option value="<?= h($t['id']) ?>"><?= h($t['full_name']) ?></option><?php endforeach; ?></select>
           </div>

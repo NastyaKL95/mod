@@ -28,6 +28,35 @@ if ($utpId !== '') {
     }
 }
 $empty = static function (?string $v) { return ($v === null || $v === '') ? null : $v; };
+$code = normalize_course_code((string)post('code'));
+if ($code === null || $code === '') {
+    flash_set('danger', 'Проверьте код курса');
+    redirect($back);
+}
+$start = normalize_date((string)(post('start_date') ?? ''));
+$end = normalize_date((string)(post('end_date') ?? ''));
+$enrollDate = normalize_date((string)(post('enroll_order_date') ?? ''));
+$endOrderDate = normalize_date((string)(post('end_order_date') ?? ''));
+$expelDate = normalize_date((string)(post('expel_order_date') ?? ''));
+if ($start === null || $end === null || $enrollDate === null || $endOrderDate === null || $expelDate === null) {
+    flash_set('danger', 'Проверьте даты курса и приказов');
+    redirect($back);
+}
+if ($start !== '' && $end !== '' && $start > $end) {
+    flash_set('danger', 'Дата окончания не может быть раньше даты начала');
+    redirect($back);
+}
+$year = normalize_year((string)(post('academic_year') ?? ''));
+if ($year === null || $year === '') {
+    flash_set('danger', 'Учебный год: укажите год вида 2026 или 2026/27');
+    redirect($back);
+}
+$hours = (int)post('hours', '0');
+if ($hours < 0 || $hours > 5000) {
+    flash_set('danger', 'Объём курса в часах выглядит неверно');
+    redirect($back);
+}
+
 $pdo->prepare('UPDATE courses SET
   code=?, program_id=?, utp_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
   start_date=?, end_date=?, funding_type=?, format=?, listener_category=?, groups_planned=?,
@@ -35,13 +64,13 @@ $pdo->prepare('UPDATE courses SET
   end_order_number=?, end_order_date=?, expel_order_number=?, expel_order_date=?,
   status=?, schedule_check=?, applications_closed=?, notes=?
   WHERE id=?')->execute([
-    post('code'), $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
-    post('academic_year'), $empty(post('estimated_period')), $empty(post('start_date')),
-    $empty(post('end_date')), $funding, $format, $empty(post('listener_category')),
+    $code, $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
+    $year, $empty(post('estimated_period')), $empty($start),
+    $empty($end), $funding, $format, $empty(post('listener_category')),
     (int)post('groups_planned', '0'), (int)post('listeners_planned', '0'), $empty(post('location')),
-    (int)post('hours', '0'), $empty(post('enroll_order_number')), $empty(post('enroll_order_date')),
-    $empty(post('end_order_number')), $empty(post('end_order_date')), $empty(post('expel_order_number')),
-    $empty(post('expel_order_date')), post('status'), post('schedule_check'), post_bool('applications_closed'),
+    $hours, $empty(post('enroll_order_number')), $empty($enrollDate),
+    $empty(post('end_order_number')), $empty($endOrderDate), $empty(post('expel_order_number')),
+    $empty($expelDate), post('status'), post('schedule_check'), post_bool('applications_closed'),
     $empty(post('notes')), $id,
 ]);
 $after = get_course($pdo, $id);

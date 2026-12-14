@@ -34,8 +34,8 @@
   <form method="post" action="<?= h(url_for('/actions/statement_save.php')) ?>">
     <input type="hidden" name="id" value="<?= h($app['id']) ?>">
     <div class="grid-2">
-      <div class="field"><label>Дата рождения</label><input type="date" name="birthdate" value="<?= h($s['birthdate'] ?? '') ?>" required></div>
-      <div class="field"><label>СНИЛС</label><input name="snils" value="<?= h($s['snils'] ?? '') ?>" required></div>
+      <div class="field"><label>Дата рождения</label><input type="date" name="birthdate" value="<?= h($s['birthdate'] ?? '') ?>" required min="<?= date('Y-m-d', strtotime('-80 years')) ?>" max="<?= date('Y-m-d', strtotime('-16 years')) ?>"></div>
+      <div class="field"><label>СНИЛС</label><input name="snils" data-mask="snils" maxlength="14" value="<?= h($s['snils'] ?? '') ?>" required placeholder="111-222-333 44" inputmode="numeric"><span class="hint">11 цифр с контрольным числом</span></div>
       <div class="field"><label>Пол</label><select name="gender"><option value="female" <?= ($s['gender'] ?? '')==='female'?'selected':'' ?>>женский</option><option value="male" <?= ($s['gender'] ?? '')==='male'?'selected':'' ?>>мужской</option></select></div>
       <div class="field"><label>Гражданство</label><input name="citizenship" value="<?= h($s['citizenship'] ?? 'Российская Федерация') ?>" required></div>
       <?php $eduRaw = (string)($s['edu_level'] ?? ''); $eduSel = frdo_edu_level($eduRaw); ?>
@@ -45,19 +45,19 @@
         <?php if ($eduRaw !== '' && $eduSel === ''): ?><option selected value="<?= h($eduRaw) ?>"><?= h($eduRaw) ?> (уточните)</option><?php endif; ?>
       </select></div>
       <div class="field"><label>Учебное заведение</label><input name="edu_institution" value="<?= h($s['edu_institution'] ?? '') ?>" required></div>
-      <div class="field"><label>Фамилия в дипломе</label><input name="diploma_lastname" value="<?= h($s['diploma_lastname'] ?? '') ?>" required></div>
-      <div class="field"><label>Серия диплома</label><input name="diploma_series" value="<?= h($s['diploma_series'] ?? '') ?>" required></div>
-      <div class="field"><label>Номер диплома</label><input name="diploma_number" value="<?= h($s['diploma_number'] ?? '') ?>" required></div>
+      <div class="field"><label>Фамилия в дипломе</label><input name="diploma_lastname" value="<?= h($s['diploma_lastname'] ?? '') ?>" required maxlength="80" pattern="[А-Яа-яЁё\-']+" title="Кириллица"></div>
+      <div class="field"><label>Серия диплома</label><input name="diploma_series" value="<?= h($s['diploma_series'] ?? '') ?>" required maxlength="20" pattern="[0-9A-Za-zА-Яа-яЁё\-]+" title="Буквы и цифры"></div>
+      <div class="field"><label>Номер диплома</label><input name="diploma_number" value="<?= h($s['diploma_number'] ?? '') ?>" required maxlength="30" pattern="[0-9A-Za-zА-Яа-яЁё\-]+" title="Буквы и цифры"></div>
       <div class="field"><label>Квалификация</label><input name="qualification" value="<?= h($s['qualification'] ?? '') ?>" required></div>
-      <div class="field"><label>Дата выдачи диплома</label><input type="date" name="diploma_date" value="<?= h($s['diploma_date'] ?? '') ?>" required></div>
+      <div class="field"><label>Дата выдачи диплома</label><input type="date" name="diploma_date" value="<?= h($s['diploma_date'] ?? '') ?>" required max="<?= date('Y-m-d') ?>"></div>
       <div class="field"><label>Место работы</label><input name="workplace" value="<?= h($s['workplace'] ?? '') ?>" required></div>
       <div class="field"><label>Должность</label><input name="position" value="<?= h($s['position'] ?? '') ?>" required></div>
       <div class="field"><label>Город / район</label><?= dict_select($pdo, 'districts', 'district', (string)(($s['district'] ?? '') ?: ($ownerDistrict ?? '')), true, '— выберите район —') ?></div>
-      <div class="field"><label>Стаж в должности</label><input name="experience_position" value="<?= h($s['experience_position'] ?? '') ?>" required></div>
-      <div class="field"><label>Педагогический стаж</label><input name="pedagogical_experience" value="<?= h($s['pedagogical_experience'] ?? '') ?>" required></div>
+      <div class="field"><label>Стаж в должности, лет</label><input name="experience_position" value="<?= h($s['experience_position'] ?? '') ?>" required inputmode="numeric" maxlength="2" pattern="\d{1,2}" title="Число лет от 0 до 70"></div>
+      <div class="field"><label>Педагогический стаж, лет</label><input name="pedagogical_experience" value="<?= h($s['pedagogical_experience'] ?? '') ?>" required inputmode="numeric" maxlength="2" pattern="\d{1,2}" title="Число лет от 0 до 70"></div>
       <div class="field"><label>Преподаваемые предметы</label><input name="subjects" value="<?= h($s['subjects'] ?? '') ?>" required></div>
       <div class="field"><label>Ученая степень / звание</label><input name="degree_title" value="<?= h($s['degree_title'] ?? 'нет') ?>" required></div>
-      <div class="field"><label>Телефон</label><input name="phone" value="<?= h($s['phone'] ?? '') ?>" required></div>
+      <div class="field"><label>Телефон</label><input name="phone" data-mask="phone" maxlength="18" value="<?= h($s['phone'] ?? '') ?>" required placeholder="+7 (XXX) XXX-XX-XX" autocomplete="tel"></div>
     </div>
     <label class="check"><input type="checkbox" name="confirmaccuracy" <?= !empty($s['confirmaccuracy'])?'checked':'' ?> required> Достоверность сведений подтверждаю</label>
     <button class="btn btn-primary" type="submit">Сохранить заявление</button>

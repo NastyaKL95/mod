@@ -795,3 +795,5 @@ a.metric-card[class*="accent-"]:hover, .action-card[class*="accent-"]:hover { bo
 .open-course.is-planned { border-style: dashed; }
 .hero-search { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1.4rem; max-width: 560px; }
 .hero-search input[type=search] { flex: 1; min-width: 220px; padding: .75rem 1rem; border-radius: 12px; font-size: 1rem; }
+
+input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b); box-shadow: 0 0 0 2px rgba(192,57,43,.15); }

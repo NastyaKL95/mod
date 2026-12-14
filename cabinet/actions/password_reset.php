@@ -10,8 +10,8 @@ if (!$target) {
     redirect('/?page=forgot');
 }
 $password = (string)($_POST['password'] ?? '');
-if (strlen($password) < 8) {
-    flash_set('danger', 'Пароль должен быть не короче 8 символов');
+if (normalize_password($password) === null) {
+    flash_set('danger', 'Пароль должен быть не короче ' . PASSWORD_MIN_LEN . ' символов');
     redirect($back);
 }
 if (!hash_equals($password, (string)($_POST['password2'] ?? ''))) {

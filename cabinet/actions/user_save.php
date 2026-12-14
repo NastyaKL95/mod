@@ -4,10 +4,13 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (!is_admin($user) || request_method() !== 'POST') redirect('/');
 $id = post('id') ?? '';
-$fullName = trim((string)post('full_name'));
-$email = mb_strtolower(trim((string)post('email')));
-$phone = trim((string)post('phone'));
+$fullNameRaw = (string)post('full_name');
+$emailRaw = (string)post('email');
+$phoneRaw = (string)post('phone');
 $district = trim((string)post('district'));
+$fullName = normalize_fio($fullNameRaw);
+$email = normalize_email($emailRaw);
+$phone = normalize_phone($phoneRaw);
 $roles = array_values(array_intersect(array_keys(system_roles()), array_map('strval', (array)($_POST['roles'] ?? []))));
 $password = (string)post('password');
 $back = post('back') === 'user' && $id !== '' ? '/?page=user&id=' . urlencode($id) : '/?page=users';
@@ -22,12 +25,24 @@ if ($id !== '') {
     $d->execute([$id]);
     $oldDistrict = (string)$d->fetchColumn();
 }
-if ($fullName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $district === '' || (!dict_has($pdo, 'districts', $district) && $district !== $oldDistrict)) {
-    flash_set('danger', 'Проверьте ФИО, email и район');
+if ($fullName === null || $fullName === '') {
+    flash_set('danger', 'Укажите ФИО кириллицей: фамилия и имя');
     redirect($back);
 }
-if ($password !== '' && mb_strlen($password) < 6) {
-    flash_set('danger', 'Пароль должен быть не короче 6 символов');
+if ($email === null || $email === '') {
+    flash_set('danger', 'Укажите корректный email');
+    redirect($back);
+}
+if ($phone === null) {
+    flash_set('danger', 'Телефон укажите в формате +7 (XXX) XXX-XX-XX или оставьте пустым');
+    redirect($back);
+}
+if ($district === '' || (!dict_has($pdo, 'districts', $district) && $district !== $oldDistrict)) {
+    flash_set('danger', 'Выберите район из списка');
+    redirect($back);
+}
+if ($password !== '' && normalize_password($password) === null) {
+    flash_set('danger', 'Пароль должен быть не короче ' . PASSWORD_MIN_LEN . ' символов');
     redirect($back);
 }
 $dup = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ?');

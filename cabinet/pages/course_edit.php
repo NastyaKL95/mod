@@ -4,7 +4,7 @@
     <input type="hidden" name="id" value="<?= h($course['id']) ?>">
     <div class="form-section">Информация о курсе</div>
     <div class="grid-2">
-      <div class="field"><label>Код курса</label><input name="code" value="<?= h($course['code']) ?>" required></div>
+      <div class="field"><label>Код курса</label><input name="code" maxlength="32" pattern="[0-9A-Za-zА-Яа-яЁё\-]{2,32}" value="<?= h($course['code']) ?>" required></div>
       <div></div>
       <?php $selectedProgram = $course['program_id']; $selectedUtp = $course['utp_id'] ?? ''; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
       <div class="field"><label>Руководитель курса</label>

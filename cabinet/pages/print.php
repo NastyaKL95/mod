@@ -60,8 +60,8 @@ foreach ($queue as $item) {
           <td class="num muted"><?= $i + $pg['from'] ?></td>
           <td><div class="t-strong"><?= h($item['full_name']) ?></div><div class="muted" style="font-size:.84rem"><?= h($item['email']) ?></div></td>
           <?php if (!$item['printed_at']): ?>
-            <td><input form="<?= h($fid) ?>" class="input-sm <?= !empty($sg['blank']) ? 'auto-num' : '' ?>" name="doc_number" placeholder="№ бланка" aria-label="Номер бланка" value="<?= h($docNumber ?: ($sg['blank'] ?? '')) ?>" <?= !empty($sg['blank']) ? 'title="Предложен автоматически"' : '' ?>></td>
-            <td><input form="<?= h($fid) ?>" class="input-sm <?= !empty($sg['reg']) ? 'auto-num' : '' ?>" name="registration_number" placeholder="Рег. номер" aria-label="Регистрационный номер" value="<?= h($item['registration_number'] ?: ($sg['reg'] ?? '')) ?>" <?= !empty($sg['reg']) ? 'title="Предложен автоматически"' : '' ?>></td>
+            <td><input form="<?= h($fid) ?>" class="input-sm <?= !empty($sg['blank']) ? 'auto-num' : '' ?>" name="doc_number" maxlength="64" placeholder="№ бланка" aria-label="Номер бланка" value="<?= h($docNumber ?: ($sg['blank'] ?? '')) ?>" <?= !empty($sg['blank']) ? 'title="Предложен автоматически"' : '' ?>></td>
+            <td><input form="<?= h($fid) ?>" class="input-sm <?= !empty($sg['reg']) ? 'auto-num' : '' ?>" name="registration_number" maxlength="64" placeholder="Рег. номер" aria-label="Регистрационный номер" value="<?= h($item['registration_number'] ?: ($sg['reg'] ?? '')) ?>" <?= !empty($sg['reg']) ? 'title="Предложен автоматически"' : '' ?>></td>
           <?php else: ?>
             <td class="mono"><?= h($docNumber ?: '—') ?></td>
             <td class="mono"><?= h($item['registration_number'] ?: '—') ?></td>

@@ -26,14 +26,14 @@ foreach (users_filter_roles() as $r) {
     <div class="drawer-body">
       <form method="post" action="<?= h(url_for('/actions/user_save.php')) ?>">
         <div class="grid-2">
-          <div class="field"><label>ФИО</label><input name="full_name" required></div>
+          <div class="field"><label>ФИО</label><input name="full_name" required maxlength="120" autocomplete="name" pattern="[А-Яа-яЁё\-']+(?:\s+[А-Яа-яЁё\-']+){1,4}" title="Фамилия Имя Отчество кириллицей"></div>
           <div class="field"><label>Email (логин)</label><input type="email" name="email" required></div>
           <div class="field"><label>Общесистемные роли</label>
             <div class="sys-roles"><?php foreach (system_roles() as $r => $label): ?><label class="check"><input type="checkbox" name="roles[]" value="<?= h($r) ?>" <?= $r === $roleFilter ? 'checked' : '' ?>> <?= h($label) ?></label><?php endforeach; ?></div>
             <span class="hint">Без галочек — обычный пользователь. Руководителем или преподавателем курса его назначают на карточке курса или пользователя, слушателем он становится, подав заявку.</span>
           </div>
-          <div class="field"><label>Пароль</label><input name="password" minlength="6" required placeholder="не короче 6 символов"></div>
-          <div class="field"><label>Телефон</label><input name="phone"></div>
+          <div class="field"><label>Пароль</label><input name="password" minlength="8" required placeholder="не короче 8 символов"></div>
+          <div class="field"><label>Телефон</label><input name="phone" data-mask="phone" maxlength="18" placeholder="+7 (XXX) XXX-XX-XX" autocomplete="tel"></div>
           <div class="field"><label>Район</label><?= dict_select($pdo, 'districts', 'district', '', true, '— выберите район —') ?></div>
         </div>
         <button class="btn btn-primary" type="submit">Создать</button>
@@ -78,13 +78,13 @@ foreach (users_filter_roles() as $r) {
                 <input type="hidden" name="id" value="<?= h($u['id']) ?>">
                 <div class="field"><label>ФИО</label><input name="full_name" value="<?= h($u['full_name']) ?>" required></div>
                 <div class="field"><label>Email</label><input type="email" name="email" value="<?= h($u['email']) ?>" required></div>
-                <div class="field"><label>Телефон</label><input name="phone" value="<?= h($u['phone'] ?? '') ?>"></div>
+                <div class="field"><label>Телефон</label><input name="phone" data-mask="phone" maxlength="18" value="<?= h($u['phone'] ?? '') ?>" placeholder="+7 (XXX) XXX-XX-XX" autocomplete="tel"></div>
                 <div class="field"><label>Район</label><?= dict_select($pdo, 'districts', 'district', (string)($u['district'] ?? ''), true, '— выберите район —') ?></div>
                 <div class="field"><label>Общесистемные роли</label>
                   <div class="sys-roles"><?php foreach (system_roles() as $r => $label): ?><label class="check"><input type="checkbox" name="roles[]" value="<?= h($r) ?>" <?= in_array($r, $u['roles'], true) ? 'checked' : '' ?> <?= $self && $r === 'admin' ? 'disabled' : '' ?>> <?= h($label) ?></label><?php endforeach; ?></div>
                   <?php if ($self): ?><span class="hint">Снять с себя роль администратора нельзя</span><?php endif; ?>
                 </div>
-                <div class="field"><label>Новый пароль</label><input name="password" minlength="6" placeholder="оставьте пустым, чтобы не менять"></div>
+                <div class="field"><label>Новый пароль</label><input name="password" minlength="6" placeholder="оставьте пустым, чтобы не менять" minlength="8"></div>
                 <button class="btn btn-primary btn-sm" type="submit">Сохранить</button>
               </form>
             </details>

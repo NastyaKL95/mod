@@ -72,8 +72,8 @@ function frdo_funding(string $funding): string
 /** 11 цифр СНИЛС в виде 111-222-333 44 или пустая строка, если цифр не 11. */
 function frdo_snils(string $v): string
 {
-    $d = preg_replace('/\D/', '', $v);
-    return strlen($d) === 11 ? substr($d, 0, 3) . '-' . substr($d, 3, 3) . '-' . substr($d, 6, 3) . ' ' . substr($d, 9, 2) : '';
+    $n = normalize_snils($v);
+    return ($n === null || $n === '') ? '' : $n;
 }
 
 function frdo_citizenship(string $v): string

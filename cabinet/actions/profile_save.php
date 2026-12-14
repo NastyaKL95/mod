@@ -3,20 +3,21 @@ declare(strict_types=1);
 require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (request_method() !== 'POST') redirect('/');
-$fullName = trim((string)post('full_name'));
-if ($fullName === '') {
-    flash_set('danger', 'Укажите ФИО');
-    redirect('/?page=profile');
+$back = '/?page=profile';
+$fullName = normalize_fio((string)post('full_name'));
+if ($fullName === null || $fullName === '') {
+    fail_input('Укажите ФИО кириллицей: фамилия и имя', $back);
 }
-$phone = trim((string)post('phone'));
+$phone = normalize_phone((string)post('phone'));
+if ($phone === null) {
+    fail_input('Телефон укажите в формате +7 (XXX) XXX-XX-XX или оставьте пустым', $back);
+}
 $district = (string)post('district');
 if (!dict_has($pdo, 'districts', $district) && $district !== (string)($user['district'] ?? '')) {
-    flash_set('danger', 'Выберите район из списка');
-    redirect('/?page=profile');
+    fail_input('Выберите район из списка', $back);
 }
 if ($district === '') {
-    flash_set('danger', 'Укажите район');
-    redirect('/?page=profile');
+    fail_input('Укажите район', $back);
 }
 $notify = post_bool('notify_email') ? 1 : 0;
 $pdo->prepare('UPDATE users SET full_name=?, phone=?, district=?, notify_email=? WHERE id=?')->execute([$fullName, $phone !== '' ? $phone : null, $district, $notify, $user['id']]);
@@ -25,4 +26,4 @@ if ($diff !== '') {
     audit($pdo, $user, 'auth.profile', $diff, null, $user['id']);
 }
 flash_set('ok', 'Данные профиля сохранены');
-redirect('/?page=profile');
+redirect($back);
