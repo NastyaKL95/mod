@@ -189,6 +189,12 @@ switch ($page) {
             $where[] = 'org_type = ?';
             $args[] = $orgType;
         }
+        $orgFlag = (string)($_GET['flag'] ?? '');
+        if ($orgFlag === 'noinn') {
+            $where[] = "inn = ''";
+        } elseif ($orgFlag === 'missing') {
+            $where[] = 'missing_since IS NOT NULL';
+        }
         $stmt = $pdo->prepare('SELECT * FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
         $stmt->execute($args);
         $unmatched = $pdo->query("SELECT MIN(id) AS id, sg_province, COUNT(*) AS n FROM edu_orgs WHERE district = '' AND sg_province <> '' GROUP BY sg_province ORDER BY sg_province")->fetchAll();
@@ -198,9 +204,13 @@ switch ($page) {
             'subtitle' => 'Справочник мест работы слушателей: выбор в заявлении и статистика по организациям',
             'active' => '/?page=dicts',
             'view' => 'orgs',
-            'pg' => paginate(list_filter($stmt->fetchAll(), ['name', 'city', 'sg_province']), 50),
+            'pg' => paginate(list_filter($stmt->fetchAll(), ['name', 'city', 'sg_province', 'inn', 'full_name', 'old_names']), 50),
+            'openapiOn' => sg_openapi_enabled(),
+            'orgNoInn' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE active = 1 AND inn = ''")->fetchColumn(),
+            'orgMissing' => (int)$pdo->query('SELECT COUNT(*) FROM edu_orgs WHERE missing_since IS NOT NULL')->fetchColumn(),
             'orgDistrict' => $orgDistrict,
             'orgType' => $orgType,
+            'orgFlag' => $orgFlag,
             'orgTotal' => edu_orgs_count($pdo),
             'orgSample' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE source = 'sample'")->fetchColumn() > 0,
             'orgUpdated' => $pdo->query("SELECT MAX(updated_at) FROM edu_orgs WHERE source = 'zabedu'")->fetchColumn() ?: null,

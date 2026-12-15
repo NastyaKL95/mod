@@ -11,6 +11,14 @@ if (!is_admin($user) || request_method() !== 'POST') {
 session_write_close();
 set_time_limit(300);
 try {
+    if ((string)post('do') === 'details') {
+        $r = edu_orgs_refresh_details($pdo, 100);
+        if ($r['done'] > 0) {
+            audit($pdo, $user, 'dict.update', 'Образовательные организации: реквизиты из OpenAPI Сетевого Города — ' . $r['done']);
+        }
+        echo json_encode($r, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if ((string)post('do') === 'provinces') {
         echo json_encode(['provinces' => sg_provinces()], JSON_UNESCAPED_UNICODE);
         exit;

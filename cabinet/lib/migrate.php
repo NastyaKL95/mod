@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '13';
+const SCHEMA_VERSION = '14';
 
 function apply_schema(PDO $pdo): void
 {
@@ -38,6 +38,17 @@ function apply_schema(PDO $pdo): void
             'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
             'district' => 'VARCHAR(255) NULL',
         ],
+        'edu_orgs' => [
+            'inn' => "VARCHAR(12) NOT NULL DEFAULT ''",
+            'ogrn' => "VARCHAR(15) NOT NULL DEFAULT ''",
+            'kpp' => "VARCHAR(9) NOT NULL DEFAULT ''",
+            'full_name' => "VARCHAR(1000) NOT NULL DEFAULT ''",
+            'sg_status' => "VARCHAR(40) NOT NULL DEFAULT ''",
+            'old_names' => 'TEXT NULL',
+            'seen_at' => 'DATETIME NULL',
+            'missing_since' => 'DATE NULL',
+            'details_at' => 'DATETIME NULL',
+        ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
     foreach ($columns as $table => $defs) {
@@ -47,6 +58,10 @@ function apply_schema(PDO $pdo): void
                 $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
             }
         }
+    }
+    $idx = $pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'edu_orgs' AND INDEX_NAME = 'idx_edu_orgs_inn'")->fetchColumn();
+    if (!(int)$idx) {
+        $pdo->exec('ALTER TABLE edu_orgs ADD KEY idx_edu_orgs_inn (inn)');
     }
     $pdo->exec("ALTER TABLE courses MODIFY utp_title VARCHAR(500) NOT NULL DEFAULT ''");
     $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL DEFAULT 'listener'");

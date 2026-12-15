@@ -99,6 +99,35 @@
   function boot() {
     document.querySelectorAll('[data-org-combo]').forEach(init);
 
+    var detailsForm = document.querySelector('form[data-org-details]');
+    if (detailsForm) {
+      detailsForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = detailsForm.querySelector('button');
+        var out = document.querySelector('[data-org-details-status]');
+        var tok = detailsForm.querySelector('input[name="_csrf"]');
+        var total = 0;
+        btn.disabled = true;
+        (function batch() {
+          var fd = new FormData();
+          if (tok) fd.append('_csrf', tok.value);
+          fd.append('do', 'details');
+          out.textContent = 'Запрашиваю реквизиты… обновлено ' + total;
+          fetch(detailsForm.action, { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (r) {
+              if (r.error) throw new Error(r.error);
+              total += r.done;
+              if (r.errors && r.errors.length) throw new Error(r.errors.join('; '));
+              if (r.done > 0) return batch();
+              out.textContent = 'Готово: реквизиты обновлены у ' + total + ' организаций.';
+              btn.disabled = false;
+            })
+            .catch(function (err) { out.textContent = 'Обновлено ' + total + '. Ошибка: ' + err.message; btn.disabled = false; });
+        })();
+      });
+    }
+
     var importForm = document.querySelector('form[data-org-import]');
     if (!importForm) return;
     var progress = document.querySelector('[data-org-progress]');
@@ -145,7 +174,9 @@
           post({ pid: p.id, name: p.name, last: i === list.length - 1 ? '1' : '0' }).then(function (r) {
             if (r.error) throw new Error(r.error);
             added += r.added; updated += r.updated;
-            line(p.name + ' → ' + (r.district || 'район не сопоставлен') + ': новых ' + r.added + ', обновлено ' + r.updated, !r.district);
+            line(p.name + ' → ' + (r.district || 'район не сопоставлен') + ': новых ' + r.added + ', обновлено ' + r.updated
+              + (r.renamed ? ', переименовано ' + r.renamed : '') + (r.missing ? ', пропало из Сетевого Города ' + r.missing : '')
+              + (r.openapi_error ? ' (ИНН не получены: ' + r.openapi_error + ')' : ''), !r.district || !!r.openapi_error);
             next(i);
           }).catch(function (err) {
             if (!attempt) return step(i, 1);

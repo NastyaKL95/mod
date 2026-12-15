@@ -10,13 +10,31 @@ $types = ['Дошкольное образование', 'Общеобразов
         <h3 style="margin:0 0 .3rem">Загрузка из «Сетевого Города»</h3>
         <p class="muted" style="margin:0">Справочник школ, детских садов и учреждений доп. образования берётся из публичной формы входа
           <a href="https://region.zabedu.ru/" target="_blank" rel="noopener">region.zabedu.ru</a> (районы → населённые пункты → организации), без логина.
-          Повторная загрузка обновляет названия и добавляет новые организации; добавленные вручную не трогаются.</p>
+          Повторная загрузка ничего не удаляет: обновляет названия (прежние сохраняются), добавляет новые, а исчезнувшие из Сетевого Города помечает и оставляет в справочнике. Скрытые вами организации и введённые вручную ИНН не затираются.</p>
         <p class="hint" style="margin:.4rem 0 0">Сейчас в справочнике: <b><?= (int)$orgTotal ?></b><?= $orgSample ? ' (встроенный пример — школы Читы; загрузите полный список)' : '' ?><?= $orgUpdated ? ', последнее обновление ' . h(format_date(substr((string)$orgUpdated, 0, 10))) : '' ?>.
           Из консоли: <code>php cli/import_schools.php</code></p>
       </div>
       <form id="org-import-form" method="post" action="<?= h(url_for('/actions/orgs_import.php')) ?>" data-org-import>
         <button class="btn btn-primary" type="submit">Загрузить / обновить</button>
       </form>
+    </div>
+    <div class="org-openapi">
+      <div>
+        <b>ИНН и реквизиты (OpenAPI Сетевого Города):</b>
+        <?php if ($openapiOn): ?>
+          <span class="badge ok">подключено</span> без ИНН: <?= (int)$orgNoInn ?>. Реквизиты подтягиваются при загрузке и раз в 30 дней обновляются.
+        <?php else: ?>
+          <span class="badge warn">нет токена</span> Список организаций грузится и без него, а ИНН, ОГРН, КПП и статус (ликвидирована, закрыта) отдаёт только OpenAPI
+          (<code>/api/openapi/educorgs/{id}</code>) по токену от оператора Сетевого Города. Токен укажите в <code>config/config.local.php</code>:
+          <code>'zabedu_openapi' => ['token' => '…']</code>. Пока ИНН можно вписать вручную в таблице.
+        <?php endif; ?>
+      </div>
+      <?php if ($openapiOn): ?>
+        <form method="post" action="<?= h(url_for('/actions/orgs_import.php')) ?>" data-org-details>
+          <button class="btn btn-soft" type="submit">Обновить ИНН</button>
+        </form>
+      <?php endif; ?>
+      <div class="hint" data-org-details-status style="flex-basis:100%"></div>
     </div>
     <div class="org-import-progress" hidden data-org-progress>
       <div class="stat-bar"><span class="bar-sage" style="width:0%" data-org-bar></span></div>
@@ -60,20 +78,40 @@ $types = ['Дошкольное образование', 'Общеобразов
   <div class="panel" style="overflow:hidden">
     <form method="get" action="<?= h(url_for('/')) ?>" class="panel-head list-toolbar">
       <input type="hidden" name="page" value="orgs">
-      <input class="input" type="search" name="q" value="<?= h(list_query()) ?>" placeholder="Поиск по названию или населённому пункту">
+      <input class="input" type="search" name="q" value="<?= h(list_query()) ?>" placeholder="Название, прежнее название, ИНН или населённый пункт">
       <?= dict_select($pdo, 'districts', 'district', $orgDistrict, false, 'Все районы') ?>
+      <select name="flag">
+        <option value="">Все записи</option>
+        <option value="noinn" <?= $orgFlag === 'noinn' ? 'selected' : '' ?>>Без ИНН</option>
+        <option value="missing" <?= $orgFlag === 'missing' ? 'selected' : '' ?>>Нет в Сетевом Городе (<?= (int)$orgMissing ?>)</option>
+      </select>
       <select name="type"><option value="">Все типы</option><?php foreach ($types as $t): ?><option <?= $orgType === $t ? 'selected' : '' ?>><?= h($t) ?></option><?php endforeach; ?></select>
       <button class="btn" type="submit">Найти</button>
     </form>
     <div class="table-wrap"><table class="table dict-table">
-      <thead><tr><th>Организация</th><th>Район</th><th>Населённый пункт</th><th>Тип</th><th>Источник</th><th></th></tr></thead>
+      <thead><tr><th>Организация</th><th>Район</th><th>Населённый пункт</th><th>Тип</th><th>ИНН</th><th>Источник</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($pg['rows'] as $o): ?>
         <tr class="<?= $o['active'] ? '' : 'is-off' ?>">
-          <td class="t-strong"><?= h($o['name']) ?></td>
+          <td>
+            <span class="t-strong"><?= h($o['name']) ?></span>
+            <?php if ($o['full_name'] !== '' && $o['full_name'] !== $o['name']): ?><div class="hint"><?= h($o['full_name']) ?></div><?php endif; ?>
+            <?php if ($o['missing_since']): ?><div><span class="badge warn">нет в Сетевом Городе с <?= h(format_date($o['missing_since'])) ?></span></div><?php endif; ?>
+            <?php if ($o['sg_status'] !== '' && $o['sg_status'] !== 'Functions'): ?><div><span class="badge <?= sg_org_status_closed($o['sg_status']) ? 'danger' : 'warn' ?>"><?= h(sg_org_status_label($o['sg_status'])) ?></span></div><?php endif; ?>
+            <?php if ((string)$o['old_names'] !== ''): ?><details class="org-old"><summary>прежние названия</summary><?= nl2br(h($o['old_names'])) ?></details><?php endif; ?>
+          </td>
           <td><?= h($o['district'] ?: '—') ?><?= $o['sg_province'] !== '' && $o['district'] === '' ? '<div class="hint">' . h($o['sg_province']) . '</div>' : '' ?></td>
           <td><?= h($o['city'] ?: '—') ?></td>
           <td><?= h($o['org_type'] ?: '—') ?></td>
+          <td>
+            <form method="post" action="<?= h(url_for('/actions/orgs_save.php')) ?>" class="inline-form org-inn">
+              <input type="hidden" name="_return" value="<?= h($ret) ?>">
+              <input type="hidden" name="do" value="inn"><input type="hidden" name="id" value="<?= h($o['id']) ?>">
+              <input class="input input-sm" name="inn" value="<?= h($o['inn']) ?>" inputmode="numeric" maxlength="12" pattern="\d{10}|\d{12}" placeholder="—" title="10 или 12 цифр">
+              <button class="btn btn-sm btn-ghost" type="submit" title="Сохранить ИНН">✓</button>
+            </form>
+            <?php if ($o['ogrn'] !== ''): ?><div class="hint">ОГРН <?= h($o['ogrn']) ?><?= $o['kpp'] !== '' ? ', КПП ' . h($o['kpp']) : '' ?></div><?php endif; ?>
+          </td>
           <td><span class="badge"><?= h(['zabedu' => 'Сетевой Город', 'manual' => 'вручную', 'sample' => 'пример'][$o['source']] ?? $o['source']) ?></span></td>
           <td class="num">
             <form method="post" action="<?= h(url_for('/actions/orgs_save.php')) ?>" class="inline-form">
@@ -84,7 +122,7 @@ $types = ['Дошкольное образование', 'Общеобразов
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$pg['rows']): ?><tr><td colspan="6" class="empty">Ничего не найдено</td></tr><?php endif; ?>
+      <?php if (!$pg['rows']): ?><tr><td colspan="7" class="empty">Ничего не найдено</td></tr><?php endif; ?>
       </tbody>
     </table></div>
     <?php require __DIR__ . '/../views/partials/pager.php'; ?>

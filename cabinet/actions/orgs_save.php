@@ -37,6 +37,15 @@ if ($do === 'toggle') {
     $pdo->prepare('UPDATE edu_orgs SET active = 1 - active, updated_at = NOW() WHERE id = ?')->execute([$org['id']]);
     audit($pdo, $user, 'dict.update', 'Образовательные организации: ' . ($org['active'] ? 'скрыта' : 'возвращена') . ' — ' . $org['name']);
     flash_set('ok', $org['active'] ? 'Организация скрыта из выбора' : 'Организация снова доступна');
+} elseif ($do === 'inn') {
+    $inn = preg_replace('/\D/', '', (string)post('inn'));
+    if ($inn !== '' && !inn_valid($inn)) {
+        flash_set('danger', 'ИНН должен состоять из 10 или 12 цифр с верным контрольным числом');
+        redirect($back);
+    }
+    $pdo->prepare('UPDATE edu_orgs SET inn = ?, updated_at = NOW() WHERE id = ?')->execute([$inn, $org['id']]);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: ИНН ' . ($inn ?: 'удалён') . ' — ' . $org['name']);
+    flash_set('ok', $inn !== '' ? 'ИНН сохранён' : 'ИНН удалён');
 } elseif ($do === 'district') {
     $district = (string)post('district');
     if (!dict_has($pdo, 'districts', $district)) {

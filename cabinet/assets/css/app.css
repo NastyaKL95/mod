@@ -926,3 +926,9 @@ input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b)
   .org-pivot summary { grid-template-columns: minmax(0, 1fr) 3rem; }
   .org-pivot summary .hint, .org-pivot summary .stat-bar { display: none; }
 }
+.org-openapi { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: .92rem; }
+.org-openapi > div:first-child { flex: 1 1 480px; }
+.org-inn { flex-wrap: nowrap; }
+.org-inn input { width: 8.5rem; padding: .3rem .55rem; font-variant-numeric: tabular-nums; }
+.org-old { font-size: .82rem; color: var(--muted); }
+.org-old summary { cursor: pointer; }

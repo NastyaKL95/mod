@@ -20,18 +20,23 @@ function sg_base_url(): string
 /** GET JSON с таймаутом и повторами: сервер иногда отвечает с задержкой. */
 function sg_get_json(string $path, array $query = [], int $tries = 3, int $timeout = 25)
 {
-    $url = sg_base_url() . $path . ($query ? '?' . http_build_query($query) : '');
+    return sg_http_json(sg_base_url() . $path . ($query ? '?' . http_build_query($query) : ''), [], $tries, $timeout);
+}
+
+function sg_http_json(string $url, array $headers = [], int $tries = 3, int $timeout = 25)
+{
+    $headers = array_merge(['Accept: application/json', 'User-Agent: IRO-cabinet/1.0'], $headers);
     $last = '';
     for ($i = 0; $i < $tries; $i++) {
         $body = null;
+        $code = 0;
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => $timeout,
                 CURLOPT_CONNECTTIMEOUT => 10,
-                CURLOPT_HTTPHEADER => ['Accept: application/json'],
-                CURLOPT_USERAGENT => 'IRO-cabinet/1.0',
+                CURLOPT_HTTPHEADER => $headers,
             ]);
             $res = curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -45,12 +50,15 @@ function sg_get_json(string $path, array $query = [], int $tries = 3, int $timeo
         } else {
             $ctx = stream_context_create(['http' => [
                 'timeout' => $timeout,
-                'header' => "Accept: application/json\r\nUser-Agent: IRO-cabinet/1.0\r\n",
+                'header' => implode("\r\n", $headers) . "\r\n",
                 'ignore_errors' => true,
             ]]);
             $res = @file_get_contents($url, false, $ctx);
             $status = isset($http_response_header[0]) ? (string)$http_response_header[0] : '';
-            if ($res !== false && strpos($status, ' 200') !== false) {
+            if (preg_match('~\s(\d{3})~', $status, $m)) {
+                $code = (int)$m[1];
+            }
+            if ($res !== false && $code === 200) {
                 $body = (string)$res;
             } else {
                 $last = $status !== '' ? $status : 'нет ответа';
@@ -63,11 +71,97 @@ function sg_get_json(string $path, array $query = [], int $tries = 3, int $timeo
             }
             $last = 'ответ не JSON';
         }
+        if (in_array($code, [401, 403, 404], true)) {
+            break;
+        }
         if ($i + 1 < $tries) {
             usleep(400000 * ($i + 1));
         }
     }
-    throw new RuntimeException('Сетевой Город не ответил (' . $last . '): ' . $url);
+    throw new RuntimeException('Сетевой Город не ответил (' . $last . '): ' . preg_replace('~\?.*$~', '', $url), $code);
+}
+
+/**
+ * OpenAPI Сетевого Города (/api/openapi): реквизиты организации (ИНН, ОГРН, КПП, статус).
+ * Требует токен, который выдаёт оператор Сетевого Города. Настройки: config.local.php → 'zabedu_openapi'
+ * или переменная окружения ZABEDU_OPENAPI_TOKEN.
+ */
+function sg_openapi_config(): array
+{
+    global $config;
+    $c = (array)($config['zabedu_openapi'] ?? []);
+    return [
+        'url' => rtrim((string)($c['url'] ?? '') ?: sg_base_url() . '/api/openapi', '/'),
+        'token' => (string)($c['token'] ?? '') ?: (string)getenv('ZABEDU_OPENAPI_TOKEN'),
+        'header' => (string)($c['header'] ?? '') ?: 'AccessToken',
+    ];
+}
+
+function sg_openapi_enabled(): bool
+{
+    return sg_openapi_config()['token'] !== '';
+}
+
+function sg_openapi_get(string $path, array $query = [])
+{
+    $c = sg_openapi_config();
+    $header = strcasecmp($c['header'], 'Authorization') === 0 ? 'Authorization: Bearer ' . $c['token'] : $c['header'] . ': ' . $c['token'];
+    return sg_http_json($c['url'] . $path . ($query ? '?' . http_build_query($query) : ''), [$header], 2, 30);
+}
+
+function sg_org_status_label(string $status): string
+{
+    $map = [
+        'Functions' => 'функционирует', 'Overhaul' => 'капремонт', 'Reconstruction' => 'реконструкция',
+        'SuspendedActivities' => 'деятельность приостановлена', 'NoContingent' => 'нет контингента',
+        'ExpectsOpening' => 'ожидает открытия', 'Liquidated' => 'ликвидирована', 'Closed' => 'закрыта',
+        'AttachedToAnotherOrganization' => 'присоединена к другой организации',
+    ];
+    return $map[$status] ?? $status;
+}
+
+function sg_org_status_closed(string $status): bool
+{
+    return in_array($status, ['Liquidated', 'Closed', 'AttachedToAnotherOrganization'], true);
+}
+
+/** Реквизиты организации из OpenAPI: ['inn','ogrn','kpp','full_name','sg_status'] или null, если OpenAPI не настроен. */
+function sg_org_details(int $extId): ?array
+{
+    if (!sg_openapi_enabled() || $extId <= 0) {
+        return null;
+    }
+    $d = sg_openapi_get('/educorgs/' . $extId);
+    $digits = static function ($v, int $max): string {
+        return substr(preg_replace('/\D/', '', (string)$v), 0, $max);
+    };
+    return [
+        'inn' => $digits($d['inn'] ?? '', 12),
+        'ogrn' => $digits($d['ogrn'] ?? '', 15),
+        'kpp' => $digits($d['kpp'] ?? '', 9),
+        'full_name' => mb_substr(trim((string)($d['fullName'] ?? '')), 0, 1000),
+        'sg_status' => (string)($d['status'] ?? ''),
+    ];
+}
+
+/** Проверка ИНН юрлица (10 цифр) или ИП (12 цифр) по контрольным числам. */
+function inn_valid(string $inn): bool
+{
+    if (!preg_match('/^(\d{10}|\d{12})$/', $inn)) {
+        return false;
+    }
+    $check = static function (array $w) use ($inn): int {
+        $sum = 0;
+        foreach ($w as $i => $k) {
+            $sum += $k * (int)$inn[$i];
+        }
+        return $sum % 11 % 10;
+    };
+    if (strlen($inn) === 10) {
+        return $check([2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int)$inn[9];
+    }
+    return $check([7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int)$inn[10]
+        && $check([3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) === (int)$inn[11];
 }
 
 /** Районы (муниципалитеты) из справочника Сетевого Города: [['id' => 601, 'name' => '…'], …]. */
@@ -136,48 +230,177 @@ function sg_org_type(int $sft, string $fallback = ''): string
 }
 
 /**
- * Загружает организации одного района Сетевого Города. Возвращает ['added' => n, 'updated' => n, 'cities' => n].
+ * Загружает организации одного района Сетевого Города. Ничего не удаляет и не затирает:
+ * - запись ищется по коду Сетевого Города, затем по ИНН, затем по названию среди записей без кода (добавленные вручную);
+ * - при смене названия прежнее сохраняется в old_names;
+ * - скрытые администратором организации остаются скрытыми, ручной ИНН не стирается пустым;
+ * - организации района, которых больше нет в Сетевом Городе, помечаются датой missing_since и остаются в справочнике.
+ * Возвращает ['added', 'updated', 'renamed', 'missing', 'details', 'cities', 'district'].
  * @param list<int> $types типы ОО (1 — дошкольные, 2 — школы, 3 — доп. образование)
  */
 function edu_orgs_import_province(PDO $pdo, int $pid, string $provinceName, array $types = [1, 2, 3]): array
 {
     $district = sg_district_for_province($pdo, $provinceName);
-    $cities = sg_loginform_items(['pid' => $pid], 'pid');
-    $find = $pdo->prepare('SELECT id FROM edu_orgs WHERE ext_id = ?');
-    $ins = $pdo->prepare('INSERT INTO edu_orgs (id, ext_id, name, district, sg_province, city, org_type, source, active, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, \'zabedu\', 1, ?)');
-    $upd = $pdo->prepare('UPDATE edu_orgs SET name = ?, district = ?, sg_province = ?, city = ?, org_type = ?, source = \'zabedu\', active = 1, updated_at = ? WHERE id = ?');
-    $pdo->exec("DELETE FROM edu_orgs WHERE source = 'sample'");
-    $added = $updated = 0;
-    $now = date('Y-m-d H:i:s');
-    foreach ($cities as $city) {
+    $found = [];
+    foreach (sg_loginform_items(['pid' => $pid], 'pid') as $city) {
         $cn = (int)$city['id'];
-        $funcs = sg_loginform_items(['pid' => $pid, 'cn' => $cn], 'cn');
-        foreach ($funcs as $func) {
+        foreach (sg_loginform_items(['pid' => $pid, 'cn' => $cn], 'cn') as $func) {
             $sft = (int)$func['id'];
             if (!in_array($sft, $types, true)) {
                 continue;
             }
             foreach (sg_loginform_items(['pid' => $pid, 'cn' => $cn, 'sft' => $sft], 'sft') as $school) {
                 $ext = (int)$school['id'];
-                $name = trim(preg_replace('/\s+/u', ' ', (string)$school['name']));
-                if ($ext <= 0 || $name === '') {
-                    continue;
-                }
-                $find->execute([$ext]);
-                $id = $find->fetchColumn();
-                $type = sg_org_type($sft, (string)$func['name']);
-                if ($id) {
-                    $upd->execute([$name, $district, $provinceName, (string)$city['name'], $type, $now, $id]);
-                    $updated++;
-                } else {
-                    $ins->execute([new_id('org_'), $ext, $name, $district, $provinceName, (string)$city['name'], $type, $now]);
-                    $added++;
+                $name = trim((string)preg_replace('/\s+/u', ' ', (string)$school['name']));
+                if ($ext > 0 && $name !== '') {
+                    $found[$ext] = ['name' => $name, 'city' => (string)$city['name'], 'type' => sg_org_type($sft, (string)$func['name'])];
                 }
             }
         }
     }
-    return ['added' => $added, 'updated' => $updated, 'cities' => count($cities), 'district' => $district];
+    $stats = ['added' => 0, 'updated' => 0, 'renamed' => 0, 'missing' => 0, 'details' => 0, 'cities' => 0, 'district' => $district];
+    $byExt = $pdo->prepare('SELECT * FROM edu_orgs WHERE ext_id = ?');
+    $foundIds = implode(',', array_map('intval', array_keys($found))) ?: '0';
+    $byInn = $pdo->prepare("SELECT * FROM edu_orgs WHERE inn = ? AND inn <> '' AND (ext_id IS NULL OR ext_id NOT IN ($foundIds)) ORDER BY ext_id IS NULL LIMIT 1");
+    $byName = $pdo->prepare('SELECT * FROM edu_orgs WHERE ext_id IS NULL AND name = ? AND district = ? LIMIT 1');
+    $openapiError = null;
+    foreach ($found as $ext => $f) {
+        $details = null;
+        $byExt->execute([$ext]);
+        $row = $byExt->fetch() ?: null;
+        $needDetails = !$row || $row['details_at'] === null || strtotime((string)$row['details_at']) < time() - 30 * 86400;
+        if ($needDetails && $openapiError === null && sg_openapi_enabled()) {
+            try {
+                $details = sg_org_details($ext);
+                $stats['details']++;
+            } catch (Throwable $e) {
+                $openapiError = $e->getMessage();
+            }
+        }
+        if (!$row && $details && $details['inn'] !== '') {
+            $byInn->execute([$details['inn']]);
+            $row = $byInn->fetch() ?: null;
+        }
+        if (!$row) {
+            $byName->execute([$f['name'], $district]);
+            $row = $byName->fetch() ?: null;
+        }
+        edu_org_save_found($pdo, $row, $ext, $f, $district, $provinceName, $details, $stats);
+    }
+    $mark = $pdo->prepare("UPDATE edu_orgs SET missing_since = CURDATE() WHERE source = 'zabedu' AND sg_province = ? AND missing_since IS NULL
+        AND (ext_id IS NULL OR ext_id NOT IN ($foundIds))");
+    $mark->execute([$provinceName]);
+    $stats['missing'] = $mark->rowCount();
+    $stats['cities'] = count(array_unique(array_column($found, 'city')));
+    edu_orgs_retire_sample($pdo);
+    if ($openapiError !== null) {
+        $stats['openapi_error'] = $openapiError;
+    }
+    return $stats;
+}
+
+function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $district, string $provinceName, ?array $details, array &$stats): void
+{
+    $now = date('Y-m-d H:i:s');
+    if (!$row) {
+        $pdo->prepare("INSERT INTO edu_orgs (id, ext_id, name, district, sg_province, city, org_type, source, active, updated_at, seen_at,
+            inn, ogrn, kpp, full_name, sg_status, details_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'zabedu', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([new_id('org_'), $ext, $f['name'], $district, $provinceName, $f['city'], $f['type'],
+                $details && sg_org_status_closed($details['sg_status']) ? 0 : 1, $now, $now,
+                $details['inn'] ?? '', $details['ogrn'] ?? '', $details['kpp'] ?? '', $details['full_name'] ?? '', $details['sg_status'] ?? '',
+                $details ? $now : null]);
+        $stats['added']++;
+        return;
+    }
+    $oldNames = (string)$row['old_names'];
+    if ($row['name'] !== $f['name']) {
+        $oldNames = trim($oldNames . "\n" . date('d.m.Y') . ': ' . $row['name']);
+        $stats['renamed']++;
+    }
+    $set = [
+        'ext_id' => $ext,
+        'name' => $f['name'],
+        'district' => $district !== '' ? $district : (string)$row['district'],
+        'sg_province' => $provinceName,
+        'city' => $f['city'],
+        'org_type' => $f['type'],
+        'source' => $row['source'] === 'manual' ? 'manual' : 'zabedu',
+        'old_names' => $oldNames !== '' ? $oldNames : null,
+        'seen_at' => $now,
+        'missing_since' => null,
+        'updated_at' => $now,
+    ];
+    if ($details) {
+        foreach (['inn', 'ogrn', 'kpp', 'full_name', 'sg_status'] as $k) {
+            if ($details[$k] !== '') {
+                $set[$k] = $details[$k];
+            }
+        }
+        $set['details_at'] = $now;
+        if (sg_org_status_closed($details['sg_status'])) {
+            $set['active'] = 0;
+        }
+    }
+    $cols = implode(', ', array_map(static function ($k) { return "`$k` = ?"; }, array_keys($set)));
+    $pdo->prepare("UPDATE edu_orgs SET $cols WHERE id = ?")->execute(array_merge(array_values($set), [$row['id']]));
+    $stats['updated']++;
+}
+
+/** Встроенный пример больше не нужен после загрузки: удаляются строки, на которые не ссылается ни одно заявление. */
+function edu_orgs_retire_sample(PDO $pdo): void
+{
+    foreach ($pdo->query("SELECT id FROM edu_orgs WHERE source = 'sample'")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $used = $pdo->prepare("SELECT COUNT(*) FROM applications WHERE statement_data LIKE ?");
+        $used->execute(['%"org_id":"' . $id . '"%']);
+        if ((int)$used->fetchColumn()) {
+            $pdo->prepare("UPDATE edu_orgs SET source = 'manual' WHERE id = ?")->execute([$id]);
+        } else {
+            $pdo->prepare('DELETE FROM edu_orgs WHERE id = ?')->execute([$id]);
+        }
+    }
+}
+
+/** Обновляет ИНН и реквизиты уже загруженных организаций из OpenAPI (для тех, у кого их нет или они старше 30 дней). */
+function edu_orgs_refresh_details(PDO $pdo, int $limit = 200): array
+{
+    if (!sg_openapi_enabled()) {
+        throw new RuntimeException('OpenAPI Сетевого Города не настроен: нет токена (zabedu_openapi.token или ZABEDU_OPENAPI_TOKEN)');
+    }
+    $rows = $pdo->query("SELECT * FROM edu_orgs WHERE ext_id IS NOT NULL AND (details_at IS NULL OR details_at < NOW() - INTERVAL 30 DAY)
+        ORDER BY details_at IS NOT NULL, details_at LIMIT " . max(1, $limit))->fetchAll();
+    $done = 0;
+    $errors = [];
+    foreach ($rows as $row) {
+        try {
+            $d = sg_org_details((int)$row['ext_id']);
+        } catch (Throwable $e) {
+            if (in_array($e->getCode(), [404, 409], true)) {
+                $pdo->prepare('UPDATE edu_orgs SET details_at = NOW() WHERE id = ?')->execute([$row['id']]);
+                $done++;
+                continue;
+            }
+            $errors[] = $row['name'] . ': ' . $e->getMessage();
+            if (in_array($e->getCode(), [401, 403], true) || count($errors) >= 5) {
+                break;
+            }
+            continue;
+        }
+        $set = ['details_at = NOW()'];
+        $args = [];
+        foreach (['inn', 'ogrn', 'kpp', 'full_name', 'sg_status'] as $k) {
+            if ($d[$k] !== '') {
+                $set[] = "$k = ?";
+                $args[] = $d[$k];
+            }
+        }
+        if (sg_org_status_closed($d['sg_status'])) {
+            $set[] = 'active = 0';
+        }
+        $args[] = $row['id'];
+        $pdo->prepare('UPDATE edu_orgs SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($args);
+        $done++;
+    }
+    return ['done' => $done, 'left' => max(0, count($rows) - $done), 'errors' => $errors];
 }
 
 function edu_org_get(PDO $pdo, string $id): ?array
@@ -201,10 +424,15 @@ function edu_orgs_search(PDO $pdo, string $district, string $q, int $limit = 30)
         if ($word === '') {
             continue;
         }
+        if (preg_match('/^\d{10,12}$/', $word)) {
+            $where[] = 'inn = ?';
+            $args[] = $word;
+            continue;
+        }
         $where[] = 'name LIKE ?';
         $args[] = '%' . str_replace(['%', '_'], ['\%', '\_'], $word) . '%';
     }
-    $stmt = $pdo->prepare('SELECT id, name, district, city, org_type FROM edu_orgs WHERE ' . implode(' AND ', $where)
+    $stmt = $pdo->prepare('SELECT id, name, district, city, org_type, inn FROM edu_orgs WHERE ' . implode(' AND ', $where)
         . ' ORDER BY org_type = \'Общеобразовательная\' DESC, name LIMIT ' . max(1, min(100, $limit)));
     $stmt->execute($args);
     return $stmt->fetchAll();

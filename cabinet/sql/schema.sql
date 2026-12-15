@@ -42,7 +42,17 @@ CREATE TABLE IF NOT EXISTS edu_orgs (
   source VARCHAR(16) NOT NULL DEFAULT 'manual',
   active TINYINT NOT NULL DEFAULT 1,
   updated_at DATETIME NULL,
+  inn VARCHAR(12) NOT NULL DEFAULT '',
+  ogrn VARCHAR(15) NOT NULL DEFAULT '',
+  kpp VARCHAR(9) NOT NULL DEFAULT '',
+  full_name VARCHAR(1000) NOT NULL DEFAULT '',
+  sg_status VARCHAR(40) NOT NULL DEFAULT '',
+  old_names TEXT NULL,
+  seen_at DATETIME NULL,
+  missing_since DATE NULL,
+  details_at DATETIME NULL,
   UNIQUE KEY uq_edu_orgs_ext (ext_id),
+  KEY idx_edu_orgs_inn (inn),
   KEY idx_edu_orgs_district (district),
   KEY idx_edu_orgs_name (name(100))
 ) ENGINE=InnoDB;
