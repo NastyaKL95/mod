@@ -18,6 +18,10 @@ if (!$found) {
     $back = $status !== '' ? '/?page=courses&status=' . urlencode($status) : '/?page=courses';
     redirect($back . '&' . http_build_query(array_filter($cf, static function ($v) { return $v !== '' && $v !== null; })));
 }
+if (($_GET['full'] ?? '') === '1') {
+    audit($pdo, $user, 'report.courses', 'Полная выгрузка курсов (dep_courses): ' . count($found) . ' ' . plural_ru(count($found), 'курс', 'курса', 'курсов'));
+    send_xlsx(courses_full_xlsx($pdo, $found), date('dmY') . '.xlsx');
+}
 audit($pdo, $user, 'report.courses', 'Выгрузка списка курсов: ' . count($found) . ' ' . plural_ru(count($found), 'курс', 'курса', 'курсов'));
 $label = $status !== '' ? $status : 'все';
 send_xlsx(courses_xlsx($found), 'Курсы (' . $label . ') ' . date('Y-m-d') . '.xlsx');

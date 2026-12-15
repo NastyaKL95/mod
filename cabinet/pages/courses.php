@@ -65,6 +65,7 @@ $current = (string)($filterStatus ?? '');
   ?>
   <div style="display:flex;justify-content:flex-end;margin:.4rem 0 .7rem">
     <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/courses_export.php?' . $exportQs)) ?>">Excel по текущим фильтрам</a>
+    <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/courses_export.php?' . $exportQs . ($exportQs !== '' ? '&' : '') . 'full=1')) ?>" title="Все 37 полей курса в формате таблицы dep_courses прежней системы">Полная выгрузка (все поля)</a>
   </div>
   <div class="panel" style="overflow:hidden">
     <div class="table-wrap">

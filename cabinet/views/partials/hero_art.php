@@ -1,9 +1,9 @@
 <svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6af0"/><stop offset=".55" stop-color="#b9a6f5"/><stop offset="1" stop-color="#ffd6b8"/></linearGradient>
-    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4338ca"/><stop offset="1" stop-color="#8b9cf7"/></linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#414c95"/><stop offset="1" stop-color="#8b9cf7"/></linearGradient>
     <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8cf2"/><stop offset="1" stop-color="#a99ff2"/></linearGradient>
-    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#3730a3"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c58a8"/><stop offset="1" stop-color="#343d75"/></linearGradient>
     <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2b0"/><stop offset=".6" stop-color="#ffb98a" stop-opacity=".7"/><stop offset="1" stop-color="#ffb98a" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="480" height="300" fill="url(#sky)"/>
@@ -17,7 +17,7 @@
   <path d="M0 200 L480 200 L480 300 L0 300Z" fill="url(#lake)"/>
   <path d="M330 206 h60 M318 220 h84 M338 236 h44" stroke="#ffe2b0" stroke-width="3" stroke-linecap="round" opacity=".55"/>
   <path d="M40 252 h90 M190 266 h110" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35"/>
-  <g fill="#1e1b6b">
+  <g fill="#232847">
     <path d="M28 205 l10 -34 l10 34z"/><path d="M48 205 l8 -26 l8 26z"/><path d="M418 205 l11 -38 l11 38z"/><path d="M440 205 l8 -27 l8 27z"/>
   </g>
 </svg>

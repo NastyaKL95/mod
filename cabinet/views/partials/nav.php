@@ -14,6 +14,7 @@ if ($user['ws'] === 'learn') {
     $nv_navGroups = [
         '' => [
             ['/', 'Моя организация', ['', 'org'], 'school'],
+            ['/?page=org-request', 'Добавить организацию', ['org-request'], 'plus'],
         ],
     ];
 } elseif ($user['ws'] === 'teach') {
@@ -110,6 +111,10 @@ foreach ($nv_cands as $nv_cand) {
       <?php endforeach; ?>
     <?php endforeach; ?>
   </nav>
+
+  <?php if ($user['ws'] === 'learn' && !(int)$user['org_reps']): ?>
+    <a class="sb-cta" href="<?= h(url_for('/?page=org-request')) ?>"><b>Вы ответственный от ОО?</b>Подайте заявку, чтобы видеть обучение сотрудников своей организации</a>
+  <?php endif; ?>
 
   <div class="sb-foot">
     <a class="sb-user <?= $nv_curPage === 'profile' ? 'active' : '' ?>" href="<?= h(url_for('/?page=profile')) ?>" title="Профиль: <?= h($user['full_name']) ?>">

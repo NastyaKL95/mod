@@ -326,7 +326,7 @@ function stats_upcoming(PDO $pdo, array $f, ?string $managerId, int $limit = 12)
 /** Круговая диаграмма (conic-gradient): первые $top долей, остальное — «прочие». */
 function stats_pie(array $rows, string $key, int $top = 7): array
 {
-    $palette = ['#6366f1', '#38bdf8', '#f59e0b', '#ec4899', '#10b981', '#a78bfa', '#f97316', '#14b8a6', '#facc15', '#818cf8', '#fb7185', '#94a3b8'];
+    $palette = ['#6670b8', '#6aa8d6', '#d89a35', '#c9658f', '#3a9f7d', '#a596d6', '#d9773a', '#4fa89c', '#dcc062', '#8c96cf', '#e08a96', '#94a3b8'];
     $rows = array_values(array_filter($rows, static function ($r) use ($key) { return (float)$r[$key] > 0; }));
     $total = array_sum(array_column($rows, $key));
     if ($total <= 0) {

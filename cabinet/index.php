@@ -58,8 +58,8 @@ if (in_array($page, ['login', 'register'], true)) {
 }
 
 if ($page === 'org-access') {
-    if ($user && (int)$user['org_reps'] > 0 && !isset($_GET['more'])) {
-        redirect('/?ws=org');
+    if ($user) {
+        redirect((int)$user['org_reps'] > 0 && !isset($_GET['more']) ? '/?ws=org' : '/?page=org-request');
     }
     render_auth('org_access', ['title' => 'Доступ для образовательных организаций']);
     exit;
@@ -404,6 +404,17 @@ switch ($page) {
             'counts' => $counts,
             'previewEvent' => $previewEvent,
             'previewMsg' => $previewMsg,
+        ]);
+        break;
+    case 'org-request':
+        render('org_request', [
+            'user' => $user,
+            'title' => 'Доступ ответственного от ОО',
+            'subtitle' => 'Видеть, как сотрудники вашей школы или детского сада проходят курсы ИРО',
+            'active' => '/?page=org-request',
+            'view' => 'org_request',
+            'repOrgs' => user_rep_orgs($pdo, (string)$user['id']),
+            'myRequests' => org_access_user_requests($pdo, (string)$user['id']),
         ]);
         break;
     case 'profile':

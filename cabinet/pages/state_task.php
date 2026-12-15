@@ -110,7 +110,7 @@ $card = static function (string $title, int $fact, int $plan, ?float $pct, int $
         </div>
       <?php endforeach; ?>
     </div>
-    <ul class="legend"><li><i style="background:var(--brand)"></i> факт нарастающим</li><li><i style="background:#f97316;height:3px"></i> план нарастающим</li><li><i style="background:#c7d2fe"></i> ожидается по идущим и будущим курсам</li></ul>
+    <ul class="legend"><li><i style="background:var(--brand)"></i> факт нарастающим</li><li><i style="background:#d9773a;height:3px"></i> план нарастающим</li><li><i style="background:#cdd3ec"></i> ожидается по идущим и будущим курсам</li></ul>
   </div>
 
   <div class="panel" style="overflow:hidden">
