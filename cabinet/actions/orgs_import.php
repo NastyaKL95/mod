@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../lib/bootstrap.php';
+$user = require_login($pdo);
+header('Content-Type: application/json; charset=utf-8');
+if (!is_admin($user) || request_method() !== 'POST') {
+    http_response_code(403);
+    echo json_encode(['error' => 'Нет доступа'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+session_write_close();
+set_time_limit(300);
+try {
+    if ((string)post('do') === 'provinces') {
+        echo json_encode(['provinces' => sg_provinces()], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $pid = (int)post('pid');
+    $name = trim((string)post('name'));
+    if ($pid <= 0 || $name === '') {
+        throw new RuntimeException('Не указан район');
+    }
+    $r = edu_orgs_import_province($pdo, $pid, $name);
+    if ((string)post('last') === '1') {
+        audit($pdo, $user, 'dict.update', 'Образовательные организации загружены из Сетевого Города, всего ' . edu_orgs_count($pdo));
+    }
+    echo json_encode($r + ['total' => edu_orgs_count($pdo)], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    http_response_code(502);
+    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+}

@@ -31,6 +31,22 @@ CREATE TABLE IF NOT EXISTS dict_items (
   UNIQUE KEY uq_dict_value (dict, value)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS edu_orgs (
+  id VARCHAR(40) PRIMARY KEY,
+  ext_id INT NULL,
+  name VARCHAR(500) NOT NULL,
+  district VARCHAR(255) NOT NULL DEFAULT '',
+  sg_province VARCHAR(255) NOT NULL DEFAULT '',
+  city VARCHAR(255) NOT NULL DEFAULT '',
+  org_type VARCHAR(64) NOT NULL DEFAULT '',
+  source VARCHAR(16) NOT NULL DEFAULT 'manual',
+  active TINYINT NOT NULL DEFAULT 1,
+  updated_at DATETIME NULL,
+  UNIQUE KEY uq_edu_orgs_ext (ext_id),
+  KEY idx_edu_orgs_district (district),
+  KEY idx_edu_orgs_name (name(100))
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS rector_deputies (
   id VARCHAR(40) PRIMARY KEY,
   full_name VARCHAR(255) NOT NULL,

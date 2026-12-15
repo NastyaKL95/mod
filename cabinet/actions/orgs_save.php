@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../lib/bootstrap.php';
+$user = require_login($pdo);
+if (!is_admin($user) || request_method() !== 'POST') redirect('/');
+$ret = $_POST['_return'] ?? '';
+$back = is_string($ret) && strpos($ret, '/?page=orgs') === 0 ? $ret : '/?page=orgs';
+$do = (string)post('do');
+
+if ($do === 'add') {
+    $name = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)post('name'))), 0, 500);
+    $district = (string)post('district');
+    if ($name === '' || !dict_has($pdo, 'districts', $district)) {
+        flash_set('danger', 'Укажите название и район из справочника');
+        redirect($back);
+    }
+    $exists = $pdo->prepare('SELECT COUNT(*) FROM edu_orgs WHERE name = ? AND district = ?');
+    $exists->execute([$name, $district]);
+    if ((int)$exists->fetchColumn()) {
+        flash_set('warn', 'Такая организация в этом районе уже есть');
+        redirect($back);
+    }
+    $type = in_array(post('org_type'), ['Дошкольное образование', 'Общеобразовательная', 'Дополнительное образование детей', 'Профессиональное образование', 'Другое'], true) ? (string)post('org_type') : 'Другое';
+    $pdo->prepare("INSERT INTO edu_orgs (id, name, district, city, org_type, source, active, updated_at) VALUES (?, ?, ?, ?, ?, 'manual', 1, NOW())")
+        ->execute([new_id('org_'), $name, $district, mb_substr(trim((string)post('city')), 0, 255), $type]);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: добавлена — ' . $name);
+    flash_set('ok', 'Организация добавлена');
+    redirect($back);
+}
+
+$org = edu_org_get($pdo, (string)post('id'));
+if (!$org) {
+    flash_set('danger', 'Организация не найдена');
+    redirect($back);
+}
+if ($do === 'toggle') {
+    $pdo->prepare('UPDATE edu_orgs SET active = 1 - active, updated_at = NOW() WHERE id = ?')->execute([$org['id']]);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: ' . ($org['active'] ? 'скрыта' : 'возвращена') . ' — ' . $org['name']);
+    flash_set('ok', $org['active'] ? 'Организация скрыта из выбора' : 'Организация снова доступна');
+} elseif ($do === 'district') {
+    $district = (string)post('district');
+    if (!dict_has($pdo, 'districts', $district)) {
+        flash_set('danger', 'Выберите район из справочника');
+        redirect($back);
+    }
+    $stmt = $pdo->prepare('UPDATE edu_orgs SET district = ?, updated_at = NOW() WHERE id = ?');
+    if ($org['sg_province'] !== '') {
+        $stmt = $pdo->prepare('UPDATE edu_orgs SET district = ?, updated_at = NOW() WHERE sg_province = (SELECT p FROM (SELECT sg_province AS p FROM edu_orgs WHERE id = ?) t)');
+    }
+    $stmt->execute([$district, $org['id']]);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: район «' . $district . '» для ' . ($org['sg_province'] ?: $org['name']));
+    flash_set('ok', $org['sg_province'] !== '' ? 'Район назначен всем организациям «' . $org['sg_province'] . '»' : 'Район изменён');
+}
+redirect($back);

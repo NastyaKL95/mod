@@ -175,6 +175,38 @@ switch ($page) {
             'staffNames' => array_column(staff_users($pdo), 'full_name'),
         ]);
         break;
+    case 'orgs':
+        if (!is_admin($user)) redirect('/');
+        $orgDistrict = (string)($_GET['district'] ?? '');
+        $orgType = (string)($_GET['type'] ?? '');
+        $where = ['1=1'];
+        $args = [];
+        if ($orgDistrict !== '') {
+            $where[] = 'district = ?';
+            $args[] = $orgDistrict;
+        }
+        if ($orgType !== '') {
+            $where[] = 'org_type = ?';
+            $args[] = $orgType;
+        }
+        $stmt = $pdo->prepare('SELECT * FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
+        $stmt->execute($args);
+        $unmatched = $pdo->query("SELECT MIN(id) AS id, sg_province, COUNT(*) AS n FROM edu_orgs WHERE district = '' AND sg_province <> '' GROUP BY sg_province ORDER BY sg_province")->fetchAll();
+        render('orgs', [
+            'user' => $user,
+            'title' => 'Образовательные организации',
+            'subtitle' => 'Справочник мест работы слушателей: выбор в заявлении и статистика по организациям',
+            'active' => '/?page=dicts',
+            'view' => 'orgs',
+            'pg' => paginate(list_filter($stmt->fetchAll(), ['name', 'city', 'sg_province']), 50),
+            'orgDistrict' => $orgDistrict,
+            'orgType' => $orgType,
+            'orgTotal' => edu_orgs_count($pdo),
+            'orgSample' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE source = 'sample'")->fetchColumn() > 0,
+            'orgUpdated' => $pdo->query("SELECT MAX(updated_at) FROM edu_orgs WHERE source = 'zabedu'")->fetchColumn() ?: null,
+            'unmatched' => $unmatched,
+        ]);
+        break;
     case 'dicts':
         if (!is_admin($user)) redirect('/');
         $catalog = dict_catalog();
