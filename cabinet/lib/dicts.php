@@ -377,7 +377,7 @@ function dict_select(PDO $pdo, string $dict, string $name, string $current, bool
 }
 
 /**
- * Множественный выбор из справочника с поиском по списку.
+ * Множественный выбор из справочника: поле как select, по клику — выпадающий список с поиском.
  * @param list<string> $selected
  */
 function dict_multiselect(PDO $pdo, string $dict, string $name, array $selected, bool $required = false, string $searchPlaceholder = 'Поиск…'): string
@@ -395,14 +395,22 @@ function dict_multiselect(PDO $pdo, string $dict, string $name, array $selected,
     }
     sort($options, SORT_STRING);
     $selectedMap = array_fill_keys($selected, true);
-    $html = '<div class="msel" data-msel' . ($required ? ' data-required="1"' : '') . '>';
-    $html .= '<input type="search" class="msel-search" placeholder="' . h($searchPlaceholder) . '" autocomplete="off" aria-label="' . h($searchPlaceholder) . '">';
-    $html .= '<div class="msel-chips" aria-live="polite">';
-    foreach ($selected as $v) {
-        $html .= '<button type="button" class="msel-chip" data-value="' . h($v) . '">' . h($v) . ' <span aria-hidden="true">×</span></button>';
+    $title = dict_catalog()[$dict]['title'] ?? $dict;
+    $emptyLabel = '— выберите из списка —';
+    $html = '<div class="msel" data-msel' . ($required ? ' data-required="1"' : '') . ' data-empty="' . h($emptyLabel) . '">';
+    $html .= '<button type="button" class="msel-toggle" aria-haspopup="listbox" aria-expanded="false">';
+    $html .= '<span class="msel-chips" aria-live="polite">';
+    if ($selected) {
+        foreach ($selected as $v) {
+            $html .= '<span class="msel-chip" data-value="' . h($v) . '">' . h($v) . ' <button type="button" class="msel-chip-x" aria-label="Убрать" data-value="' . h($v) . '">×</button></span>';
+        }
+    } else {
+        $html .= '<span class="msel-placeholder">' . h($emptyLabel) . '</span>';
     }
-    $html .= '</div>';
-    $html .= '<div class="msel-list" role="group" aria-label="' . h(dict_catalog()[$dict]['title'] ?? $dict) . '">';
+    $html .= '</span><span class="msel-caret" aria-hidden="true"></span></button>';
+    $html .= '<div class="msel-drop" hidden>';
+    $html .= '<input type="search" class="msel-search" placeholder="' . h($searchPlaceholder) . '" autocomplete="off" aria-label="' . h($searchPlaceholder) . '">';
+    $html .= '<div class="msel-list" role="listbox" aria-multiselectable="true" aria-label="' . h($title) . '">';
     foreach ($options as $v) {
         $id = 'msel_' . preg_replace('/[^a-zA-Z0-9]+/', '_', $name . '_' . $v);
         $checked = isset($selectedMap[$v]) ? ' checked' : '';
@@ -410,8 +418,8 @@ function dict_multiselect(PDO $pdo, string $dict, string $name, array $selected,
         $html .= '<input type="checkbox" name="' . h($name) . '[]" value="' . h($v) . '" id="' . h($id) . '"' . $checked . '>';
         $html .= '<span>' . h($v) . '</span></label>';
     }
-    $html .= '</div>';
-    $html .= '<p class="hint msel-hint">Можно выбрать несколько. Начните вводить название, чтобы отфильтровать список.</p>';
+    $html .= '</div></div>';
+    $html .= '<p class="hint msel-hint">Можно выбрать несколько должностей.</p>';
     return $html . '</div>';
 }
 
