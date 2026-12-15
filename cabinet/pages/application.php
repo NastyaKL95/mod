@@ -57,7 +57,7 @@
       <div class="field"><label>Квалификация</label><input name="qualification" value="<?= h($s['qualification'] ?? '') ?>" required></div>
       <div class="field"><label>Дата выдачи диплома</label><input type="date" name="diploma_date" value="<?= h($s['diploma_date'] ?? '') ?>" required max="<?= date('Y-m-d') ?>"></div>
       <div class="field"><label>Место работы</label><input name="workplace" value="<?= h($s['workplace'] ?? '') ?>" required></div>
-      <div class="field"><label>Должность</label><input name="position" value="<?= h($s['position'] ?? '') ?>" required></div>
+      <div class="field" style="grid-column:1/-1"><label>Должность</label><?= dict_multiselect($pdo, 'positions', 'position', statement_positions($s), true, 'Поиск должности…') ?></div>
       <div class="field"><label>Город / район</label><?= dict_select($pdo, 'districts', 'district', (string)(($s['district'] ?? '') ?: ($ownerDistrict ?? '')), true, '— выберите район —') ?></div>
       <div class="field"><label>Стаж в должности, лет</label><input name="experience_position" value="<?= h($s['experience_position'] ?? '') ?>" required inputmode="numeric" maxlength="2" pattern="\d{1,2}" title="Число лет от 0 до 70"></div>
       <div class="field"><label>Педагогический стаж, лет</label><input name="pedagogical_experience" value="<?= h($s['pedagogical_experience'] ?? '') ?>" required inputmode="numeric" maxlength="2" pattern="\d{1,2}" title="Число лет от 0 до 70"></div>

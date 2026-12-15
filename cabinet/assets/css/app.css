@@ -804,3 +804,19 @@ input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b)
 .bulk-sep { width:1px; height:1.4rem; background: var(--line); margin:0 .15rem; }
 .mail-preview-frame { border:1px solid var(--line-soft); border-radius: 12px; overflow:hidden; background:#eef2f0; padding:1rem; }
 .mail-preview-frame table { margin:0 auto; }
+
+
+/* ---------- multi-select dictionary ---------- */
+.msel { display: grid; gap: .55rem; }
+.msel-search { max-width: 420px; }
+.msel-chips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 1.6rem; }
+.msel-chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); background: #fff; color: var(--heading); border-radius: 999px; padding: .28rem .7rem; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.msel-chip:hover { border-color: var(--brand); color: var(--brand-ink); }
+.msel-chip span { font-weight: 700; opacity: .7; }
+.msel-list { max-height: 220px; overflow: auto; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background: #fff; padding: .35rem; display: grid; gap: .15rem; }
+.msel-option { display: flex; align-items: flex-start; gap: .55rem; padding: .4rem .55rem; border-radius: 10px; cursor: pointer; margin: 0; }
+.msel-option:hover { background: var(--bg); }
+.msel-option input { margin-top: .2rem; }
+.msel-option[hidden] { display: none; }
+.msel-invalid .msel-list { border-color: var(--danger-ink); box-shadow: 0 0 0 2px rgba(185, 28, 28, .12); }
+.msel-hint { margin: 0; }

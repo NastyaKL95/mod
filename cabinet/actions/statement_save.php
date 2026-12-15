@@ -13,7 +13,7 @@ if (!is_own_application($user, $app)) {
 }
 $back = '/?page=application&id=' . urlencode($id);
 $oldStatement = json_decode_array($app['statement_data']);
-$data = statement_from_post($pdo, $back, (string)($oldStatement['district'] ?? ''));
+$data = statement_from_post($pdo, $back, (string)($oldStatement['district'] ?? ''), statement_positions($oldStatement));
 $pdo->prepare('UPDATE applications SET statement_data=?, statement_verified=0, statement_verified_by=NULL, statement_verified_at=NULL WHERE id=?')
     ->execute([json_encode($data, JSON_UNESCAPED_UNICODE), $id]);
 $info = audit_application($pdo, $id);

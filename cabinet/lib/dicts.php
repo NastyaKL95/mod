@@ -69,6 +69,13 @@ function dict_catalog(): array
             'strict' => false,
             'usage' => [['schedule_items', 'room']],
         ],
+        'positions' => [
+            'title' => 'Должности',
+            'hint' => 'Должности в заявлении слушателя. Можно выбрать несколько; в документах перечисляются через запятую.',
+            'strict' => true,
+            'multi' => true,
+            'usage' => [['applications', 'statement_data', '$.position']],
+        ],
     ];
 }
 
@@ -95,6 +102,16 @@ function dict_defaults(): array
         'locations' => ['г. Чита, ул. Бабушкина, 108', 'г. Чита, ул. Учебная, 1', 'дистанционно'],
         'rooms' => ['214', '305', 'Актовый зал', 'Компьютерный класс'],
         'absence_reasons' => ['ежегодный отпуск', 'командировка', 'отгул', 'временная нетрудоспособность', 'учебный отпуск'],
+        'positions' => [
+            'учитель', 'учитель начальных классов', 'воспитатель', 'старший воспитатель',
+            'педагог-психолог', 'учитель-логопед', 'учитель-дефектолог', 'социальный педагог',
+            'педагог-организатор', 'педагог дополнительного образования', 'тьютор',
+            'методист', 'старший методист', 'преподаватель', 'мастер производственного обучения',
+            'классный руководитель', 'заведующий', 'директор', 'заместитель директора',
+            'заведующий учебной частью', 'библиотекарь', 'педагог-библиотекарь',
+            'инструктор по физической культуре', 'музыкальный руководитель', 'концертмейстер',
+            'воспитатель группы продлённого дня', 'ассистент', 'помощник воспитателя',
+        ],
     ];
 }
 
@@ -144,11 +161,19 @@ function dict_column_expr(array $u): string
 function dict_used_values(PDO $pdo, string $dict): array
 {
     $out = [];
+    $multi = !empty(dict_catalog()[$dict]['multi']);
     foreach (dict_catalog()[$dict]['usage'] ?? [] as $u) {
         $expr = dict_column_expr($u);
         foreach ($pdo->query("SELECT DISTINCT TRIM({$expr}) FROM `{$u[0]}` WHERE {$expr} IS NOT NULL AND TRIM({$expr}) <> ''")->fetchAll(PDO::FETCH_COLUMN) as $v) {
-            if ($v !== 'null' && !in_array($v, $out, true)) {
-                $out[] = (string)$v;
+            if ($v === 'null' || $v === '') {
+                continue;
+            }
+            $parts = $multi ? preg_split('/\s*,\s*/u', (string)$v) : [(string)$v];
+            foreach ($parts ?: [] as $part) {
+                $part = trim((string)$part);
+                if ($part !== '' && !in_array($part, $out, true)) {
+                    $out[] = $part;
+                }
             }
         }
     }
@@ -158,7 +183,21 @@ function dict_used_values(PDO $pdo, string $dict): array
 function dict_usage_count(PDO $pdo, string $dict, string $value): int
 {
     $n = 0;
+    $multi = !empty(dict_catalog()[$dict]['multi']);
     foreach (dict_catalog()[$dict]['usage'] ?? [] as $u) {
+        if ($multi && isset($u[2])) {
+            $expr = dict_column_expr($u);
+            foreach ($pdo->query("SELECT TRIM({$expr}) FROM `{$u[0]}` WHERE {$expr} IS NOT NULL AND TRIM({$expr}) <> ''")->fetchAll(PDO::FETCH_COLUMN) as $raw) {
+                $parts = preg_split('/\s*,\s*/u', (string)$raw) ?: [];
+                foreach ($parts as $part) {
+                    if (trim((string)$part) === $value) {
+                        $n++;
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$u[0]}` WHERE TRIM(" . dict_column_expr($u) . ') = ?');
         $stmt->execute([$value]);
         $n += (int)$stmt->fetchColumn();
@@ -169,8 +208,54 @@ function dict_usage_count(PDO $pdo, string $dict, string $value): int
 /** Переименование значения вместе с данными, где оно уже записано. */
 function dict_rename_usage(PDO $pdo, string $dict, string $old, string $new): void
 {
+    $multi = !empty(dict_catalog()[$dict]['multi']);
     foreach (dict_catalog()[$dict]['usage'] ?? [] as $u) {
-        if (isset($u[2])) {
+        if (isset($u[2]) && $multi) {
+            $expr = dict_column_expr($u);
+            $rows = $pdo->query("SELECT id, `{$u[1]}` AS payload FROM `{$u[0]}` WHERE {$expr} IS NOT NULL AND TRIM({$expr}) <> ''")->fetchAll();
+            $upd = $pdo->prepare("UPDATE `{$u[0]}` SET `{$u[1]}` = ? WHERE id = ?");
+            foreach ($rows as $row) {
+                $data = json_decode_array($row['payload']);
+                $changed = false;
+                if (!empty($data['positions']) && is_array($data['positions'])) {
+                    $next = [];
+                    foreach ($data['positions'] as $p) {
+                        $p = (string)$p;
+                        if ($p === $old) {
+                            $p = $new;
+                            $changed = true;
+                        }
+                        if ($p !== '' && !in_array($p, $next, true)) {
+                            $next[] = $p;
+                        }
+                    }
+                    if ($changed) {
+                        $data['positions'] = $next;
+                        $data['position'] = implode(', ', $next);
+                    }
+                } elseif (isset($data['position'])) {
+                    $parts = preg_split('/\s*,\s*/u', (string)$data['position']) ?: [];
+                    $next = [];
+                    foreach ($parts as $p) {
+                        $p = trim((string)$p);
+                        if ($p === $old) {
+                            $p = $new;
+                            $changed = true;
+                        }
+                        if ($p !== '' && !in_array($p, $next, true)) {
+                            $next[] = $p;
+                        }
+                    }
+                    if ($changed) {
+                        $data['positions'] = $next;
+                        $data['position'] = implode(', ', $next);
+                    }
+                }
+                if ($changed) {
+                    $upd->execute([json_encode($data, JSON_UNESCAPED_UNICODE), $row['id']]);
+                }
+            }
+        } elseif (isset($u[2])) {
             $pdo->prepare("UPDATE `{$u[0]}` SET `{$u[1]}` = JSON_SET(`{$u[1]}`, '{$u[2]}', ?) WHERE TRIM(" . dict_column_expr($u) . ') = ?')->execute([$new, $old]);
         } else {
             $pdo->prepare("UPDATE `{$u[0]}` SET `{$u[1]}` = ? WHERE TRIM(`{$u[1]}`) = ?")->execute([$new, $old]);
@@ -217,6 +302,70 @@ function dict_require(PDO $pdo, string $dict, string $value, string $old, string
     redirect($back);
 }
 
+/**
+ * Несколько значений из строгого справочника (или прежние значения записи).
+ * @param list<string> $values
+ * @param list<string> $oldValues
+ * @return list<string>
+ */
+function dict_require_many(PDO $pdo, string $dict, array $values, array $oldValues, string $back): array
+{
+    $title = dict_catalog()[$dict]['title'] ?? $dict;
+    $oldSet = [];
+    foreach ($oldValues as $old) {
+        $old = trim((string)$old);
+        if ($old !== '') {
+            $oldSet[$old] = true;
+        }
+    }
+    $out = [];
+    foreach ($values as $value) {
+        $value = trim((string)$value);
+        if ($value === '') {
+            continue;
+        }
+        if (!isset($oldSet[$value]) && !dict_has($pdo, $dict, $value)) {
+            flash_set('danger', 'Выберите значения из справочника «' . $title . '»');
+            redirect($back);
+        }
+        if (!in_array($value, $out, true)) {
+            $out[] = $value;
+        }
+    }
+    if (!$out) {
+        flash_set('danger', 'Выберите хотя бы одно значение из справочника «' . $title . '»');
+        redirect($back);
+    }
+    return $out;
+}
+
+/** Должности из заявления: массив или строка через запятую. */
+function statement_positions(array $statement): array
+{
+    if (!empty($statement['positions']) && is_array($statement['positions'])) {
+        $out = [];
+        foreach ($statement['positions'] as $p) {
+            $p = trim((string)$p);
+            if ($p !== '' && !in_array($p, $out, true)) {
+                $out[] = $p;
+            }
+        }
+        return $out;
+    }
+    $raw = trim((string)($statement['position'] ?? ''));
+    if ($raw === '') {
+        return [];
+    }
+    $out = [];
+    foreach (preg_split('/\s*,\s*/u', $raw) ?: [] as $p) {
+        $p = trim((string)$p);
+        if ($p !== '' && !in_array($p, $out, true)) {
+            $out[] = $p;
+        }
+    }
+    return $out;
+}
+
 function dict_select(PDO $pdo, string $dict, string $name, string $current, bool $required = false, string $placeholder = '— выберите —', string $attrs = ''): string
 {
     $html = '<select name="' . h($name) . '"' . ($required ? ' required' : '') . ($attrs !== '' ? ' ' . $attrs : '') . '>';
@@ -225,6 +374,45 @@ function dict_select(PDO $pdo, string $dict, string $name, string $current, bool
         $html .= '<option' . ($v === $current ? ' selected' : '') . '>' . h($v) . '</option>';
     }
     return $html . '</select>';
+}
+
+/**
+ * Множественный выбор из справочника с поиском по списку.
+ * @param list<string> $selected
+ */
+function dict_multiselect(PDO $pdo, string $dict, string $name, array $selected, bool $required = false, string $searchPlaceholder = 'Поиск…'): string
+{
+    $selected = array_values(array_filter(array_map(static function ($v) {
+        return trim((string)$v);
+    }, $selected), static function ($v) {
+        return $v !== '';
+    }));
+    $options = dict_values($pdo, $dict);
+    foreach ($selected as $cur) {
+        if (!in_array($cur, $options, true)) {
+            $options[] = $cur;
+        }
+    }
+    sort($options, SORT_STRING);
+    $selectedMap = array_fill_keys($selected, true);
+    $html = '<div class="msel" data-msel' . ($required ? ' data-required="1"' : '') . '>';
+    $html .= '<input type="search" class="msel-search" placeholder="' . h($searchPlaceholder) . '" autocomplete="off" aria-label="' . h($searchPlaceholder) . '">';
+    $html .= '<div class="msel-chips" aria-live="polite">';
+    foreach ($selected as $v) {
+        $html .= '<button type="button" class="msel-chip" data-value="' . h($v) . '">' . h($v) . ' <span aria-hidden="true">×</span></button>';
+    }
+    $html .= '</div>';
+    $html .= '<div class="msel-list" role="group" aria-label="' . h(dict_catalog()[$dict]['title'] ?? $dict) . '">';
+    foreach ($options as $v) {
+        $id = 'msel_' . preg_replace('/[^a-zA-Z0-9]+/', '_', $name . '_' . $v);
+        $checked = isset($selectedMap[$v]) ? ' checked' : '';
+        $html .= '<label class="msel-option" data-label="' . h(mb_strtolower($v)) . '">';
+        $html .= '<input type="checkbox" name="' . h($name) . '[]" value="' . h($v) . '" id="' . h($id) . '"' . $checked . '>';
+        $html .= '<span>' . h($v) . '</span></label>';
+    }
+    $html .= '</div>';
+    $html .= '<p class="hint msel-hint">Можно выбрать несколько. Начните вводить название, чтобы отфильтровать список.</p>';
+    return $html . '</div>';
 }
 
 function dict_datalist(PDO $pdo, string $dict, string $id): string
