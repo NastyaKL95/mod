@@ -226,6 +226,8 @@ function audit_action_labels(): array
         'template.variant' => 'Варианты шаблона',
         'report.download' => 'Сформирован отчёт',
         'report.stats' => 'Выгрузка статистики',
+        'report.state_task' => 'Выгрузка выполнения госзадания',
+        'report.state_task_plan' => 'План госзадания',
         'report.registry' => 'Выгрузка реестра документов',
         'report.frdo' => 'Выгрузка в ФИС ФРДО',
         'print.frdo_settings' => 'Настройки выгрузки ФРДО',

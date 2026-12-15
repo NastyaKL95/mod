@@ -964,3 +964,32 @@ input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b)
 .oar-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .oar-actions input[name="note"] { min-width: 200px; }
 .org-import > .org-import-btns { flex: 0 0 auto; display: flex; flex-direction: column; gap: .4rem; align-items: stretch; }
+
+/* Выполнение госзадания */
+.st-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; }
+.st-card { padding: 1rem 1.1rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: .45rem; align-content: start; }
+.st-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; color: var(--muted); font-size: .9rem; }
+.st-card-num b { font-size: 1.7rem; line-height: 1.1; }
+.st-card-num small { color: var(--muted); }
+.st-progress { position: relative; height: 10px; border-radius: var(--pill); background: var(--bg); overflow: visible; }
+.st-progress span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.st-progress i { position: absolute; top: -4px; width: 2px; height: 18px; background: #c2410c; border-radius: 2px; transform: translateX(-1px); }
+.st-status { margin: 0; padding: .7rem 1rem; border-radius: 12px; background: var(--surface); border-left: 4px solid var(--brand); }
+.st-status.is-behind { border-left-color: #c2410c; }
+.st-head { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.segmented.segmented-sm a { padding: .3rem .8rem; font-size: .85rem; }
+.st-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: end; height: 220px; }
+.st-col { display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: .3rem; }
+.st-col-area { position: relative; flex: 1; background: var(--bg); border-radius: 8px; overflow: hidden; }
+.st-fact { position: absolute; left: 0; right: 0; bottom: 0; background: var(--brand); border-radius: 6px 6px 0 0; }
+.st-exp { position: absolute; left: 0; right: 0; background: #b9d5cb; border-radius: 6px 6px 0 0; }
+.st-plan { position: absolute; left: -2px; right: -2px; height: 3px; background: #c2410c; border-radius: 2px; }
+.st-col small { text-align: center; color: var(--muted); font-size: .78rem; }
+.st-col.is-future .st-col-area { opacity: .85; }
+.st-table td.num, .st-table th.num { text-align: right; white-space: nowrap; }
+.st-total td { font-weight: 600; background: var(--bg); }
+.st-grid { align-items: start; }
+.st-plan-table input { width: 100%; min-width: 80px; text-align: right; }
+.st-plan-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
+.st-plan-actions .hint { flex: 1 1 320px; }
+@media (max-width: 720px) { .st-chart { gap: .2rem; height: 180px; } }

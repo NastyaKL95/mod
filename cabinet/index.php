@@ -425,6 +425,7 @@ switch ($page) {
     case 'my-schedule':
     case 'calendar':
     case 'stats':
+    case 'state-task':
     case 'registry':
     case 'numbering':
     case 'frdo':

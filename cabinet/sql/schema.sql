@@ -96,6 +96,17 @@ CREATE TABLE IF NOT EXISTS org_access_requests (
   CONSTRAINT fk_oar_org FOREIGN KEY (org_id) REFERENCES edu_orgs(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS state_task_plan (
+  year SMALLINT NOT NULL,
+  quarter TINYINT NOT NULL,
+  kind VARCHAR(8) NOT NULL,
+  listeners INT NOT NULL DEFAULT 0,
+  person_hours INT NOT NULL DEFAULT 0,
+  updated_at DATETIME NULL,
+  updated_by VARCHAR(40) NULL,
+  PRIMARY KEY (year, quarter, kind)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS rector_deputies (
   id VARCHAR(40) PRIMARY KEY,
   full_name VARCHAR(255) NOT NULL,

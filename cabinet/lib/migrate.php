@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '15';
+const SCHEMA_VERSION = '16';
 
 function apply_schema(PDO $pdo): void
 {

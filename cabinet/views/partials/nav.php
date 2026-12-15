@@ -29,7 +29,7 @@ if ($user['ws'] === 'learn') {
         ['/?page=programs', 'Программы', ['/?page=programs']],
         ['/?page=course-check', 'Заявки', ['/?page=course-check']],
         ['/?page=calendar', 'Расписание', ['/?page=schedule-check', '/?page=calendar']],
-        ['/?page=reports', 'Отчёты', ['/?page=reports', '/?page=stats']],
+        ['/?page=reports', 'Отчёты', ['/?page=reports', '/?page=stats', '/?page=state-task']],
         ['/?page=print', 'Печать', ['/?page=print', '/?page=registry', '/?page=numbering', '/?page=frdo']],
     ];
     if (is_admin($user)) {
