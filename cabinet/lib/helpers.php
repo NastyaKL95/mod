@@ -65,6 +65,12 @@ function format_date(?string $value): string
     return $ts ? date('d.m.Y', $ts) : $value;
 }
 
+function format_datetime(?string $value): string
+{
+    $ts = $value ? strtotime($value) : false;
+    return $ts ? date('d.m.Y H:i', $ts) : '—';
+}
+
 function role_label(string $role): string
 {
     $labels = [
@@ -74,6 +80,7 @@ function role_label(string $role): string
         'teacher' => 'Преподаватель',
         'supervisor' => 'Управляющий курсами',
         'admin' => 'Администратор',
+        'org_rep' => 'Ответственный от ОО',
     ];
     return $labels[$role] ?? $role;
 }

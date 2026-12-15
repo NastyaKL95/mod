@@ -932,3 +932,35 @@ input.is-invalid, .field input.is-invalid { border-color: var(--danger, #c0392b)
 .org-inn input { width: 8.5rem; padding: .3rem .55rem; font-variant-numeric: tabular-nums; }
 .org-old { font-size: .82rem; color: var(--muted); }
 .org-old summary { cursor: pointer; }
+
+/* Доступ ответственных от ОО */
+.auth-card.auth-card-wide { width: min(820px, 100%); }
+.auth-card-wide .form-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+.auth-card-wide .form-2 .wide { grid-column: 1 / -1; }
+.auth-card-wide .check { align-items: flex-start; line-height: 1.4; }
+.auth-card-wide .check input { flex: 0 0 18px; margin-top: .15rem; }
+.org-access-steps { margin: 0 0 1.2rem; padding: .8rem 1rem .8rem 2.2rem; background: var(--surface-2, #f5f7fa); border-radius: 12px; line-height: 1.5; }
+.org-access-steps li + li { margin-top: .2rem; }
+.auth-done { text-align: center; }
+.auth-done .auth-done-ico { font-size: 2.6rem; line-height: 1; margin-bottom: .6rem; }
+@media (max-width: 720px) { .auth-card-wide .form-2 { grid-template-columns: 1fr; } }
+.org-card-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 980px) { .org-card-grid { grid-template-columns: 1fr; } }
+.org-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem 1rem; margin: 0; }
+.org-facts dt { color: var(--muted); }
+.org-facts dd { margin: 0; overflow-wrap: anywhere; }
+.org-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+.org-kpis .kpi { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
+.org-kpis .kpi b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.org-kpis .kpi small { color: var(--muted); }
+.org-reps-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.org-reps-list li { display: flex; gap: .6rem; align-items: center; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.org-reps-list li:last-child { border-bottom: 0; }
+.org-staff-filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin-bottom: .8rem; }
+.org-staff-filters .field { margin: 0; min-width: 140px; }
+.org-staff-filters .field.grow { flex: 1 1 220px; }
+.org-switch { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.oar-meta { color: var(--muted); font-size: .88rem; }
+.oar-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.oar-actions input[name="note"] { min-width: 200px; }
+.org-import > .org-import-btns { flex: 0 0 auto; display: flex; flex-direction: column; gap: .4rem; align-items: stretch; }

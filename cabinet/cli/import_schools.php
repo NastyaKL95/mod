@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-// Загрузка справочника образовательных организаций из «Сетевого Города»: php cli/import_schools.php [pid ...]
+// Загрузка справочника образовательных организаций из «Сетевого Города» одним запросом (код, ИНН, ОГРН, адрес): php cli/import_schools.php
+// Полная сверка обходом по районам (тип организации, населённый пункт): php cli/import_schools.php --full [pid ...]
 // Только реквизиты (ИНН, ОГРН, КПП) из OpenAPI для уже загруженных: php cli/import_schools.php --details
 if (php_sapi_name() !== 'cli') {
     http_response_code(404);
@@ -18,7 +19,18 @@ if (in_array('--details', $args, true)) {
     } while ($r['done'] > 0 && !$r['errors']);
     exit($r['errors'] ? 1 : 0);
 }
-$only = array_map('intval', $args);
+if (!in_array('--full', $args, true)) {
+    try {
+        $r = edu_orgs_import_search($pdo);
+    } catch (Throwable $e) {
+        echo 'ОШИБКА: ' . $e->getMessage() . PHP_EOL;
+        exit(1);
+    }
+    echo sprintf("В Сетевом Городе %d организаций (с ИНН %d): новых %d, обновлено %d, переименовано %d, пропало %d. Всего в справочнике %d\n",
+        $r['total'], $r['with_inn'], $r['added'], $r['updated'], $r['renamed'], $r['missing'], edu_orgs_count($pdo));
+    exit(0);
+}
+$only = array_map('intval', array_diff($args, ['--full']));
 $total = ['added' => 0, 'updated' => 0];
 $failed = [];
 foreach (sg_provinces() as $p) {

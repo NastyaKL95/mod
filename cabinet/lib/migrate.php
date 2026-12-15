@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '14';
+const SCHEMA_VERSION = '15';
 
 function apply_schema(PDO $pdo): void
 {
@@ -48,6 +48,7 @@ function apply_schema(PDO $pdo): void
             'seen_at' => 'DATETIME NULL',
             'missing_since' => 'DATE NULL',
             'details_at' => 'DATETIME NULL',
+            'address' => "VARCHAR(500) NOT NULL DEFAULT ''",
         ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');

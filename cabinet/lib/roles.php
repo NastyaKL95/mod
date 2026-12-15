@@ -62,13 +62,15 @@ function user_course_counts(PDO $pdo, string $userId): array
         (SELECT COUNT(*) FROM courses WHERE manager_id = ?) AS manages,
         (SELECT COUNT(*) FROM (SELECT course_id FROM course_teachers WHERE teacher_id = ?
             UNION SELECT course_id FROM schedule_items WHERE teacher_id = ?) t) AS teaches,
-        (SELECT COUNT(*) FROM applications WHERE user_id = ?) AS learns');
-    $stmt->execute([$userId, $userId, $userId, $userId]);
+        (SELECT COUNT(*) FROM applications WHERE user_id = ?) AS learns,
+        (SELECT COUNT(*) FROM org_reps WHERE user_id = ?) AS org_reps');
+    $stmt->execute([$userId, $userId, $userId, $userId, $userId]);
     $row = $stmt->fetch() ?: [];
     return [
         'manages' => (int)($row['manages'] ?? 0),
         'teaches' => (int)($row['teaches'] ?? 0),
         'learns' => (int)($row['learns'] ?? 0),
+        'org_reps' => (int)($row['org_reps'] ?? 0),
     ];
 }
 
@@ -83,6 +85,7 @@ function workspace_labels(): array
     return [
         'manage' => 'Руководство курсами',
         'print' => 'Печать удостоверений',
+        'org' => 'Моя организация',
         'teach' => 'Преподавание',
         'learn' => 'Обучение',
     ];
@@ -97,10 +100,13 @@ function user_workspaces(array $user): array
     if (has_role($user, 'printer')) {
         $ws[] = 'print';
     }
+    if ((int)($user['org_reps'] ?? 0) > 0) {
+        $ws[] = 'org';
+    }
     if ((int)($user['teaches'] ?? 0) > 0) {
         $ws[] = 'teach';
     }
-    if ((int)($user['learns'] ?? 0) > 0 || !$ws) {
+    if ((int)($user['learns'] ?? 0) > 0 || !$ws || $ws === ['org']) {
         $ws[] = 'learn';
     }
     return $ws;
@@ -116,6 +122,8 @@ function workspace_role(array $user, string $ws): string
             return 'printer';
         case 'teach':
             return 'teacher';
+        case 'org':
+            return 'org_rep';
         default:
             return 'listener';
     }
@@ -130,6 +138,8 @@ function workspace_hint(array $user, string $ws): string
             return 'удостоверения и дипломы всех курсов';
         case 'teach':
             return 'курсов: ' . (int)$user['teaches'];
+        case 'org':
+            return 'обучение сотрудников' . ((int)$user['org_reps'] > 1 ? ', организаций: ' . (int)$user['org_reps'] : '');
         default:
             return (int)$user['learns'] ? 'заявок: ' . (int)$user['learns'] : 'запись на курсы';
     }
@@ -155,7 +165,7 @@ function attach_user_roles(PDO $pdo, array $user): array
 function user_role_badges(array $u): array
 {
     $out = [];
-    $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'printer' => 'info', 'manager' => 'ok', 'teacher' => 'violet', 'listener' => 'brand'];
+    $tones = ['admin' => 'danger', 'supervisor' => 'warn', 'printer' => 'info', 'manager' => 'ok', 'teacher' => 'violet', 'listener' => 'brand', 'org_rep' => 'info'];
     foreach ($u['roles'] ?? [] as $r) {
         $out[] = [$tones[$r], role_label($r)];
     }
@@ -164,6 +174,9 @@ function user_role_badges(array $u): array
     }
     if ((int)($u['teaching_count'] ?? $u['teaches'] ?? 0)) {
         $out[] = [$tones['teacher'], 'Преподаватель · ' . (int)($u['teaching_count'] ?? $u['teaches'])];
+    }
+    if ((int)($u['org_reps'] ?? 0)) {
+        $out[] = [$tones['org_rep'], role_label('org_rep') . ((int)$u['org_reps'] > 1 ? ' · ' . (int)$u['org_reps'] : '')];
     }
     if ((int)($u['apps_count'] ?? $u['learns'] ?? 0)) {
         $out[] = [$tones['listener'], 'Слушатель · ' . (int)($u['apps_count'] ?? $u['learns'])];

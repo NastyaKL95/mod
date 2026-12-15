@@ -64,7 +64,7 @@
           <div class="org-drop" data-org-drop hidden></div>
         </div>
         <input type="hidden" name="org_id" data-org-id value="<?= h($s['org_id'] ?? '') ?>">
-        <span class="hint">Подсказки — из справочника организаций выбранного района. Если вашей нет, впишите название полностью.</span>
+        <span class="hint">Подсказки — из справочника организаций выбранного района. Если вашей нет, впишите название полностью. Если организация выбрана из справочника, ход вашего обучения (этап заявки, сроки курса, выдача удостоверения) увидит её ответственный, назначенный ИРО.</span>
       </div>
       <div class="field" style="grid-column:1/-1"><label>Должность</label><?= dict_multiselect($pdo, 'positions', 'position', statement_positions($s), true, 'Поиск должности…') ?></div>
       <div class="field"><label>Стаж в должности, лет</label><input name="experience_position" value="<?= h($s['experience_position'] ?? '') ?>" required inputmode="numeric" maxlength="2" pattern="\d{1,2}" title="Число лет от 0 до 70"></div>

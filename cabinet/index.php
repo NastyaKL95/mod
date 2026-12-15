@@ -57,6 +57,39 @@ if (in_array($page, ['login', 'register'], true)) {
     exit;
 }
 
+if ($page === 'org-access') {
+    if ($user && (int)$user['org_reps'] > 0 && !isset($_GET['more'])) {
+        redirect('/?ws=org');
+    }
+    render_auth('org_access', ['title' => 'Доступ для образовательных организаций']);
+    exit;
+}
+
+if ($page === 'org-access-sent') {
+    $sent = $_SESSION['org_access_sent'] ?? null;
+    if (!$sent) {
+        redirect('/?page=org-access');
+    }
+    render_auth('org_access_done', ['title' => 'Заявка отправлена', 'doneTitle' => 'Заявка отправлена', 'doneOk' => true, 'doneText' => [
+        'Мы отправили письмо на ' . $sent['email'] . '. Перейдите по ссылке из письма, чтобы подтвердить почту — без этого заявка не попадёт к сотрудникам ИРО.',
+        'После проверки вы получите письмо о решении и сможете входить в кабинет по почте и паролю, раздел «Моя организация» (' . $sent['org'] . ').',
+        'Письмо не пришло? Проверьте папку «Спам».',
+    ]]);
+    exit;
+}
+
+if ($page === 'org-access-confirm') {
+    $req = org_access_confirm($pdo, (string)($_GET['token'] ?? ''));
+    render_auth('org_access_done', $req ? ['title' => 'Почта подтверждена', 'doneTitle' => 'Почта подтверждена', 'doneOk' => true, 'doneText' => $req['status'] === 'approved'
+        ? ['Доступ уже выдан: войдите в кабинет по почте ' . $req['email'] . ' и паролю.']
+        : ['Заявка на доступ ответственного от организации «' . $req['org_name'] . '» передана сотрудникам ИРО.', 'Когда её рассмотрят, на ' . $req['email'] . ' придёт письмо с решением.']]
+        : ['title' => 'Ссылка недействительна', 'doneTitle' => 'Ссылка недействительна', 'doneOk' => false, 'doneText' => [
+            'Ссылка устарела, уже использована для отклонённой заявки или скопирована не полностью.',
+            'Подайте заявку повторно — это займёт пару минут.',
+        ]]);
+    exit;
+}
+
 if ($page === 'forgot') {
     render_auth('forgot', ['title' => 'Восстановление пароля']);
     exit;
@@ -194,8 +227,10 @@ switch ($page) {
             $where[] = "inn = ''";
         } elseif ($orgFlag === 'missing') {
             $where[] = 'missing_since IS NOT NULL';
+        } elseif ($orgFlag === 'reps') {
+            $where[] = 'EXISTS(SELECT 1 FROM org_reps r WHERE r.org_id = edu_orgs.id)';
         }
-        $stmt = $pdo->prepare('SELECT * FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
+        $stmt = $pdo->prepare('SELECT edu_orgs.*, (SELECT COUNT(*) FROM org_reps r WHERE r.org_id = edu_orgs.id) AS reps FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
         $stmt->execute($args);
         $unmatched = $pdo->query("SELECT MIN(id) AS id, sg_province, COUNT(*) AS n FROM edu_orgs WHERE district = '' AND sg_province <> '' GROUP BY sg_province ORDER BY sg_province")->fetchAll();
         render('orgs', [
@@ -208,6 +243,8 @@ switch ($page) {
             'openapiOn' => sg_openapi_enabled(),
             'orgNoInn' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE active = 1 AND inn = ''")->fetchColumn(),
             'orgMissing' => (int)$pdo->query('SELECT COUNT(*) FROM edu_orgs WHERE missing_since IS NOT NULL')->fetchColumn(),
+            'orgWithReps' => (int)$pdo->query('SELECT COUNT(DISTINCT org_id) FROM org_reps')->fetchColumn(),
+            'orgSearchAt' => $pdo->query("SELECT v FROM app_meta WHERE k = 'edu_orgs.search_at'")->fetchColumn() ?: null,
             'orgDistrict' => $orgDistrict,
             'orgType' => $orgType,
             'orgFlag' => $orgFlag,
@@ -216,6 +253,27 @@ switch ($page) {
             'orgUpdated' => $pdo->query("SELECT MAX(updated_at) FROM edu_orgs WHERE source = 'zabedu'")->fetchColumn() ?: null,
             'unmatched' => $unmatched,
         ]);
+        break;
+    case 'org-requests':
+        if (!is_admin($user)) redirect('/');
+        $oarTab = ($_GET['tab'] ?? '') === 'done' ? 'done' : 'pending';
+        render('org_requests', [
+            'user' => $user,
+            'title' => 'Доступ образовательных организаций',
+            'subtitle' => 'Заявки ответственных от ОО: после подтверждения ответственный видит обучение сотрудников своей организации',
+            'active' => '/?page=dicts',
+            'view' => 'org_requests',
+            'oarTab' => $oarTab,
+            'requests' => org_access_list($pdo, $oarTab),
+        ]);
+        break;
+    case 'org':
+        $org = edu_org_get($pdo, (string)($_GET['id'] ?? ''));
+        if (!$org || !user_can_view_org($pdo, $user, (string)$org['id'])) {
+            flash_set('danger', 'Организация не найдена или нет доступа');
+            redirect('/');
+        }
+        require __DIR__ . '/pages/_org_controller.php';
         break;
     case 'dicts':
         if (!is_admin($user)) redirect('/');

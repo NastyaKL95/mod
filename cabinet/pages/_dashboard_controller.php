@@ -15,6 +15,21 @@ if ($user['ws'] === 'learn') {
     return;
 }
 
+if ($user['ws'] === 'org') {
+    $repOrgs = user_rep_orgs($pdo, (string)$user['id']);
+    $org = $repOrgs[0] ?? null;
+    foreach ($repOrgs as $ro) {
+        if ($ro['id'] === (string)($_GET['org'] ?? '')) {
+            $org = $ro;
+        }
+    }
+    if ($org) {
+        $orgDashboard = true;
+        require __DIR__ . '/_org_controller.php';
+        return;
+    }
+}
+
 if ($user['ws'] === 'teach') {
     render('dashboard_teacher', [
         'user' => $user,

@@ -19,6 +19,13 @@ try {
         echo json_encode($r, JSON_UNESCAPED_UNICODE);
         exit;
     }
+    if ((string)post('do') === 'search') {
+        $r = edu_orgs_import_search($pdo);
+        audit($pdo, $user, 'dict.update', sprintf('Образовательные организации из Сетевого Города: в списке %d, новых %d, обновлено %d, переименовано %d, пропало %d',
+            $r['total'], $r['added'], $r['updated'], $r['renamed'], $r['missing']));
+        echo json_encode($r + ['count' => edu_orgs_count($pdo)], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if ((string)post('do') === 'provinces') {
         echo json_encode(['provinces' => sg_provinces()], JSON_UNESCAPED_UNICODE);
         exit;

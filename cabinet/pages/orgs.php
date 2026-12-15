@@ -8,25 +8,30 @@ $types = ['Дошкольное образование', 'Общеобразов
     <div class="org-import">
       <div>
         <h3 style="margin:0 0 .3rem">Загрузка из «Сетевого Города»</h3>
-        <p class="muted" style="margin:0">Справочник школ, детских садов и учреждений доп. образования берётся из публичной формы входа
-          <a href="https://region.zabedu.ru/" target="_blank" rel="noopener">region.zabedu.ru</a> (районы → населённые пункты → организации), без логина.
+        <p class="muted" style="margin:0">Школы, детские сады и учреждения доп. образования с кодом, ИНН, ОГРН и адресом берутся одним запросом из публичного поиска
+          <a href="https://region.zabedu.ru/" target="_blank" rel="noopener">region.zabedu.ru</a>, без логина. «Полная сверка» дополнительно обходит районы и населённые пункты формы входа и уточняет тип организации (дольше, до часа).
           Повторная загрузка ничего не удаляет: обновляет названия (прежние сохраняются), добавляет новые, а исчезнувшие из Сетевого Города помечает и оставляет в справочнике. Скрытые вами организации и введённые вручную ИНН не затираются.</p>
-        <p class="hint" style="margin:.4rem 0 0">Сейчас в справочнике: <b><?= (int)$orgTotal ?></b><?= $orgSample ? ' (встроенный пример — школы Читы; загрузите полный список)' : '' ?><?= $orgUpdated ? ', последнее обновление ' . h(format_date(substr((string)$orgUpdated, 0, 10))) : '' ?>.
-          Из консоли: <code>php cli/import_schools.php</code></p>
+        <p class="hint" style="margin:.4rem 0 0">Сейчас в справочнике: <b><?= (int)$orgTotal ?></b><?= $orgSample ? ' (встроенный пример — школы Читы; загрузите полный список)' : '' ?><?= $orgSearchAt ? ', загружено ' . h(format_date(substr((string)$orgSearchAt, 0, 10))) : ($orgUpdated ? ', последнее обновление ' . h(format_date(substr((string)$orgUpdated, 0, 10))) : '') ?>.
+          Из консоли: <code>php cli/import_schools.php</code> (полная сверка — <code>--full</code>)</p>
       </div>
-      <form id="org-import-form" method="post" action="<?= h(url_for('/actions/orgs_import.php')) ?>" data-org-import>
-        <button class="btn btn-primary" type="submit">Загрузить / обновить</button>
-      </form>
+      <div class="org-import-btns">
+        <form method="post" action="<?= h(url_for('/actions/orgs_import.php')) ?>" data-org-quick>
+          <button class="btn btn-primary" type="submit">Загрузить / обновить</button>
+        </form>
+        <form id="org-import-form" method="post" action="<?= h(url_for('/actions/orgs_import.php')) ?>" data-org-import>
+          <button class="btn btn-ghost btn-sm" type="submit">Полная сверка по районам</button>
+        </form>
+      </div>
     </div>
     <div class="org-openapi">
       <div>
-        <b>ИНН и реквизиты (OpenAPI Сетевого Города):</b>
+        <b>Дополнительные реквизиты (OpenAPI Сетевого Города):</b>
         <?php if ($openapiOn): ?>
           <span class="badge ok">подключено</span> без ИНН: <?= (int)$orgNoInn ?>. Реквизиты подтягиваются при загрузке и раз в 30 дней обновляются.
         <?php else: ?>
-          <span class="badge warn">нет токена</span> Список организаций грузится и без него, а ИНН, ОГРН, КПП и статус (ликвидирована, закрыта) отдаёт только OpenAPI
+          <span class="badge warn">нет токена</span> Список, ИНН, ОГРН и адрес грузятся и без него, а КПП, полное название и статус (ликвидирована, закрыта) отдаёт только OpenAPI
           (<code>/api/openapi/educorgs/{id}</code>) по токену от оператора Сетевого Города. Токен укажите в <code>config/config.local.php</code>:
-          <code>'zabedu_openapi' => ['token' => '…']</code>. Пока ИНН можно вписать вручную в таблице.
+          <code>'zabedu_openapi' => ['token' => '…']</code>. Без ИНН сейчас: <?= (int)$orgNoInn ?> — его можно вписать вручную в таблице.
         <?php endif; ?>
       </div>
       <?php if ($openapiOn): ?>
@@ -84,6 +89,7 @@ $types = ['Дошкольное образование', 'Общеобразов
         <option value="">Все записи</option>
         <option value="noinn" <?= $orgFlag === 'noinn' ? 'selected' : '' ?>>Без ИНН</option>
         <option value="missing" <?= $orgFlag === 'missing' ? 'selected' : '' ?>>Нет в Сетевом Городе (<?= (int)$orgMissing ?>)</option>
+        <option value="reps" <?= $orgFlag === 'reps' ? 'selected' : '' ?>>С ответственными (<?= (int)$orgWithReps ?>)</option>
       </select>
       <select name="type"><option value="">Все типы</option><?php foreach ($types as $t): ?><option <?= $orgType === $t ? 'selected' : '' ?>><?= h($t) ?></option><?php endforeach; ?></select>
       <button class="btn" type="submit">Найти</button>
@@ -94,14 +100,15 @@ $types = ['Дошкольное образование', 'Общеобразов
       <?php foreach ($pg['rows'] as $o): ?>
         <tr class="<?= $o['active'] ? '' : 'is-off' ?>">
           <td>
-            <span class="t-strong"><?= h($o['name']) ?></span>
+            <a class="t-strong link" href="<?= h(url_for('/?page=org&id=' . urlencode($o['id']))) ?>"><?= h($o['name']) ?></a>
+            <?php if ((int)$o['reps']): ?><span class="badge info" title="Ответственные от организации">ответственных: <?= (int)$o['reps'] ?></span><?php endif; ?>
             <?php if ($o['full_name'] !== '' && $o['full_name'] !== $o['name']): ?><div class="hint"><?= h($o['full_name']) ?></div><?php endif; ?>
             <?php if ($o['missing_since']): ?><div><span class="badge warn">нет в Сетевом Городе с <?= h(format_date($o['missing_since'])) ?></span></div><?php endif; ?>
             <?php if ($o['sg_status'] !== '' && $o['sg_status'] !== 'Functions'): ?><div><span class="badge <?= sg_org_status_closed($o['sg_status']) ? 'danger' : 'warn' ?>"><?= h(sg_org_status_label($o['sg_status'])) ?></span></div><?php endif; ?>
             <?php if ((string)$o['old_names'] !== ''): ?><details class="org-old"><summary>прежние названия</summary><?= nl2br(h($o['old_names'])) ?></details><?php endif; ?>
           </td>
           <td><?= h($o['district'] ?: '—') ?><?= $o['sg_province'] !== '' && $o['district'] === '' ? '<div class="hint">' . h($o['sg_province']) . '</div>' : '' ?></td>
-          <td><?= h($o['city'] ?: '—') ?></td>
+          <td><?= h($o['city'] ?: '—') ?><?php if ($o['address'] !== '' && $o['address'] !== $o['city']): ?><div class="hint"><?= h($o['address']) ?></div><?php endif; ?></td>
           <td><?= h($o['org_type'] ?: '—') ?></td>
           <td>
             <form method="post" action="<?= h(url_for('/actions/orgs_save.php')) ?>" class="inline-form org-inn">

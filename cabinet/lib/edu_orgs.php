@@ -299,7 +299,7 @@ function edu_orgs_import_province(PDO $pdo, int $pid, string $provinceName, arra
     return $stats;
 }
 
-function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $district, string $provinceName, ?array $details, array &$stats): void
+function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $district, string $provinceName, ?array $details, array &$stats, bool $fullDetails = true): void
 {
     $now = date('Y-m-d H:i:s');
     if (!$row) {
@@ -308,7 +308,7 @@ function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $d
             ->execute([new_id('org_'), $ext, $f['name'], $district, $provinceName, $f['city'], $f['type'],
                 $details && sg_org_status_closed($details['sg_status']) ? 0 : 1, $now, $now,
                 $details['inn'] ?? '', $details['ogrn'] ?? '', $details['kpp'] ?? '', $details['full_name'] ?? '', $details['sg_status'] ?? '',
-                $details ? $now : null]);
+                $details && $fullDetails ? $now : null]);
         $stats['added']++;
         return;
     }
@@ -321,7 +321,7 @@ function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $d
         'ext_id' => $ext,
         'name' => $f['name'],
         'district' => $district !== '' ? $district : (string)$row['district'],
-        'sg_province' => $provinceName,
+        'sg_province' => $provinceName !== '' ? $provinceName : (string)$row['sg_province'],
         'city' => $f['city'],
         'org_type' => $f['type'],
         'source' => $row['source'] === 'manual' ? 'manual' : 'zabedu',
@@ -336,7 +336,9 @@ function edu_org_save_found(PDO $pdo, ?array $row, int $ext, array $f, string $d
                 $set[$k] = $details[$k];
             }
         }
-        $set['details_at'] = $now;
+        if ($fullDetails) {
+            $set['details_at'] = $now;
+        }
         if (sg_org_status_closed($details['sg_status'])) {
             $set['active'] = 0;
         }
@@ -401,6 +403,100 @@ function edu_orgs_refresh_details(PDO $pdo, int $limit = 200): array
         $done++;
     }
     return ['done' => $done, 'left' => max(0, count($rows) - $done), 'errors' => $errors];
+}
+
+/**
+ * Быстрая загрузка: публичный поиск Сетевого Города (/webapi/schools/search?withAddress=true) одним запросом
+ * отдаёт все организации с кодом, ИНН, ОГРН и адресом. Правила те же, что и при обходе по районам: ничего не удаляется,
+ * прежние названия сохраняются, ручной ИНН не стирается, пропавшие помечаются.
+ * Возвращает ['total', 'added', 'updated', 'renamed', 'missing', 'with_inn'].
+ */
+function edu_orgs_import_search(PDO $pdo, int $minTotal = 100): array
+{
+    $list = sg_get_json('/webapi/schools/search', ['withAddress' => 'true'], 3, 60);
+    $items = [];
+    foreach ($list as $o) {
+        if (is_array($o) && (int)($o['id'] ?? 0) > 0 && trim((string)($o['shortName'] ?? $o['name'] ?? '')) !== '') {
+            $items[(int)$o['id']] = $o;
+        }
+    }
+    if (count($items) < $minTotal) {
+        throw new RuntimeException('Сетевой Город вернул неполный список (' . count($items) . ' организаций), справочник не изменён');
+    }
+    $byCity = [];
+    foreach ($pdo->query("SELECT ext_id, district, sg_province, city FROM edu_orgs WHERE ext_id IS NOT NULL AND district <> ''") as $r) {
+        if (isset($items[(int)$r['ext_id']])) {
+            $byCity[(int)$items[(int)$r['ext_id']]['cityId']] = $r;
+        }
+    }
+    $foundIds = implode(',', array_keys($items));
+    $byExt = $pdo->prepare('SELECT * FROM edu_orgs WHERE ext_id = ?');
+    $byInn = $pdo->prepare("SELECT * FROM edu_orgs WHERE inn = ? AND inn <> '' AND (ext_id IS NULL OR ext_id NOT IN ($foundIds)) ORDER BY ext_id IS NULL LIMIT 1");
+    $byName = $pdo->prepare('SELECT * FROM edu_orgs WHERE ext_id IS NULL AND name = ? AND district = ? LIMIT 1');
+    $stats = ['total' => count($items), 'added' => 0, 'updated' => 0, 'renamed' => 0, 'missing' => 0, 'with_inn' => 0];
+    foreach ($items as $ext => $o) {
+        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($o['shortName'] ?? $o['name'])));
+        $address = mb_substr(trim((string)($o['address'] ?? '')), 0, 500);
+        $inn = substr(preg_replace('/\D/', '', (string)($o['inn'] ?? '')), 0, 12);
+        $ogrn = substr(preg_replace('/\D/', '', (string)($o['ogrn'] ?? '')), 0, 15);
+        $known = $byCity[(int)($o['cityId'] ?? 0)] ?? null;
+        $district = $known['district'] ?? sg_district_for_address($pdo, $address);
+        $city = $known['city'] ?? trim((string)(explode(',', $address, 2)[1] ?? ''));
+        $byExt->execute([$ext]);
+        $row = $byExt->fetch() ?: null;
+        if (!$row && $inn !== '') {
+            $byInn->execute([$inn]);
+            $row = $byInn->fetch() ?: null;
+        }
+        if (!$row) {
+            $byName->execute([$name, $district]);
+            $row = $byName->fetch() ?: null;
+        }
+        $f = ['name' => $name, 'city' => $row['city'] ?? $city, 'type' => ($row['org_type'] ?? '') !== '' ? $row['org_type'] : edu_org_type_guess($name)];
+        $details = ['inn' => $inn, 'ogrn' => $ogrn, 'kpp' => '', 'full_name' => '', 'sg_status' => ''];
+        $province = (string)($row['sg_province'] ?? $known['sg_province'] ?? '');
+        edu_org_save_found($pdo, $row, $ext, $f, $row && $row['district'] !== '' ? (string)$row['district'] : $district, $province, $details, $stats, false);
+        $pdo->prepare('UPDATE edu_orgs SET address = ? WHERE ext_id = ?')->execute([$address, $ext]);
+        if ($inn !== '') {
+            $stats['with_inn']++;
+        }
+    }
+    $mark = $pdo->query("UPDATE edu_orgs SET missing_since = CURDATE() WHERE source = 'zabedu' AND missing_since IS NULL AND (ext_id IS NULL OR ext_id NOT IN ($foundIds))");
+    $stats['missing'] = $mark->rowCount();
+    edu_orgs_retire_sample($pdo);
+    $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['edu_orgs.search_at', date('Y-m-d H:i:s')]);
+    return $stats;
+}
+
+/** «Читинский р-он, пгт. Атамановка» / «г. Чита» / «п. Горный» → район кабинета. */
+function sg_district_for_address(PDO $pdo, string $address): string
+{
+    $head = trim((string)explode(',', $address, 2)[0]);
+    if (preg_match('/^г\.\s*Чита$/u', $head)) {
+        return sg_district_for_province($pdo, 'Городской округ город Чита');
+    }
+    if (preg_match('/Горный/u', $head)) {
+        return sg_district_for_province($pdo, 'Городской округ Горный');
+    }
+    if (preg_match('/^(.+?)\s+р-?он$/u', $head, $m)) {
+        return sg_district_for_province($pdo, 'Муниципальный район ' . $m[1]);
+    }
+    return '';
+}
+
+function edu_org_type_guess(string $name): string
+{
+    $n = mb_strtolower($name);
+    if (preg_match('/д\/с|детск\w* сад|доу\b|ясли/u', $n)) {
+        return 'Дошкольное образование';
+    }
+    if (preg_match('/\bдо\b|ддт|цдт|дшт|дюсш|дом детск|дополнит|центр детск|станция юн/u', $n)) {
+        return 'Дополнительное образование детей';
+    }
+    if (preg_match('/сош|оош|нош|школ|гимназ|лице|кадет|интернат|цо\b|центр образования/u', $n)) {
+        return 'Общеобразовательная';
+    }
+    return '';
 }
 
 function edu_org_get(PDO $pdo, string $id): ?array

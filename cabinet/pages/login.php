@@ -11,6 +11,7 @@
     <button class="btn btn-primary btn-block" type="submit">Войти</button>
   </form>
   <div class="auth-sep">Нет аккаунта? <a class="link" href="<?= h(url_for('/?page=register')) ?>">Регистрация слушателя</a></div>
+  <div class="auth-sep" style="margin-top:.4rem">Ответственный от школы или детского сада? <a class="link" href="<?= h(url_for('/?page=org-access')) ?>">Доступ для образовательных организаций</a></div>
   <?php if (demo_data_loaded($pdo)): ?>
   <div class="demo-box">
     <strong>Демо-доступ</strong> <span class="muted">· пароль demo1234</span><br>

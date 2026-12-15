@@ -8,6 +8,7 @@
     var form = box.closest('form');
     var districtField = form ? form.querySelector('[name="' + (box.getAttribute('data-district-field') || 'district') + '"]') : null;
     var src = box.getAttribute('data-src');
+    var strict = box.hasAttribute('data-strict');
     var timer = null;
     var seq = 0;
     var items = [];
@@ -19,6 +20,7 @@
     }
 
     function choose(item) {
+      input.setCustomValidity('');
       input.value = item.name;
       hidden.value = item.id;
       box.classList.add('is-picked');
@@ -32,7 +34,9 @@
       if (!list.length) {
         var empty = document.createElement('div');
         empty.className = 'org-empty';
-        empty.textContent = query ? 'В справочнике не найдено — оставьте название как ввели' : 'Нет организаций в справочнике для выбранного района';
+        empty.textContent = strict
+          ? (query ? 'Не найдено. Проверьте район или введите часть названия либо ИНН' : 'Выберите район и начните вводить название')
+          : (query ? 'В справочнике не найдено — оставьте название как ввели' : 'Нет организаций в справочнике для выбранного района');
         drop.appendChild(empty);
       }
       list.forEach(function (item, i) {
@@ -86,6 +90,16 @@
       else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); choose(items[active]); }
       else if (e.key === 'Escape') { close(); }
     });
+    if (strict && form) {
+      form.addEventListener('submit', function (e) {
+        if (!hidden.value) {
+          e.preventDefault();
+          input.setCustomValidity('Выберите организацию из списка подсказок');
+          input.reportValidity();
+        }
+      });
+      input.addEventListener('input', function () { input.setCustomValidity(''); });
+    }
     if (districtField) {
       districtField.addEventListener('change', function () {
         if (hidden.value) {
@@ -125,6 +139,32 @@
             })
             .catch(function (err) { out.textContent = 'Обновлено ' + total + '. Ошибка: ' + err.message; btn.disabled = false; });
         })();
+      });
+    }
+
+    var quickForm = document.querySelector('form[data-org-quick]');
+    if (quickForm) {
+      quickForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = quickForm.querySelector('button');
+        var box = document.querySelector('[data-org-progress]');
+        var st = document.querySelector('[data-org-status]');
+        var tok = quickForm.querySelector('input[name="_csrf"]');
+        var fd = new FormData();
+        if (tok) fd.append('_csrf', tok.value);
+        fd.append('do', 'search');
+        btn.disabled = true;
+        box.hidden = false;
+        st.textContent = 'Загружаю список организаций из Сетевого Города…';
+        fetch(quickForm.action, { method: 'POST', body: fd, credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .then(function (r) {
+            if (r.error) throw new Error(r.error);
+            st.textContent = 'Готово: в Сетевом Городе ' + r.total + ' организаций (с ИНН ' + r.with_inn + '). Новых ' + r.added + ', обновлено ' + r.updated
+              + ', переименовано ' + r.renamed + ', пропало ' + r.missing + '. Обновляю страницу…';
+            setTimeout(function () { location.reload(); }, 1500);
+          })
+          .catch(function (err) { st.textContent = 'Ошибка: ' + err.message + '. Повторите позже или запустите полную сверку.'; btn.disabled = false; });
       });
     }
 
