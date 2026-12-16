@@ -78,6 +78,35 @@ switch ($page) {
         ]);
         break;
 
+    case 'state-task':
+        if (!can_oversee($user)) redirect('/');
+        $years = state_task_years($pdo);
+        $stYear = (int)($_GET['year'] ?? date('Y'));
+        if ($stYear < 2000 || $stYear > 2100) {
+            $stYear = (int)date('Y');
+        }
+        if (!in_array($stYear, $years, true)) {
+            $years[] = $stYear;
+            rsort($years);
+        }
+        $stKind = (string)($_GET['kind'] ?? '');
+        $prevPlan = state_task_plan($pdo, $stYear - 1);
+        render('state_task', [
+            'user' => $user,
+            'title' => 'Выполнение госзадания',
+            'subtitle' => 'План и факт по слушателям и человеко-часам: курсы с финансированием «госзадание»',
+            'active' => '/?page=state-task',
+            'view' => 'state_task',
+            'years' => $years,
+            'metric' => ($_GET['metric'] ?? '') === 'h' ? 'h' : 'l',
+            'st' => state_task_collect($pdo, $stYear, isset(state_task_kinds()[$stKind]) ? $stKind : ''),
+            'plan' => state_task_plan($pdo, $stYear),
+            'planMeta' => state_task_plan_meta($pdo, $stYear),
+            'prevHasPlan' => (bool)array_filter(array_merge(...array_values(array_map('array_values', $prevPlan))), static function ($c) { return $c['listeners'] || $c['person_hours']; }),
+            'canEditPlan' => can_oversee($user),
+        ]);
+        break;
+
     case 'registry':
         if (!can_print($user)) redirect('/');
         $filters = registry_filters_from_request();
