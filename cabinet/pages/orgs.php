@@ -63,6 +63,19 @@ $types = ['Дошкольное образование', 'Общеобразов
   </div>
   <?php endif; ?>
 
+  <div class="panel panel-pad" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:center">
+    <div>
+      <h3 style="margin:0 0 .3rem">Проверка названий</h3>
+      <p class="muted" style="margin:0;max-width:44rem">Ищет латинские буквы вместо кириллицы, слипшееся «№», опечатки вроде «детскаий», незакрытые кавычки.
+        Короткое или «Реорганизация…» автоматом не трогает — такие остаются в фильтре «Ошибки в названии» для правки вручную.</p>
+    </div>
+    <form method="post" action="<?= h(url_for('/actions/orgs_save.php')) ?>">
+      <input type="hidden" name="_return" value="<?= h($ret) ?>">
+      <input type="hidden" name="do" value="fix_names">
+      <button class="btn btn-soft" type="submit">Исправить очевидные</button>
+    </form>
+  </div>
+
   <details class="panel drawer">
     <summary>Добавить организацию вручную</summary>
     <div class="drawer-body">
@@ -90,6 +103,7 @@ $types = ['Дошкольное образование', 'Общеобразов
         <option value="noinn" <?= $orgFlag === 'noinn' ? 'selected' : '' ?>>Без ИНН</option>
         <option value="missing" <?= $orgFlag === 'missing' ? 'selected' : '' ?>>Нет в Сетевом Городе (<?= (int)$orgMissing ?>)</option>
         <option value="reps" <?= $orgFlag === 'reps' ? 'selected' : '' ?>>С ответственными (<?= (int)$orgWithReps ?>)</option>
+        <option value="names" <?= $orgFlag === 'names' ? 'selected' : '' ?>>Ошибки в названии (<?= (int)$orgNameReview ?>)</option>
       </select>
       <select name="type"><option value="">Все типы</option><?php foreach ($types as $t): ?><option <?= $orgType === $t ? 'selected' : '' ?>><?= h($t) ?></option><?php endforeach; ?></select>
       <button class="btn" type="submit">Найти</button>
@@ -102,10 +116,24 @@ $types = ['Дошкольное образование', 'Общеобразов
           <td>
             <a class="t-strong link" href="<?= h(url_for('/?page=org&id=' . urlencode($o['id']))) ?>"><?= h($o['name']) ?></a>
             <?php if ((int)$o['reps']): ?><span class="badge info" title="Ответственные от организации">ответственных: <?= (int)$o['reps'] ?></span><?php endif; ?>
+            <?php
+            $issueLabels = edu_org_name_issue_labels();
+            foreach ($o['name_issues'] ?? [] as $code):
+                if (isset($issueLabels[$code])): ?>
+              <span class="badge warn" title="Замечание по названию"><?= h($issueLabels[$code]) ?></span>
+            <?php endif; endforeach; ?>
             <?php if ($o['full_name'] !== '' && $o['full_name'] !== $o['name']): ?><div class="hint"><?= h($o['full_name']) ?></div><?php endif; ?>
             <?php if ($o['missing_since']): ?><div><span class="badge warn">нет в Сетевом Городе с <?= h(format_date($o['missing_since'])) ?></span></div><?php endif; ?>
             <?php if ($o['sg_status'] !== '' && $o['sg_status'] !== 'Functions'): ?><div><span class="badge <?= sg_org_status_closed($o['sg_status']) ? 'danger' : 'warn' ?>"><?= h(sg_org_status_label($o['sg_status'])) ?></span></div><?php endif; ?>
             <?php if ((string)$o['old_names'] !== ''): ?><details class="org-old"><summary>прежние названия</summary><?= nl2br(h($o['old_names'])) ?></details><?php endif; ?>
+            <?php if (!empty($o['name_issues'])): ?>
+              <form method="post" action="<?= h(url_for('/actions/orgs_save.php')) ?>" class="inline-form" style="margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center">
+                <input type="hidden" name="_return" value="<?= h($ret) ?>">
+                <input type="hidden" name="do" value="rename"><input type="hidden" name="id" value="<?= h($o['id']) ?>">
+                <input class="input input-sm" name="name" value="<?= h($o['name']) ?>" maxlength="500" style="min-width:min(100%,22rem);flex:1">
+                <button class="btn btn-sm" type="submit">Сохранить название</button>
+              </form>
+            <?php endif; ?>
           </td>
           <td><?= h($o['district'] ?: '—') ?><?= $o['sg_province'] !== '' && $o['district'] === '' ? '<div class="hint">' . h($o['sg_province']) . '</div>' : '' ?></td>
           <td><?= h($o['city'] ?: '—') ?><?php if ($o['address'] !== '' && $o['address'] !== $o['city']): ?><div class="hint"><?= h($o['address']) ?></div><?php endif; ?></td>

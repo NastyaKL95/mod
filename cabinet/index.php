@@ -261,6 +261,22 @@ switch ($page) {
         }
         $stmt = $pdo->prepare('SELECT edu_orgs.*, (SELECT COUNT(*) FROM org_reps r WHERE r.org_id = edu_orgs.id) AS reps FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
         $stmt->execute($args);
+        $orgRows = $stmt->fetchAll();
+        foreach ($orgRows as &$orgRow) {
+            $orgRow['name_issues'] = edu_org_name_issues((string)$orgRow['name']);
+        }
+        unset($orgRow);
+        $orgNameReview = 0;
+        foreach ($pdo->query('SELECT name FROM edu_orgs') as $nr) {
+            if (edu_org_name_needs_review((string)$nr['name'])) {
+                $orgNameReview++;
+            }
+        }
+        if ($orgFlag === 'names') {
+            $orgRows = array_values(array_filter($orgRows, static function ($o) {
+                return edu_org_name_needs_review((string)$o['name']);
+            }));
+        }
         $unmatched = $pdo->query("SELECT MIN(id) AS id, sg_province, COUNT(*) AS n FROM edu_orgs WHERE district = '' AND sg_province <> '' GROUP BY sg_province ORDER BY sg_province")->fetchAll();
         render('orgs', [
             'user' => $user,
@@ -268,11 +284,12 @@ switch ($page) {
             'subtitle' => 'Справочник мест работы слушателей: выбор в заявлении и статистика по организациям',
             'active' => '/?page=dicts',
             'view' => 'orgs',
-            'pg' => paginate(list_filter($stmt->fetchAll(), ['name', 'city', 'sg_province', 'inn', 'full_name', 'old_names']), 50),
+            'pg' => paginate(list_filter($orgRows, ['name', 'city', 'sg_province', 'inn', 'full_name', 'old_names']), 50),
             'openapiOn' => sg_openapi_enabled(),
             'orgNoInn' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE active = 1 AND inn = ''")->fetchColumn(),
             'orgMissing' => (int)$pdo->query('SELECT COUNT(*) FROM edu_orgs WHERE missing_since IS NOT NULL')->fetchColumn(),
             'orgWithReps' => (int)$pdo->query('SELECT COUNT(DISTINCT org_id) FROM org_reps')->fetchColumn(),
+            'orgNameReview' => $orgNameReview,
             'orgSearchAt' => $pdo->query("SELECT v FROM app_meta WHERE k = 'edu_orgs.search_at'")->fetchColumn() ?: null,
             'orgDistrict' => $orgDistrict,
             'orgType' => $orgType,

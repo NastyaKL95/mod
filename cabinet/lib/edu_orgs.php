@@ -251,7 +251,7 @@ function edu_orgs_import_province(PDO $pdo, int $pid, string $provinceName, arra
             }
             foreach (sg_loginform_items(['pid' => $pid, 'cn' => $cn, 'sft' => $sft], 'sft') as $school) {
                 $ext = (int)$school['id'];
-                $name = trim((string)preg_replace('/\s+/u', ' ', (string)$school['name']));
+                $name = edu_org_name_normalize((string)$school['name']);
                 if ($ext > 0 && $name !== '') {
                     $found[$ext] = ['name' => $name, 'city' => (string)$city['name'], 'type' => sg_org_type($sft, (string)$func['name'])];
                 }
@@ -435,7 +435,7 @@ function edu_orgs_import_search(PDO $pdo, int $minTotal = 100): array
     $byName = $pdo->prepare('SELECT * FROM edu_orgs WHERE ext_id IS NULL AND name = ? AND district = ? LIMIT 1');
     $stats = ['total' => count($items), 'added' => 0, 'updated' => 0, 'renamed' => 0, 'missing' => 0, 'with_inn' => 0];
     foreach ($items as $ext => $o) {
-        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($o['shortName'] ?? $o['name'])));
+        $name = edu_org_name_normalize((string)($o['shortName'] ?? $o['name']));
         $address = mb_substr(trim((string)($o['address'] ?? '')), 0, 500);
         $inn = substr(preg_replace('/\D/', '', (string)($o['inn'] ?? '')), 0, 12);
         $ogrn = substr(preg_replace('/\D/', '', (string)($o['ogrn'] ?? '')), 0, 15);
@@ -482,6 +482,154 @@ function sg_district_for_address(PDO $pdo, string $address): string
         return sg_district_for_province($pdo, 'Муниципальный район ' . $m[1]);
     }
     return '';
+}
+
+/**
+ * Приводит название организации к аккуратному виду без потери смысла:
+ * пробелы, латинские «с.»/«О» вместо кириллицы, пробел перед «№», частые опечатки, кавычки.
+ */
+function edu_org_name_normalize(string $name): string
+{
+    $name = trim(preg_replace('/\s+/u', ' ', $name));
+    if ($name === '') {
+        return '';
+    }
+    // Латинская c. перед названием населённого пункта → кириллическая с.
+    $name = preg_replace('/(?<=^|[\s(])c\.(?=\s*\p{Cyrillic})/u', 'с.', $name);
+    // Латинская O в сокращениях ООШ / СОШ / НОШ
+    $name = preg_replace('/(?<=^|[^A-Za-z])O(?=ОШ)/u', 'О', $name);
+    $name = preg_replace('/(?<=[СсНн])O(?=Ш)/u', 'О', $name);
+    // Пробел перед № после буквы/цифры: СОШ№6 → СОШ №6
+    $name = preg_replace('/(?<=\p{L}|\p{N})№/u', ' №', $name);
+    // Пробел после № перед буквой: №сад → № сад
+    $name = preg_replace('/№(?=\p{L})/u', '№ ', $name);
+    $name = preg_replace('/\s+/u', ' ', $name);
+    // Частые опечатки
+    $typos = [
+        'детскаий' => 'детский',
+        'Детскаий' => 'Детский',
+        'образовния' => 'образования',
+        'общеобразовтаельная' => 'общеобразовательная',
+        'общеобразовательня' => 'общеобразовательная',
+    ];
+    $name = strtr($name, $typos);
+    // Смешение «ёлочки» и прямой кавычки в одной паре: «Текст" / "Текст»
+    // Не трогаем текст, где внутри уже есть другие кавычки.
+    $name = preg_replace('/«([^»"«]+)"/u', '«$1»', $name);
+    $name = preg_replace('/"([^»"«]+)»/u', '«$1»', $name);
+    // Вложенные прямые кавычки у прозвища сада/школы:
+    // МДОУ "Судунтуйский детский сад "Ургы" → МДОУ "Судунтуйский детский сад «Ургы»"
+    // Не трогаем два независимых фрагмента в кавычках («А» с/п «Б»).
+    $nickOk = static function (string $s): bool {
+        $s = trim($s);
+        return $s !== '' && mb_strlen($s) <= 40 && preg_match('/^\p{L}/u', $s)
+            && mb_strpos($s, ' с/п ') === false && !preg_match('/^[-–—]/u', $s);
+    };
+    if (preg_match('/^([^"]*)"([^"]+)[[:space:]]+"([^"]+)"$/u', $name, $m) && $nickOk($m[3])) {
+        $name = $m[1] . '"' . rtrim($m[2]) . ' «' . trim($m[3]) . '»"';
+    } elseif (preg_match('/^([^"]*)"([^"]+)[[:space:]]+"([^"]+)$/u', $name, $m) && $nickOk($m[3])) {
+        $name = $m[1] . '"' . rtrim($m[2]) . ' «' . trim($m[3]) . '»"';
+    } elseif ((mb_substr_count($name, '"') % 2) === 1) {
+        $name .= '"';
+    }
+    return trim(preg_replace('/\s+/u', ' ', $name));
+}
+
+/**
+ * Замечания по названию для проверки администратором.
+ * Возвращает коды: quotes, reorg, short, cryptic, latin, paren, typo_hint.
+ */
+function edu_org_name_issues(string $name): array
+{
+    $issues = [];
+    $n = trim($name);
+    if ($n === '') {
+        return ['empty'];
+    }
+    if ((mb_substr_count($n, '"') % 2) === 1 || (mb_substr_count($n, '«') !== mb_substr_count($n, '»'))) {
+        $issues[] = 'quotes';
+    }
+    if (preg_match('/^Реорганизация\b/ui', $n)) {
+        $issues[] = 'reorg';
+    }
+    if (mb_strlen($n) <= 12) {
+        $issues[] = 'short';
+    }
+    // Только аббревиатура и номер без слов: АСОШ №5, МДОУ 6, МБОУ УООШ
+    if (preg_match('/^(?:М[АБК]?[БД]?ОУ|ГОУ|ГБОУ|МАОУ|МБОУ|МОУ|МКОУ|МБУДО|ДОУ)\s*(?:[«"]?[А-ЯЁA-Z]{2,8}[»"]?)?\s*(?:№\s*)?\d{0,4}$/u', $n)
+        || preg_match('/^(?:Школа|«Школа»)\s*№?\s*\d+$/u', $n)) {
+        $issues[] = 'cryptic';
+    }
+    if (preg_match('/(?<=^|[\s(])c\.(?=\s*\p{Cyrillic})/u', $n) || preg_match('/(?<=^|[^A-Za-z])O(?=ОШ)/u', $n) || preg_match('/(?<=[СсНн])O(?=Ш)/u', $n)) {
+        $issues[] = 'latin';
+    }
+    if (substr_count($n, '(') !== substr_count($n, ')')) {
+        $issues[] = 'paren';
+    }
+    if (preg_match('/детскаий|образовния|общеобразовтаельная|общеобразовательня/ui', $n)) {
+        $issues[] = 'typo_hint';
+    }
+    if (preg_match('/(?<=\p{L}|\p{N})№|№(?=\p{L})/u', $n)) {
+        $issues[] = 'num_space';
+    }
+    return array_values(array_unique($issues));
+}
+
+function edu_org_name_issue_labels(): array
+{
+    return [
+        'quotes' => 'кавычки',
+        'reorg' => 'в названии «Реорганизация»',
+        'short' => 'слишком короткое',
+        'cryptic' => 'мало слов / одна аббревиатура',
+        'latin' => 'латинские буквы',
+        'paren' => 'скобки',
+        'typo_hint' => 'возможная опечатка',
+        'num_space' => 'нет пробела у №',
+        'empty' => 'пустое',
+    ];
+}
+
+/** Есть ли в названии то, что стоит проверить вручную (после автонормализации). */
+function edu_org_name_needs_review(string $name): bool
+{
+    $fixed = edu_org_name_normalize($name);
+    $left = edu_org_name_issues($fixed);
+    foreach (['reorg', 'short', 'cryptic', 'quotes', 'paren', 'empty'] as $code) {
+        if (in_array($code, $left, true)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Исправляет очевидные ошибки в названиях. Возвращает ['fixed' => N, 'review' => N, 'samples' => [...]].
+ */
+function edu_orgs_fix_names(PDO $pdo): array
+{
+    $rows = $pdo->query('SELECT id, name, district FROM edu_orgs')->fetchAll();
+    $upd = $pdo->prepare('UPDATE edu_orgs SET name = ?, old_names = CONCAT(IFNULL(old_names, \'\'), ?), updated_at = NOW() WHERE id = ?');
+    $fixed = 0;
+    $review = 0;
+    $samples = [];
+    foreach ($rows as $row) {
+        $old = (string)$row['name'];
+        $new = edu_org_name_normalize($old);
+        if ($new !== $old) {
+            $note = "\n" . date('d.m.Y') . ' автоправка: ' . $old;
+            $upd->execute([$new, $note, $row['id']]);
+            $fixed++;
+            if (count($samples) < 25) {
+                $samples[] = ['from' => $old, 'to' => $new, 'district' => $row['district']];
+            }
+            $old = $new;
+        }
+        if (edu_org_name_needs_review($old)) {
+            $review++;
+        }
+    }
+    return ['fixed' => $fixed, 'review' => $review, 'samples' => $samples];
 }
 
 function edu_org_type_guess(string $name): string
