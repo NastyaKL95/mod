@@ -50,6 +50,9 @@ $docs = array_values(array_filter($apps, static function ($a) { return !empty($a
           <div class="t-strong" style="font-size:1.12rem;margin-top:.2rem"><?= h($a['course_title']) ?></div>
         </div>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><?= app_status_badge($a['status']) ?>
+          <?php if ((int)($a['moodle_course_id'] ?? 0) > 0 && moodle_app_wants_access((string)$a['status']) && moodle_configured()): ?>
+            <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="<?= h(url_for('/actions/moodle_go.php?app_id=' . urlencode($a['id']))) ?>">Перейти к обучению ↗</a>
+          <?php endif; ?>
           <?php if (!empty($a['printed_at'])):
             $docWord = ($a['program_kind'] ?? 'ПК') === 'ПП' ? 'диплом' : 'удостоверение';
             $dl = '/actions/my_certificate.php?app_id=' . urlencode($a['id']); ?>

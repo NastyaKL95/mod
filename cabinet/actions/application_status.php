@@ -29,5 +29,11 @@ if (($before['status'] ?? '') !== $status) {
 }
 if ($changes) {
     audit($pdo, $user, 'application.status', ($before['full_name'] ?? '') . ' (курс ' . ($before['course_code'] ?? '') . '): ' . implode(', ', $changes), $courseId, $id);
+    $moodle = moodle_sync_after_change($pdo, $courseId, [$id]);
+    if ($moodle && $moodle['errors']) {
+        flash_set('warn', 'Moodle: ' . implode('; ', array_values($moodle['errors'])));
+    } elseif ($moodle && moodle_summary_text($moodle) !== '') {
+        flash_set('ok', 'Сохранено, ' . moodle_summary_text($moodle));
+    }
 }
 redirect('/?page=course&id=' . urlencode($courseId) . '&tab=listeners');

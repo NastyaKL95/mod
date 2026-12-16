@@ -56,7 +56,7 @@ if ($user['ws'] === 'learn') {
     ];
     if (is_admin($user)) {
         $nv_navGroups['Администрирование'] = [
-            ['/?page=users', 'Пользователи и настройки', ['users', 'user', 'dicts', 'signers', 'templates', 'audit', 'mail'], 'settings'],
+            ['/?page=users', 'Пользователи и настройки', ['users', 'user', 'dicts', 'signers', 'templates', 'audit', 'mail', 'moodle'], 'settings'],
             ['/?page=orgs', 'Организации', ['orgs', 'org', 'org-requests'], 'school', org_access_pending_count($pdo)],
         ];
     }

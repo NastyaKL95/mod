@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '16';
+const SCHEMA_VERSION = '17';
 
 function apply_schema(PDO $pdo): void
 {
@@ -25,11 +25,21 @@ function apply_schema(PDO $pdo): void
         ],
         'courses' => [
             'utp_id' => 'VARCHAR(40) NULL',
+            'moodle_course_id' => 'INT NULL',
+        ],
+        'course_groups' => [
+            'moodle_group_id' => 'INT NULL',
         ],
         'applications' => [
             'registration_number' => 'VARCHAR(64) NULL',
             'issued_at' => 'DATETIME NULL',
             'issued_by' => 'VARCHAR(40) NULL',
+            'moodle_state' => "VARCHAR(16) NOT NULL DEFAULT ''",
+            'moodle_group_id' => 'INT NULL',
+            'moodle_synced_at' => 'DATETIME NULL',
+            'moodle_error' => 'VARCHAR(500) NULL',
+            'moodle_completed_at' => 'DATETIME NULL',
+            'moodle_grade' => 'VARCHAR(64) NULL',
         ],
         'schedule_items' => [
             'room' => 'VARCHAR(100) NULL',
@@ -37,6 +47,7 @@ function apply_schema(PDO $pdo): void
         'users' => [
             'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
             'district' => 'VARCHAR(255) NULL',
+            'moodle_user_id' => 'INT NULL',
         ],
         'edu_orgs' => [
             'inn' => "VARCHAR(12) NOT NULL DEFAULT ''",

@@ -83,6 +83,7 @@ require_once __DIR__ . '/state_task.php';
 require_once __DIR__ . '/numbering.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/frdo.php';
+require_once __DIR__ . '/moodle.php';
 
 try {
     $pdo = db_connect($config['db']);

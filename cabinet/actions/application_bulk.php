@@ -54,6 +54,7 @@ if (!$rows) {
 $labels = app_status_labels();
 $changed = 0;
 $notified = 0;
+$changedIds = [];
 $groupName = 'без группы';
 if ($setGroup && $groupId !== null) {
     $gn = $pdo->prepare('SELECT name FROM course_groups WHERE id = ?');
@@ -81,6 +82,7 @@ foreach ($rows as $row) {
     $params[] = $row['id'];
     $pdo->prepare('UPDATE applications SET ' . implode(', ', $updates) . ' WHERE id = ?')->execute($params);
     $changed++;
+    $changedIds[] = (string)$row['id'];
     if ($setStatus && (string)$row['status'] !== $setStatus) {
         notify_application_status($pdo, (string)$row['id'], $setStatus);
         $notified++;
@@ -88,11 +90,16 @@ foreach ($rows as $row) {
     audit($pdo, $user, 'application.bulk', $row['full_name'] . ' (курс ' . $row['course_code'] . '): ' . implode(', ', $changes), $courseId, $row['id']);
 }
 
+@set_time_limit(300);
+$moodle = moodle_sync_after_change($pdo, $courseId, $changedIds);
+$moodleText = moodle_summary_text($moodle);
+$moodleText = $moodleText !== '' ? '; ' . $moodleText : '';
+
 if ($changed === 0) {
     flash_set('warn', 'Изменений нет — выбранные заявки уже в нужном состоянии');
 } elseif ($setStatus) {
-    flash_set('ok', 'Обновлено заявок: ' . $changed . ' → «' . $labels[$setStatus] . '»' . ($notified ? ', писем: ' . $notified : ''));
+    flash_set($moodle && $moodle['errors'] ? 'warn' : 'ok', 'Обновлено заявок: ' . $changed . ' → «' . $labels[$setStatus] . '»' . ($notified ? ', писем: ' . $notified : '') . $moodleText);
 } else {
-    flash_set('ok', 'Группа «' . $groupName . '» присвоена ' . $changed . ' ' . plural_ru($changed, 'слушателю', 'слушателям', 'слушателям'));
+    flash_set($moodle && $moodle['errors'] ? 'warn' : 'ok', 'Группа «' . $groupName . '» присвоена ' . $changed . ' ' . plural_ru($changed, 'слушателю', 'слушателям', 'слушателям') . $moodleText);
 }
 redirect($back);

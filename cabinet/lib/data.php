@@ -378,7 +378,7 @@ function open_courses(PDO $pdo): array
 
 function user_applications(PDO $pdo, string $userId): array
 {
-    $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, p.kind AS program_kind, c.hours
+    $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, p.kind AS program_kind, c.hours, c.moodle_course_id
         FROM applications a
         JOIN courses c ON c.id=a.course_id
         JOIN programs p ON p.id=c.program_id
