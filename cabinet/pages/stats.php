@@ -81,6 +81,50 @@ $maxOf = static function (array $rows, string $key): float {
     <div class="panel panel-pad empty">За выбранный период завершённых курсов нет. Попробуйте другой период.</div>
   <?php endif; ?>
 
+  <?php
+  $demo = $stats['demographics'] ?? stats_demographics_empty();
+  $demoTotal = (int)$demo['total'];
+  $demoTable = static function (string $title, array $labels, array $counts) use ($demoTotal, $num, $bar, $maxOf): void {
+      $rows = stats_distribution_rows($labels, $counts, $demoTotal);
+      $max = $maxOf($rows, 'count');
+      ?>
+      <div class="panel" style="overflow:hidden">
+        <div class="panel-head"><h3><?= h($title) ?></h3><?php if ($demoTotal): ?><span class="hint">из <?= h($num($demoTotal)) ?> обученных</span><?php endif; ?></div>
+        <?php if ($demoTotal): ?>
+        <div class="table-wrap"><table class="table stats-table">
+          <thead><tr><th>Категория</th><th class="num">Кол-во</th><th style="width:28%"></th><th class="num">Доля</th></tr></thead>
+          <tbody>
+          <?php foreach ($rows as $r): ?>
+            <tr>
+              <td><?= h($r['title']) ?></td>
+              <td class="num t-strong"><?= (int)$r['count'] ?></td>
+              <td><?= $bar($r['count'], $max, 'sage') ?></td>
+              <td class="num"><?= h(number_format($r['percent'], 1, ',', '')) ?>%</td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table></div>
+        <?php else: ?><div class="panel-pad empty">Нет обученных за период</div><?php endif; ?>
+      </div>
+      <?php
+  };
+  ?>
+  <div class="panel panel-pad">
+    <h3 style="margin:0 0 .35rem">Состав слушателей</h3>
+    <p class="hint" style="margin:0">Те же разрезы, что в архиве потоков Moodle: пол, возраст на дату начала курса, стаж в должности и педагогический стаж — по данным заявления обученных слушателей.</p>
+    <?php if ($demoTotal): ?>
+      <p style="margin:.55rem 0 0">Всего обученных в выборке: <b><?= h($num($demoTotal)) ?></b>
+        · М <?= (int)$demo['gender']['male'] ?> / Ж <?= (int)$demo['gender']['female'] ?><?php if ((int)$demo['gender']['unknown']): ?> · не указано <?= (int)$demo['gender']['unknown'] ?><?php endif; ?></p>
+    <?php endif; ?>
+  </div>
+  <div class="grid-2" style="align-items:start">
+    <?php $demoTable('Пол', stats_gender_labels(), $demo['gender']); ?>
+    <?php $demoTable('Возраст', stats_age_labels(), $demo['age']); ?>
+  </div>
+  <div class="grid-2" style="align-items:start">
+    <?php $demoTable('Стаж в должности', stats_experience_labels(), $demo['experience_position']); ?>
+    <?php $demoTable('Педагогический стаж', stats_experience_labels(), $demo['pedagogical_experience']); ?>
+  </div>
 
   <div class="grid-2" style="align-items:start">
     <div class="panel panel-pad">
