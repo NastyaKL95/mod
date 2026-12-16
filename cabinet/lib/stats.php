@@ -91,6 +91,200 @@ function stats_session_kind(string $type): string
     return 'practice';
 }
 
+/** Возрастные группы — как в архиве потоков Moodle (userstatement). */
+function stats_age_bucket_keys(): array
+{
+    return ['under25', '25_34', '35_44', '45_54', '55_plus', 'unknown'];
+}
+
+/** Группы стажа — как в архиве потоков Moodle (userstatement). */
+function stats_experience_bucket_keys(): array
+{
+    return ['under3', '3_5', '5_10', '10_20', '20_plus', 'unknown'];
+}
+
+function stats_age_labels(): array
+{
+    return [
+        'under25' => 'До 25 лет',
+        '25_34' => '25–34 года',
+        '35_44' => '35–44 года',
+        '45_54' => '45–54 года',
+        '55_plus' => '55 лет и старше',
+        'unknown' => 'Не указано',
+    ];
+}
+
+function stats_experience_labels(): array
+{
+    return [
+        'under3' => 'До 3 лет',
+        '3_5' => '3–5 лет',
+        '5_10' => '5–10 лет',
+        '10_20' => '10–20 лет',
+        '20_plus' => 'Более 20 лет',
+        'unknown' => 'Не указано',
+    ];
+}
+
+function stats_gender_labels(): array
+{
+    return ['male' => 'Мужской', 'female' => 'Женский', 'unknown' => 'Не указано'];
+}
+
+/** Пустые счётчики демографии слушателей. */
+function stats_demographics_empty(): array
+{
+    $age = $exp = [];
+    foreach (stats_age_bucket_keys() as $key) {
+        $age[$key] = 0;
+    }
+    foreach (stats_experience_bucket_keys() as $key) {
+        $exp[$key] = 0;
+    }
+    return [
+        'total' => 0,
+        'gender' => ['male' => 0, 'female' => 0, 'unknown' => 0],
+        'age' => $age,
+        'experience_position' => $exp,
+        'pedagogical_experience' => $exp,
+    ];
+}
+
+/** Разобрать число лет из поля стажа заявления. */
+function stats_parse_experience_years($raw): ?int
+{
+    $s = trim((string)$raw);
+    if ($s === '' || $s === '—' || $s === '-') {
+        return null;
+    }
+    $lower = mb_strtolower($s, 'UTF-8');
+    if (preg_match('/^(нет|отсутств|не\s+име)/u', $lower)) {
+        return 0;
+    }
+    if (preg_match('/(\d+)/u', $s, $m)) {
+        return (int)$m[1];
+    }
+    return null;
+}
+
+function stats_experience_to_bucket($raw): string
+{
+    $years = stats_parse_experience_years($raw);
+    if ($years === null) {
+        return 'unknown';
+    }
+    if ($years < 3) {
+        return 'under3';
+    }
+    if ($years < 5) {
+        return '3_5';
+    }
+    if ($years < 10) {
+        return '5_10';
+    }
+    if ($years < 20) {
+        return '10_20';
+    }
+    return '20_plus';
+}
+
+/** Дата рождения из заявления → timestamp (полдень) или 0. */
+function stats_birthdate_timestamp($value): int
+{
+    if ($value === null || $value === '' || $value === 0) {
+        return 0;
+    }
+    if (is_numeric($value)) {
+        $n = (int)$value;
+        return $n > 0 ? $n : 0;
+    }
+    if (is_array($value)) {
+        $d = (int)($value['day'] ?? 0);
+        $m = (int)($value['month'] ?? 0);
+        $y = (int)($value['year'] ?? 0);
+        if ($d < 1 || $m < 1 || $y < 1) {
+            return 0;
+        }
+        $ts = mktime(12, 0, 0, $m, $d, $y);
+        return $ts !== false ? $ts : 0;
+    }
+    if (is_object($value)) {
+        return stats_birthdate_timestamp((array)$value);
+    }
+    $s = trim((string)$value);
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m)) {
+        $ts = mktime(12, 0, 0, (int)$m[2], (int)$m[3], (int)$m[1]);
+        return $ts !== false ? $ts : 0;
+    }
+    if (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $s, $m)) {
+        $ts = mktime(12, 0, 0, (int)$m[2], (int)$m[1], (int)$m[3]);
+        return $ts !== false ? $ts : 0;
+    }
+    return 0;
+}
+
+function stats_age_to_bucket(int $birthTs, int $refTs): string
+{
+    if ($birthTs <= 0 || $refTs <= 0) {
+        return 'unknown';
+    }
+    $age = (int)floor(($refTs - $birthTs) / (365.25 * 24 * 3600));
+    if ($age < 0) {
+        return 'unknown';
+    }
+    if ($age < 25) {
+        return 'under25';
+    }
+    if ($age < 35) {
+        return '25_34';
+    }
+    if ($age < 45) {
+        return '35_44';
+    }
+    if ($age < 55) {
+        return '45_54';
+    }
+    return '55_plus';
+}
+
+/** Учесть обученного слушателя в демографической статистике. */
+function stats_demographics_add(array &$demo, array $statement, int $ageRefTs): void
+{
+    $demo['total']++;
+    $gender = (string)($statement['gender'] ?? '');
+    if ($gender === 'male' || $gender === 'female') {
+        $demo['gender'][$gender]++;
+    } else {
+        $demo['gender']['unknown']++;
+    }
+    $demo['age'][stats_age_to_bucket(stats_birthdate_timestamp($statement['birthdate'] ?? null), $ageRefTs)]++;
+    $demo['experience_position'][stats_experience_to_bucket($statement['experience_position'] ?? '')]++;
+    $demo['pedagogical_experience'][stats_experience_to_bucket($statement['pedagogical_experience'] ?? '')]++;
+}
+
+/**
+ * Строки таблицы распределения: title, count, percent.
+ *
+ * @param array<string,string> $labels
+ * @param array<string,int> $counts
+ * @return list<array{key:string,title:string,count:int,percent:float}>
+ */
+function stats_distribution_rows(array $labels, array $counts, int $total): array
+{
+    $rows = [];
+    foreach ($labels as $key => $title) {
+        $count = (int)($counts[$key] ?? 0);
+        $rows[] = [
+            'key' => $key,
+            'title' => $title,
+            'count' => $count,
+            'percent' => $total > 0 ? round($count / $total * 100, 1) : 0.0,
+        ];
+    }
+    return $rows;
+}
+
 /** Все показатели статистики за период. */
 function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
 {
@@ -142,6 +336,7 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
         $byForm[$key] = ['key' => $key, 'title' => $title, 'courses' => 0, 'trained' => 0, 'person_hours' => 0];
     }
     $totals['ochno'] = $totals['distant'] = $totals['state_task'] = 0;
+    $demographics = stats_demographics_empty();
     $listeners = [];
     foreach ($courses as $c) {
         $p = &$byProgram[$c['program_id']];
@@ -202,6 +397,8 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
             $od['trained']++;
             $od['orgs'][$org] = ($od['orgs'][$org] ?? 0) + 1;
             unset($od);
+            $ageRef = strtotime((string)($c['start_date'] ?: $c['end_date']) . ' 12:00:00') ?: time();
+            stats_demographics_add($demographics, $st, (int)$ageRef);
         } else {
             $totals['expelled']++;
             $byProgram[$c['program_id']]['expelled']++;
@@ -286,6 +483,7 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
         'upcoming' => stats_upcoming($pdo, $f, $managerId),
         'teachers' => array_values($teachers),
         'listeners' => $listeners,
+        'demographics' => $demographics,
     ];
 }
 
@@ -377,6 +575,21 @@ function stats_xlsx(array $s, array $f): string
         ['Выдано документов', $s['totals']['issued']],
         ['Человеко-часов', $s['totals']['person_hours']],
     ];
+    $demo = $s['demographics'] ?? stats_demographics_empty();
+    $demoTotal = (int)$demo['total'];
+    $demographics = [['Показатель', 'Категория', 'Кол-во', 'Доля, %']];
+    foreach (stats_distribution_rows(stats_gender_labels(), $demo['gender'], $demoTotal) as $r) {
+        $demographics[] = ['Пол', $r['title'], $r['count'], $r['percent']];
+    }
+    foreach (stats_distribution_rows(stats_age_labels(), $demo['age'], $demoTotal) as $r) {
+        $demographics[] = ['Возраст', $r['title'], $r['count'], $r['percent']];
+    }
+    foreach (stats_distribution_rows(stats_experience_labels(), $demo['experience_position'], $demoTotal) as $r) {
+        $demographics[] = ['Стаж в должности', $r['title'], $r['count'], $r['percent']];
+    }
+    foreach (stats_distribution_rows(stats_experience_labels(), $demo['pedagogical_experience'], $demoTotal) as $r) {
+        $demographics[] = ['Педагогический стаж', $r['title'], $r['count'], $r['percent']];
+    }
     $programs = [['Программа', 'Вид', 'Курсов', 'Обучено', 'Отчислено', 'Выдано документов', 'Человеко-часов']];
     foreach ($s['by_program'] as $r) {
         $programs[] = [$r['title'], $r['kind'], $r['courses'], $r['trained'], $r['expelled'], $r['issued'], $r['person_hours']];
@@ -436,6 +649,7 @@ function stats_xlsx(array $s, array $f): string
     }
     return xlsx_build([
         ['title' => 'Сводка', 'rows' => $summary, 'widths' => [36, 28]],
+        ['title' => 'Демография', 'rows' => $demographics, 'widths' => [24, 22, 10, 10]],
         ['title' => 'По программам', 'rows' => $programs, 'widths' => [60, 8, 10, 10, 11, 12, 14]],
         ['title' => 'По районам', 'rows' => $districts, 'widths' => [36, 10, 11, 14]],
         ['title' => 'По финансированию', 'rows' => $funding, 'widths' => [30, 10, 10, 14]],
