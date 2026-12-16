@@ -8,6 +8,7 @@ if ($user['ws'] === 'learn') {
         '' => [
             ['/', 'Мои заявки', ['', 'application'], 'clipboard'],
             ['/?page=apply', 'Подать заявку', ['apply'], 'plus'],
+            ['/?page=schedule-plan', 'План-график', ['schedule-plan'], 'calendar'],
         ],
     ];
 } elseif ($user['ws'] === 'org') {
@@ -15,6 +16,7 @@ if ($user['ws'] === 'learn') {
         '' => [
             ['/', 'Моя организация', ['', 'org'], 'school'],
             ['/?page=org-request', 'Добавить организацию', ['org-request'], 'plus'],
+            ['/?page=schedule-plan', 'План-график', ['schedule-plan'], 'calendar'],
         ],
     ];
 } elseif ($user['ws'] === 'teach') {
@@ -48,6 +50,7 @@ if ($user['ws'] === 'learn') {
         ],
         'Документы и отчёты' => [
             ['/?page=reports', 'Отчёты и статистика', ['reports', 'stats', 'state-task'], 'chart'],
+            ['/?page=schedule-plan', 'План-график', ['schedule-plan'], 'calendar'],
             ['/?page=print', 'Печать удостоверений', ['print', 'registry', 'numbering', 'frdo'], 'printer'],
         ],
     ];

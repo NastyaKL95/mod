@@ -77,6 +77,7 @@ require_once __DIR__ . '/pdf.php';
 require_once __DIR__ . '/listener.php';
 require_once __DIR__ . '/edu_orgs.php';
 require_once __DIR__ . '/org_reps.php';
+require_once __DIR__ . '/schedule_plan.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/state_task.php';
 require_once __DIR__ . '/numbering.php';

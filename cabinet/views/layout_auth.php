@@ -14,7 +14,8 @@
     <nav class="main-nav pub-nav">
       <a class="<?= $view === 'landing' ? 'active' : '' ?>" href="<?= h(url_for('/')) ?>">Главная</a>
       <a class="<?= $view === 'open_courses' ? 'active' : '' ?>" href="<?= h(url_for('/?page=open-courses')) ?>">Поиск курсов</a>
-      <a class="<?= $view === 'org_access' ? 'active' : '' ?>" href="<?= h(url_for('/?page=org-access')) ?>">Для школ</a>
+      <a class="<?= $view === 'schedule_plan' ? 'active' : '' ?>" href="<?= h(url_for('/?page=schedule-plan')) ?>">План-график</a>
+      <a class="<?= in_array($view, ['org_access', 'org_access_done'], true) ? 'active' : '' ?>" href="<?= h(url_for('/?page=org-access')) ?>">Для школ</a>
       <a href="https://irozk.ru" target="_blank" rel="noopener">Сайт института <?= icon('external', 14) ?></a>
     </nav>
     <div class="user-box">

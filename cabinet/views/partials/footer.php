@@ -12,6 +12,7 @@
         <h4>Разделы</h4>
         <ul>
           <li><a href="<?= h(url_for('/?page=open-courses')) ?>">Поиск курсов</a></li>
+          <li><a href="<?= h(url_for('/?page=schedule-plan')) ?>">План-график на год</a></li>
           <?php if (empty($user)): ?>
             <li><a href="<?= h(url_for('/?page=login')) ?>">Вход</a></li>
             <li><a href="<?= h(url_for('/?page=register')) ?>">Регистрация слушателя</a></li>

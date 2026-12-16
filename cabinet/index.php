@@ -16,6 +16,35 @@ if ($page === 'home' && !$user) {
     exit;
 }
 
+if ($page === 'schedule-plan') {
+    $years = schedule_plan_years($pdo);
+    $year = (string)($_GET['year'] ?? '');
+    if ($year === '' || !in_array($year, $years, true)) {
+        $year = schedule_plan_default_year($years);
+    }
+    $filters = schedule_plan_filters_from_request();
+    $courses = schedule_plan_courses($pdo, $year, $filters);
+    $planVars = [
+        'title' => 'План-график курсов на ' . $year . ' год',
+        'subtitle' => 'Сроки, формы и категории слушателей по курсам учебного года',
+        'year' => $year,
+        'years' => $years,
+        'filters' => $filters,
+        'filterOptions' => schedule_plan_filter_options($pdo, $year),
+        'courses' => $courses,
+        'summary' => schedule_plan_summary($courses),
+        'pdf' => pdf_available(),
+        'view' => 'schedule_plan',
+        'active' => '/?page=schedule-plan',
+    ];
+    if ($user) {
+        render('schedule_plan', $planVars + ['user' => $user]);
+    } else {
+        render_auth('schedule_plan', $planVars);
+    }
+    exit;
+}
+
 if ($page === 'open-courses') {
     $searchQuery = array_diff_key($_GET, ['page' => 1, 'course' => 1, 'when' => 1, 'view' => 1, 'cal' => 1, 'date' => 1]);
     if ($user) {

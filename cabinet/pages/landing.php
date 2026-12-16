@@ -27,6 +27,15 @@
   </div>
   <?php $cardsLimit = 6; require __DIR__ . '/../views/partials/open_course_cards.php'; ?>
 
+  <div class="panel panel-pad" style="margin-top:1.25rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:center">
+    <div>
+      <div class="eyebrow">Школам и детским садам</div>
+      <h3 style="margin:.2rem 0 .35rem">План-график курсов на год</h3>
+      <p class="muted" style="margin:0;max-width:40rem">Сроки, формы и категории слушателей по всем курсам учебного года — на сайте и в PDF/Excel.</p>
+    </div>
+    <a class="btn btn-soft" href="<?= h(url_for('/?page=schedule-plan')) ?>">Открыть план-график</a>
+  </div>
+
   <h2 class="section-title" style="margin-top:2rem">Для кого кабинет</h2>
   <div class="grid-4">
     <?php
