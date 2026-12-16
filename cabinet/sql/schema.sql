@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   email_verified TINYINT NOT NULL DEFAULT 0,
   notify_email TINYINT NOT NULL DEFAULT 1,
   district VARCHAR(255) NULL,
+  moodle_user_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -202,6 +203,7 @@ CREATE TABLE IF NOT EXISTS courses (
   schedule_check VARCHAR(64) NOT NULL DEFAULT 'не проверено',
   applications_closed TINYINT NOT NULL DEFAULT 0,
   notes TEXT NULL,
+  moodle_course_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_courses_program FOREIGN KEY (program_id) REFERENCES programs(id),
   CONSTRAINT fk_courses_manager FOREIGN KEY (manager_id) REFERENCES users(id)
@@ -212,6 +214,7 @@ CREATE TABLE IF NOT EXISTS course_groups (
   course_id VARCHAR(40) NOT NULL,
   name VARCHAR(128) NOT NULL,
   capacity INT NOT NULL DEFAULT 25,
+  moodle_group_id INT NULL,
   CONSTRAINT fk_groups_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -243,6 +246,12 @@ CREATE TABLE IF NOT EXISTS applications (
   printed_by VARCHAR(40) NULL,
   issued_at DATETIME NULL,
   issued_by VARCHAR(40) NULL,
+  moodle_state VARCHAR(16) NOT NULL DEFAULT '',
+  moodle_group_id INT NULL,
+  moodle_synced_at DATETIME NULL,
+  moodle_error VARCHAR(500) NULL,
+  moodle_completed_at DATETIME NULL,
+  moodle_grade VARCHAR(64) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL,
   UNIQUE KEY uq_app_course_user (course_id, user_id),

@@ -64,6 +64,18 @@
       <div class="field" style="grid-column:1/-1"><label>Примечания</label><textarea name="notes" rows="3"><?= h($course['notes'] ?? '') ?></textarea></div>
       </div>
     </section>
+    <section class="form-block">
+      <div class="form-block-head"><h3>Дистанционное обучение (Moodle)</h3><p>Зачисленные слушатели автоматически получают доступ к этому курсу Moodle, отчисленные — приостанавливаются.</p></div>
+      <div class="grid-2">
+      <div class="field"><label>ID курса в Moodle</label><input name="moodle_course_id" inputmode="numeric" pattern="\d*" value="<?= !empty($course['moodle_course_id']) ? (int)$course['moodle_course_id'] : '' ?>" placeholder="например, 125">
+        <span class="hint">Число из адреса курса: …/course/view.php?id=<b>125</b>. Пусто — курс без Moodle.</span></div>
+      <div class="field"><label>&nbsp;</label>
+        <?php if (!moodle_configured()): ?><span class="hint">Подключение к Moodle не настроено — администратор настраивает его в разделе «Администрирование → Moodle».</span>
+        <?php elseif (!empty($course['moodle_course_id'])): ?><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="<?= h(moodle_course_url((int)$course['moodle_course_id'])) ?>">Открыть курс в Moodle ↗</a>
+        <?php endif; ?>
+      </div>
+      </div>
+    </section>
     <div class="form-sticky">
       <span class="form-dirty-note">Есть несохранённые изменения</span>
       <button class="btn btn-primary" type="submit">Сохранить изменения</button>

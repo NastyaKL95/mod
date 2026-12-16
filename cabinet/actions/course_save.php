@@ -56,13 +56,30 @@ if ($hours < 0 || $hours > 5000) {
     flash_set('danger', 'Объём курса в часах выглядит неверно');
     redirect($back);
 }
+$moodleRaw = trim((string)(post('moodle_course_id') ?? ''));
+if ($moodleRaw !== '' && !ctype_digit($moodleRaw)) {
+    flash_set('danger', 'ID курса в Moodle — это число из адреса курса (course/view.php?id=…)');
+    redirect($back);
+}
+$moodleCourseId = $moodleRaw === '' || (int)$moodleRaw === 0 ? null : (int)$moodleRaw;
+$moodleWarn = '';
+if ($moodleCourseId !== null && $moodleCourseId !== (int)($course['moodle_course_id'] ?? 0) && moodle_configured()) {
+    try {
+        $moodleName = moodle_course_name($moodleCourseId);
+        if ($moodleName === null) {
+            $moodleWarn = 'В Moodle нет курса с ID ' . $moodleCourseId . ' — проверьте номер.';
+        }
+    } catch (MoodleError $e) {
+        $moodleWarn = 'Не удалось проверить курс в Moodle: ' . $e->getMessage();
+    }
+}
 
 $pdo->prepare('UPDATE courses SET
   code=?, program_id=?, utp_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
   start_date=?, end_date=?, funding_type=?, format=?, listener_category=?, groups_planned=?,
   listeners_planned=?, location=?, hours=?, enroll_order_number=?, enroll_order_date=?,
   end_order_number=?, end_order_date=?, expel_order_number=?, expel_order_date=?,
-  status=?, schedule_check=?, applications_closed=?, notes=?
+  status=?, schedule_check=?, applications_closed=?, notes=?, moodle_course_id=?
   WHERE id=?')->execute([
     $code, $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
     $year, $empty(post('estimated_period')), $empty($start),
@@ -71,7 +88,7 @@ $pdo->prepare('UPDATE courses SET
     $hours, $empty(post('enroll_order_number')), $empty($enrollDate),
     $empty(post('end_order_number')), $empty($endOrderDate), $empty(post('expel_order_number')),
     $empty($expelDate), post('status'), post('schedule_check'), post_bool('applications_closed'),
-    $empty(post('notes')), $id,
+    $empty(post('notes')), $moodleCourseId, $id,
 ]);
 $after = get_course($pdo, $id);
 $named = static function (array $c) use ($pdo): array {
@@ -87,9 +104,14 @@ $diff = audit_diff($named($course), $named($after ?: []), [
     'end_order_number' => 'Приказ об окончании №', 'end_order_date' => 'Приказ об окончании от',
     'expel_order_number' => 'Приказ об отчислении №', 'expel_order_date' => 'Приказ об отчислении от',
     'schedule_check' => 'Проверка расписания', 'applications_closed' => 'Приём заявок закрыт',
+    'moodle_course_id' => 'ID курса в Moodle',
 ]);
 if ($diff !== '') {
     audit($pdo, $user, 'course.update', 'Курс ' . ($after['code'] ?? $course['code']) . ': ' . $diff, $id, $id);
+}
+if ($moodleWarn !== '') {
+    flash_set('warn', 'Курс сохранён. ' . $moodleWarn);
+    redirect('/?page=course&id=' . urlencode($id));
 }
 flash_set('ok', 'Курс сохранён');
 redirect('/?page=course&id=' . urlencode($id));

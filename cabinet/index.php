@@ -424,6 +424,26 @@ switch ($page) {
             'pdf' => pdf_available(),
         ]);
         break;
+    case 'moodle':
+        if (!is_admin($user)) redirect('/');
+        $linked = $pdo->query('SELECT c.id, c.code, c.status, c.moodle_course_id, p.title AS program_title,
+            (SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.moodle_state = \'active\') AS active_cnt,
+            (SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.moodle_error IS NOT NULL) AS error_cnt
+            FROM courses c JOIN programs p ON p.id = c.program_id WHERE c.moodle_course_id IS NOT NULL ORDER BY c.start_date DESC, c.code LIMIT 200')->fetchAll();
+        render('moodle', [
+            'user' => $user,
+            'title' => 'Дистанционное обучение (Moodle)',
+            'subtitle' => 'Зачисление слушателей в Moodle, итоги обучения и вход без второго пароля',
+            'active' => '/?page=moodle',
+            'view' => 'moodle',
+            'moodleCfg' => moodle_config(),
+            'configured' => moodle_configured(),
+            'check' => $_SESSION['_moodle_check'] ?? null,
+            'linked' => $linked,
+            'errors' => moodle_recent_errors($pdo),
+        ]);
+        unset($_SESSION['_moodle_check']);
+        break;
     case 'mail':
         if (!is_admin($user)) redirect('/');
         $mailStatus = (string)($_GET['status'] ?? '');

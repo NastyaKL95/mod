@@ -8,4 +8,5 @@
   <a class="<?= $adminTab === 'templates' ? 'active' : '' ?>" href="<?= h(url_for('/?page=templates')) ?>">Шаблоны документов</a>
   <a class="<?= $adminTab === 'audit' ? 'active' : '' ?>" href="<?= h(url_for('/?page=audit')) ?>">Журнал действий</a>
   <a class="<?= $adminTab === 'mail' ? 'active' : '' ?>" href="<?= h(url_for('/?page=mail')) ?>">Почта</a>
+  <a class="<?= $adminTab === 'moodle' ? 'active' : '' ?>" href="<?= h(url_for('/?page=moodle')) ?>">Moodle</a>
 </div>

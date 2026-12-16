@@ -35,4 +35,12 @@ return [
         'oauth_client_id' => getenv('YANDEX_OAUTH_CLIENT_ID') ?: '',
         'oauth_client_secret' => getenv('YANDEX_OAUTH_CLIENT_SECRET') ?: '',
     ],
+    // Дистанционная система Moodle. Адрес и токен задаются в config/config.local.php (см. «Администрирование → Moodle»).
+    'moodle' => [
+        'url' => getenv('MOODLE_URL') ?: '',
+        'token' => getenv('MOODLE_TOKEN') ?: '',
+        'student_role_id' => 5,
+        'sso' => 'none',
+        'send_password' => true,
+    ],
 ];

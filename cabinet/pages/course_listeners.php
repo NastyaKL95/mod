@@ -22,6 +22,31 @@
     </form>
   </div>
 
+  <?php $moodleOn = moodle_configured(); $moodleCourse = (int)($course['moodle_course_id'] ?? 0); ?>
+  <?php if ($moodleOn): ?>
+  <div class="info-box" style="margin-bottom:1.25rem">
+    <?php if ($moodleCourse > 0): ?>
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between">
+        <div><strong>Moodle</strong> · курс <a class="link" target="_blank" rel="noopener" href="<?= h(moodle_course_url($moodleCourse)) ?>">ID <?= $moodleCourse ?> ↗</a>
+          <div class="hint">Зачисленные и завершившие получают доступ к курсу (и группу с тем же названием), отчисленные приостанавливаются. Синхронизация идёт автоматически при смене статуса или группы.</div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
+          <form method="post" action="<?= h(url_for('/actions/moodle_course.php')) ?>">
+            <input type="hidden" name="course_id" value="<?= h($course['id']) ?>"><input type="hidden" name="op" value="sync">
+            <button class="btn btn-soft btn-sm" type="submit">Синхронизировать всех</button>
+          </form>
+          <form method="post" action="<?= h(url_for('/actions/moodle_course.php')) ?>" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <input type="hidden" name="course_id" value="<?= h($course['id']) ?>"><input type="hidden" name="op" value="pull">
+            <label class="check" style="margin:0"><input type="checkbox" name="mark_completed" value="1"> завершивших — в «Завершил»</label>
+            <button class="btn btn-ghost btn-sm" type="submit">Забрать итоги из Moodle</button>
+          </form>
+        </div>
+      </div>
+    <?php else: ?>
+      <strong>Moodle</strong> · курс не связан. Укажите «ID курса в Moodle» на вкладке <a class="link" href="<?= h(url_for('/?page=course&id=' . urlencode($course['id']) . '&tab=course')) ?>">«Курс»</a>, чтобы зачисленные получали доступ автоматически.
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
+
   <?php
   $filteredApps = list_filter($apps, ['full_name', 'email']);
   $pg = paginate($filteredApps, 50);
@@ -55,7 +80,7 @@
   </form>
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th style="width:2.2rem"></th><th>Слушатель</th><th>Заявление</th><th>Сканы</th><th>Статус</th><th>Группа</th><th>Действия</th></tr></thead>
+    <thead><tr><th style="width:2.2rem"></th><th>Слушатель</th><th>Заявление</th><th>Сканы</th><th>Статус</th><th>Группа</th><?php if ($moodleOn && $moodleCourse > 0): ?><th>Moodle</th><?php endif; ?><th>Действия</th></tr></thead>
     <tbody>
     <?php foreach ($pg['rows'] as $a): ?>
       <tr>
@@ -74,6 +99,7 @@
         </td>
         <td><?= app_status_badge($a['status']) ?></td>
         <td><?= h($a['group_name'] ?: '—') ?></td>
+        <?php if ($moodleOn && $moodleCourse > 0): ?><td><?= moodle_state_badge($a) ?></td><?php endif; ?>
         <td>
           <form method="post" action="<?= h(url_for('/actions/application_status.php')) ?>" style="display:flex;flex-wrap:wrap;gap:.4rem">
             <input type="hidden" name="id" value="<?= h($a['id']) ?>">
@@ -99,7 +125,7 @@
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$pg['rows']): ?><tr><td colspan="7" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Заявок на курс пока нет.' ?></td></tr><?php endif; ?>
+    <?php if (!$pg['rows']): ?><tr><td colspan="<?= $moodleOn && $moodleCourse > 0 ? 8 : 7 ?>" class="empty"><?= list_query() !== '' ? 'Ничего не найдено.' : 'Заявок на курс пока нет.' ?></td></tr><?php endif; ?>
     </tbody>
   </table>
   </div>
