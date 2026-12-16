@@ -92,15 +92,28 @@ function org_access_pending_count(PDO $pdo): int
     return (int)$pdo->query("SELECT COUNT(*) FROM org_access_requests WHERE status = 'pending'")->fetchColumn();
 }
 
-/** Создаёт заявку и отправляет письмо со ссылкой подтверждения почты. Возвращает id заявки. */
+/**
+ * Создаёт заявку. Заявка с публичной формы ждёт подтверждения почты по ссылке из письма;
+ * заявка из кабинета ('verified' => true) подана владельцем учётной записи и сразу уходит на рассмотрение.
+ * Возвращает id заявки.
+ */
 function org_access_create(PDO $pdo, array $d): string
 {
     $id = new_id('oar_');
     $token = bin2hex(random_bytes(24));
+    $now = date('Y-m-d H:i:s');
+    $verified = !empty($d['verified']);
     $pdo->prepare('INSERT INTO org_access_requests (id, org_id, full_name, position, email, phone, district, comment, password_hash, existing_user_id,
-            email_token, status, created_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', ?, ?)')
+            email_token, email_verified_at, status, created_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', ?, ?)')
         ->execute([$id, $d['org_id'], $d['full_name'], $d['position'], $d['email'], $d['phone'] !== '' ? $d['phone'] : null, $d['district'],
-            $d['comment'] !== '' ? $d['comment'] : null, $d['password_hash'], $d['existing_user_id'], $token, date('Y-m-d H:i:s'), client_ip()]);
+            $d['comment'] !== '' ? $d['comment'] : null, $d['password_hash'], $d['existing_user_id'], $token, $verified ? $now : null, $now, client_ip()]);
+    if ($verified) {
+        $req = org_access_find($pdo, $id);
+        if ($req) {
+            org_access_notify_reviewers($pdo, $req);
+        }
+        return $id;
+    }
     $url = site_url('/?page=org-access-confirm&token=' . $token);
     mail_send($pdo, 'org_access_confirm', ['email' => $d['email'], 'name' => $d['full_name']], 'Подтвердите почту: доступ для образовательной организации',
         "Здравствуйте, {$d['full_name']}!\n\nВы подали заявку на доступ к кабинету комплектования ИРО Забайкальского края как ответственный от организации «{$d['org_name']}».\n\n"
@@ -108,6 +121,25 @@ function org_access_create(PDO $pdo, array $d): string
         . "После подтверждения заявку проверят сотрудники института, и вы получите письмо о решении. Если вы не подавали заявку, просто проигнорируйте это письмо.",
         ['button' => ['Подтвердить почту', $url], 'key' => 'org_access_confirm:' . $id]);
     return $id;
+}
+
+function org_access_notify_reviewers(PDO $pdo, array $req): void
+{
+    $url = site_url('/?page=org-requests');
+    foreach (org_access_reviewers($pdo) as $admin) {
+        $msg = org_access_mail_new($req, $url);
+        mail_send($pdo, 'org_access_new', $admin, $msg['subject'], $msg['text'], ['button' => $msg['button'], 'key' => 'org_access_new:' . $req['id'] . ':' . $admin['id']]);
+    }
+}
+
+/** Заявки пользователя на доступ ответственного — для его кабинета. */
+function org_access_user_requests(PDO $pdo, string $userId): array
+{
+    $stmt = $pdo->prepare('SELECT q.*, o.name AS org_name, o.district AS org_district, o.inn AS org_inn
+        FROM org_access_requests q JOIN edu_orgs o ON o.id = q.org_id
+        WHERE q.existing_user_id = ? OR q.user_id = ? ORDER BY q.created_at DESC LIMIT 50');
+    $stmt->execute([$userId, $userId]);
+    return $stmt->fetchAll();
 }
 
 function org_access_mail_new(array $req, string $url): array
@@ -154,11 +186,7 @@ function org_access_confirm(PDO $pdo, string $token): ?array
     }
     $pdo->prepare('UPDATE org_access_requests SET email_verified_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $req['id']]);
     $req['email_verified_at'] = date('Y-m-d H:i:s');
-    $url = site_url('/?page=org-requests');
-    foreach (org_access_reviewers($pdo) as $admin) {
-        $msg = org_access_mail_new($req, $url);
-        mail_send($pdo, 'org_access_new', $admin, $msg['subject'], $msg['text'], ['button' => $msg['button'], 'key' => 'org_access_new:' . $req['id'] . ':' . $admin['id']]);
-    }
+    org_access_notify_reviewers($pdo, $req);
     return $req;
 }
 

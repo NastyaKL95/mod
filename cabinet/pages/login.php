@@ -1,6 +1,18 @@
-<?php $crumbs = [[null, 'Вход']]; require __DIR__ . '/../views/partials/crumbs.php'; ?>
+<div class="auth-split">
+<aside class="auth-aside">
+  <div class="eyebrow">ГУ ДПО «ИРО Забайкальского края»</div>
+  <h2>Кабинет курсов повышения квалификации</h2>
+  <ul class="auth-points">
+    <li><?= icon('check', 18) ?><span>Заявка на курс и заявление — онлайн, без бумажных форм</span></li>
+    <li><?= icon('calendar', 18) ?><span>Расписание занятий и статус обучения в одном месте</span></li>
+    <li><?= icon('award', 18) ?><span>Удостоверения и дипломы — с отметкой о выдаче</span></li>
+    <li><?= icon('school', 18) ?><span>Школы и детские сады видят, как учатся их педагоги</span></li>
+  </ul>
+  <div class="auth-aside-art"><?php require __DIR__ . '/../views/partials/hero_art.php'; ?></div>
+</aside>
 <div class="panel auth-card">
   <h1>Вход</h1>
+  <p class="muted" style="margin:-.6rem 0 1.2rem">Войдите по email и паролю, указанным при регистрации.</p>
   <?php if (!empty($flash)): ?><div class="flash <?= h($flash['type']) ?>"><?= h($flash['message']) ?></div><?php endif; ?>
   <form method="post" action="<?= h(url_for('/actions/login.php')) ?>" id="login-form">
     <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" required autocomplete="username"></div>
@@ -20,4 +32,5 @@
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
+</div>
 </div>

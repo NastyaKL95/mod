@@ -61,6 +61,7 @@ $BASE = rtrim((string)($config['base_url'] ?? ''), '/');
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/roles.php';
 require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
@@ -76,6 +77,7 @@ require_once __DIR__ . '/pdf.php';
 require_once __DIR__ . '/listener.php';
 require_once __DIR__ . '/edu_orgs.php';
 require_once __DIR__ . '/org_reps.php';
+require_once __DIR__ . '/schedule_plan.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/state_task.php';
 require_once __DIR__ . '/numbering.php';

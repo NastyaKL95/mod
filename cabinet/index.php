@@ -16,6 +16,35 @@ if ($page === 'home' && !$user) {
     exit;
 }
 
+if ($page === 'schedule-plan') {
+    $years = schedule_plan_years($pdo);
+    $year = (string)($_GET['year'] ?? '');
+    if ($year === '' || !in_array($year, $years, true)) {
+        $year = schedule_plan_default_year($years);
+    }
+    $filters = schedule_plan_filters_from_request();
+    $courses = schedule_plan_courses($pdo, $year, $filters);
+    $planVars = [
+        'title' => 'План-график курсов на ' . $year . ' год',
+        'subtitle' => 'Сроки, формы и категории слушателей по курсам учебного года',
+        'year' => $year,
+        'years' => $years,
+        'filters' => $filters,
+        'filterOptions' => schedule_plan_filter_options($pdo, $year),
+        'courses' => $courses,
+        'summary' => schedule_plan_summary($courses),
+        'pdf' => pdf_available(),
+        'view' => 'schedule_plan',
+        'active' => '/?page=schedule-plan',
+    ];
+    if ($user) {
+        render('schedule_plan', $planVars + ['user' => $user]);
+    } else {
+        render_auth('schedule_plan', $planVars);
+    }
+    exit;
+}
+
 if ($page === 'open-courses') {
     $searchQuery = array_diff_key($_GET, ['page' => 1, 'course' => 1, 'when' => 1, 'view' => 1, 'cal' => 1, 'date' => 1]);
     if ($user) {
@@ -58,8 +87,8 @@ if (in_array($page, ['login', 'register'], true)) {
 }
 
 if ($page === 'org-access') {
-    if ($user && (int)$user['org_reps'] > 0 && !isset($_GET['more'])) {
-        redirect('/?ws=org');
+    if ($user) {
+        redirect((int)$user['org_reps'] > 0 && !isset($_GET['more']) ? '/?ws=org' : '/?page=org-request');
     }
     render_auth('org_access', ['title' => 'Доступ для образовательных организаций']);
     exit;
@@ -232,6 +261,22 @@ switch ($page) {
         }
         $stmt = $pdo->prepare('SELECT edu_orgs.*, (SELECT COUNT(*) FROM org_reps r WHERE r.org_id = edu_orgs.id) AS reps FROM edu_orgs WHERE ' . implode(' AND ', $where) . ' ORDER BY active DESC, district, name');
         $stmt->execute($args);
+        $orgRows = $stmt->fetchAll();
+        foreach ($orgRows as &$orgRow) {
+            $orgRow['name_issues'] = edu_org_name_issues((string)$orgRow['name']);
+        }
+        unset($orgRow);
+        $orgNameReview = 0;
+        foreach ($pdo->query('SELECT name FROM edu_orgs') as $nr) {
+            if (edu_org_name_needs_review((string)$nr['name'])) {
+                $orgNameReview++;
+            }
+        }
+        if ($orgFlag === 'names') {
+            $orgRows = array_values(array_filter($orgRows, static function ($o) {
+                return edu_org_name_needs_review((string)$o['name']);
+            }));
+        }
         $unmatched = $pdo->query("SELECT MIN(id) AS id, sg_province, COUNT(*) AS n FROM edu_orgs WHERE district = '' AND sg_province <> '' GROUP BY sg_province ORDER BY sg_province")->fetchAll();
         render('orgs', [
             'user' => $user,
@@ -239,11 +284,12 @@ switch ($page) {
             'subtitle' => 'Справочник мест работы слушателей: выбор в заявлении и статистика по организациям',
             'active' => '/?page=dicts',
             'view' => 'orgs',
-            'pg' => paginate(list_filter($stmt->fetchAll(), ['name', 'city', 'sg_province', 'inn', 'full_name', 'old_names']), 50),
+            'pg' => paginate(list_filter($orgRows, ['name', 'city', 'sg_province', 'inn', 'full_name', 'old_names']), 50),
             'openapiOn' => sg_openapi_enabled(),
             'orgNoInn' => (int)$pdo->query("SELECT COUNT(*) FROM edu_orgs WHERE active = 1 AND inn = ''")->fetchColumn(),
             'orgMissing' => (int)$pdo->query('SELECT COUNT(*) FROM edu_orgs WHERE missing_since IS NOT NULL')->fetchColumn(),
             'orgWithReps' => (int)$pdo->query('SELECT COUNT(DISTINCT org_id) FROM org_reps')->fetchColumn(),
+            'orgNameReview' => $orgNameReview,
             'orgSearchAt' => $pdo->query("SELECT v FROM app_meta WHERE k = 'edu_orgs.search_at'")->fetchColumn() ?: null,
             'orgDistrict' => $orgDistrict,
             'orgType' => $orgType,
@@ -404,6 +450,17 @@ switch ($page) {
             'counts' => $counts,
             'previewEvent' => $previewEvent,
             'previewMsg' => $previewMsg,
+        ]);
+        break;
+    case 'org-request':
+        render('org_request', [
+            'user' => $user,
+            'title' => 'Доступ ответственного от ОО',
+            'subtitle' => 'Видеть, как сотрудники вашей школы или детского сада проходят курсы ИРО',
+            'active' => '/?page=org-request',
+            'view' => 'org_request',
+            'repOrgs' => user_rep_orgs($pdo, (string)$user['id']),
+            'myRequests' => org_access_user_requests($pdo, (string)$user['id']),
         ]);
         break;
     case 'profile':

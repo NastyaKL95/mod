@@ -7,8 +7,36 @@ $ret = $_POST['_return'] ?? '';
 $back = is_string($ret) && strpos($ret, '/?page=orgs') === 0 ? $ret : '/?page=orgs';
 $do = (string)post('do');
 
+if ($do === 'fix_names') {
+    $result = edu_orgs_fix_names($pdo);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: автоправка названий — исправлено ' . $result['fixed']
+        . ', на проверку ' . $result['review']);
+    flash_set('ok', 'Исправлено названий: ' . $result['fixed'] . '. Осталось проверить вручную: ' . $result['review']
+        . ' (короткие, «Реорганизация…», неполные аббревиатуры).');
+    redirect($result['review'] > 0 ? '/?page=orgs&flag=names' : $back);
+}
+
+if ($do === 'rename') {
+    $org = edu_org_get($pdo, (string)post('id'));
+    if (!$org) {
+        flash_set('danger', 'Организация не найдена');
+        redirect($back);
+    }
+    $name = mb_substr(edu_org_name_normalize((string)post('name')), 0, 500);
+    if ($name === '') {
+        flash_set('danger', 'Укажите название');
+        redirect($back);
+    }
+    $note = $name !== $org['name'] ? ("\n" . date('d.m.Y') . ': ' . $org['name']) : '';
+    $pdo->prepare('UPDATE edu_orgs SET name = ?, old_names = CONCAT(IFNULL(old_names, \'\'), ?), updated_at = NOW() WHERE id = ?')
+        ->execute([$name, $note, $org['id']]);
+    audit($pdo, $user, 'dict.update', 'Образовательные организации: переименована — ' . $org['name'] . ' → ' . $name);
+    flash_set('ok', 'Название сохранено');
+    redirect($back);
+}
+
 if ($do === 'add') {
-    $name = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)post('name'))), 0, 500);
+    $name = mb_substr(edu_org_name_normalize((string)post('name')), 0, 500);
     $district = (string)post('district');
     if ($name === '' || !dict_has($pdo, 'districts', $district)) {
         flash_set('danger', 'Укажите название и район из справочника');

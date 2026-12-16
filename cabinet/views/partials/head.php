@@ -3,5 +3,6 @@
 <title><?= h($title ?? 'Кабинет') ?> · ИРО Забайкальского края</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="<?= h(url_for('/assets/css/app.css')) ?>">
+<meta name="theme-color" content="#4c58a8">

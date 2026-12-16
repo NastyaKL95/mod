@@ -116,11 +116,74 @@ function pdf_cleanup(string $dir): void
     @rmdir($dir);
 }
 
+/** Конвертирует HTML в PDF через LibreOffice. */
+function html_to_pdf(string $html): string
+{
+    $soffice = soffice_path();
+    if ($soffice === null) {
+        throw new RuntimeException('LibreOffice не найден на сервере — PDF недоступен');
+    }
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cabinet_pdf_' . bin2hex(random_bytes(6));
+    if (!@mkdir($dir, 0700, true)) {
+        throw new RuntimeException('Не удалось создать временную папку для PDF');
+    }
+    $src = $dir . DIRECTORY_SEPARATOR . 'document.html';
+    file_put_contents($src, $html);
+    $profile = 'file:///' . ltrim(str_replace('\\', '/', $dir . DIRECTORY_SEPARATOR . 'profile'), '/');
+    $cmd = escapeshellarg($soffice) . ' -env:UserInstallation=' . escapeshellarg($profile)
+        . ' --headless --norestore --convert-to pdf --outdir ' . escapeshellarg($dir) . ' ' . escapeshellarg($src);
+    $env = null;
+    if (DIRECTORY_SEPARATOR !== '\\') {
+        $env = ['HOME' => $dir, 'PATH' => (string)getenv('PATH') ?: '/usr/bin:/bin'];
+    }
+    $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dir, $env);
+    if (!is_resource($proc)) {
+        pdf_cleanup($dir);
+        throw new RuntimeException('Не удалось запустить LibreOffice');
+    }
+    $deadline = time() + 90;
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
+    $log = '';
+    while (true) {
+        $status = proc_get_status($proc);
+        $log .= (string)stream_get_contents($pipes[1]) . (string)stream_get_contents($pipes[2]);
+        if (!$status['running']) {
+            break;
+        }
+        if (time() > $deadline) {
+            proc_terminate($proc);
+            break;
+        }
+        usleep(100000);
+    }
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    proc_close($proc);
+    $pdfPath = $dir . DIRECTORY_SEPARATOR . 'document.pdf';
+    $pdf = is_file($pdfPath) ? (string)file_get_contents($pdfPath) : '';
+    pdf_cleanup($dir);
+    if ($pdf === '') {
+        throw new RuntimeException('LibreOffice не смог сделать PDF' . ($log !== '' ? ': ' . mb_substr(trim($log), 0, 300) : ''));
+    }
+    return $pdf;
+}
+
 /** Отдаёт PDF для просмотра в браузере (inline). */
 function send_pdf(string $pdf, string $filename): void
 {
     header('Content-Type: application/pdf');
     header("Content-Disposition: inline; filename=\"document.pdf\"; filename*=UTF-8''" . rawurlencode($filename));
+    header('Content-Length: ' . strlen($pdf));
+    echo $pdf;
+    exit;
+}
+
+/** Отдаёт PDF как вложение для скачивания. */
+function send_pdf_download(string $pdf, string $filename): void
+{
+    header('Content-Type: application/pdf');
+    header("Content-Disposition: attachment; filename=\"plan.pdf\"; filename*=UTF-8''" . rawurlencode($filename));
     header('Content-Length: ' . strlen($pdf));
     echo $pdf;
     exit;

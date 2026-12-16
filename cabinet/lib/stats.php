@@ -326,7 +326,7 @@ function stats_upcoming(PDO $pdo, array $f, ?string $managerId, int $limit = 12)
 /** Круговая диаграмма (conic-gradient): первые $top долей, остальное — «прочие». */
 function stats_pie(array $rows, string $key, int $top = 7): array
 {
-    $palette = ['#8fb3a3', '#9bb7c9', '#d7b994', '#d9a79e', '#b6a6d6', '#a9c79a', '#e0c56e', '#7fa7b8', '#c69c7b', '#9a8fc0', '#b8c98a', '#c9c3b8'];
+    $palette = ['#6670b8', '#6aa8d6', '#d89a35', '#c9658f', '#3a9f7d', '#a596d6', '#d9773a', '#4fa89c', '#dcc062', '#8c96cf', '#e08a96', '#94a3b8'];
     $rows = array_values(array_filter($rows, static function ($r) use ($key) { return (float)$r[$key] > 0; }));
     $total = array_sum(array_column($rows, $key));
     if ($total <= 0) {
@@ -339,7 +339,7 @@ function stats_pie(array $rows, string $key, int $top = 7): array
         $out[] = ['title' => $r['title'], 'value' => $r[$key], 'color' => $palette[$i % count($palette)]];
     }
     if ($rest > 0) {
-        $out[] = ['title' => 'Прочие', 'value' => $rest, 'color' => '#ddd8cf'];
+        $out[] = ['title' => 'Прочие', 'value' => $rest, 'color' => '#e2e5ef'];
     }
     $acc = 0.0;
     $stops = [];

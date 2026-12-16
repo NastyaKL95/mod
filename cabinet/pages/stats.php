@@ -13,7 +13,7 @@ $presets = [
 ];
 $baseParams = ['kind' => $filters['kind'], 'manager_id' => $filters['manager_id'], 'form' => $filters['form'], 'funding' => $filters['funding'],
     'district' => $filters['district'], 'category' => $filters['category']];
-$statusTones = ['планирование' => '#c9c3b8', 'комплектование' => '#d7b994', 'текущий' => '#9bb7c9', 'завершен' => '#8fb3a3'];
+$statusTones = ['планирование' => '#cbd5e1', 'комплектование' => '#e2b456', 'текущий' => '#7aa3d6', 'завершен' => '#6670b8'];
 $pie = stats_pie($stats['by_district'], 'trained', 10);
 $link = static function (array $over) use ($filters, $baseParams): string {
     $p = array_filter(array_merge(['from' => $filters['from'], 'to' => $filters['to']], $baseParams, $over), static function ($v) { return $v !== ''; });
@@ -92,7 +92,7 @@ $maxOf = static function (array $rows, string $key): float {
           <div class="month-bar" title="<?= h($r['title']) ?>: курсов <?= (int)$r['courses'] ?>, слушателей <?= (int)$r['listeners'] ?>">
             <b><?= (int)$r['courses'] ?></b>
             <span class="stack" style="height:<?= $max > 0 ? max(4, (int)round($r['courses'] / $max * 100)) : 4 ?>%">
-              <?php foreach ($r['statuses'] as $st => $n): ?><i style="flex:<?= (int)$n ?>;background:<?= h($statusTones[$st] ?? '#b6a6d6') ?>"></i><?php endforeach; ?>
+              <?php foreach ($r['statuses'] as $st => $n): ?><i style="flex:<?= (int)$n ?>;background:<?= h($statusTones[$st] ?? '#c2b8e3') ?>"></i><?php endforeach; ?>
             </span>
             <small><?= h(mb_substr($r['title'], 0, 3)) ?></small>
           </div>

@@ -50,7 +50,12 @@ $docs = array_values(array_filter($apps, static function ($a) { return !empty($a
           <div class="t-strong" style="font-size:1.12rem;margin-top:.2rem"><?= h($a['course_title']) ?></div>
         </div>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><?= app_status_badge($a['status']) ?>
-          <?php if (!empty($a['printed_at'])): ?><a class="btn btn-primary btn-sm" href="<?= h(url_for('/actions/my_certificate.php?app_id=' . urlencode($a['id']))) ?>">Скачать <?= ($a['program_kind'] ?? 'ПК') === 'ПП' ? 'диплом' : 'удостоверение' ?></a><?php endif; ?>
+          <?php if (!empty($a['printed_at'])):
+            $docWord = ($a['program_kind'] ?? 'ПК') === 'ПП' ? 'диплом' : 'удостоверение';
+            $dl = '/actions/my_certificate.php?app_id=' . urlencode($a['id']); ?>
+            <?php if ($pdf): ?><a class="btn btn-primary btn-sm" target="_blank" href="<?= h(url_for($dl . '&format=pdf')) ?>">PDF <?= h($docWord) ?></a><?php endif; ?>
+            <a class="btn <?= $pdf ? 'btn-ghost' : 'btn-primary' ?> btn-sm" href="<?= h(url_for($dl)) ?>"><?= $pdf ? 'Word' : 'Скачать ' . $docWord ?></a>
+          <?php endif; ?>
           <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=application&id=' . urlencode($a['id']))) ?>">Открыть</a></div>
       </div>
       <?php require __DIR__ . '/../views/partials/listener_steps.php'; ?>
