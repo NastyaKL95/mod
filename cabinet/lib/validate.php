@@ -305,5 +305,13 @@ function statement_from_post(PDO $pdo, string $back, string $oldDistrict = '', a
         }
         $data[$key] = $val;
     }
+    $data['org_id'] = '';
+    $orgId = clean_text((string)post('org_id'), 40);
+    if ($orgId !== '') {
+        $org = edu_org_get($pdo, $orgId);
+        if ($org && $org['active'] && $org['name'] === $data['workplace'] && ($org['district'] === '' || $org['district'] === $district)) {
+            $data['org_id'] = $org['id'];
+        }
+    }
     return $data;
 }

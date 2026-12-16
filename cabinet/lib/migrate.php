@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
+require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '12';
+const SCHEMA_VERSION = '15';
 
 function apply_schema(PDO $pdo): void
 {
@@ -37,6 +38,18 @@ function apply_schema(PDO $pdo): void
             'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
             'district' => 'VARCHAR(255) NULL',
         ],
+        'edu_orgs' => [
+            'inn' => "VARCHAR(12) NOT NULL DEFAULT ''",
+            'ogrn' => "VARCHAR(15) NOT NULL DEFAULT ''",
+            'kpp' => "VARCHAR(9) NOT NULL DEFAULT ''",
+            'full_name' => "VARCHAR(1000) NOT NULL DEFAULT ''",
+            'sg_status' => "VARCHAR(40) NOT NULL DEFAULT ''",
+            'old_names' => 'TEXT NULL',
+            'seen_at' => 'DATETIME NULL',
+            'missing_since' => 'DATE NULL',
+            'details_at' => 'DATETIME NULL',
+            'address' => "VARCHAR(500) NOT NULL DEFAULT ''",
+        ],
     ];
     $check = $pdo->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
     foreach ($columns as $table => $defs) {
@@ -47,6 +60,10 @@ function apply_schema(PDO $pdo): void
             }
         }
     }
+    $idx = $pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'edu_orgs' AND INDEX_NAME = 'idx_edu_orgs_inn'")->fetchColumn();
+    if (!(int)$idx) {
+        $pdo->exec('ALTER TABLE edu_orgs ADD KEY idx_edu_orgs_inn (inn)');
+    }
     $pdo->exec("ALTER TABLE courses MODIFY utp_title VARCHAR(500) NOT NULL DEFAULT ''");
     $pdo->exec("ALTER TABLE users MODIFY role ENUM('listener','manager','printer','teacher','supervisor','admin') NOT NULL DEFAULT 'listener'");
     $pdo->exec("INSERT IGNORE INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role IN ('admin','supervisor','printer')");
@@ -55,6 +72,7 @@ function apply_schema(PDO $pdo): void
         WHERE a.user_id = u.id AND a.statement_data IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(a.statement_data, '$.district')) <> ''
         ORDER BY a.created_at DESC LIMIT 1) WHERE u.district IS NULL OR u.district = ''");
     seed_dicts($pdo);
+    edu_orgs_seed_sample($pdo);
     $demo = $pdo->query("SELECT COUNT(*) FROM users WHERE email = 'admin@iro.demo'")->fetchColumn();
     if ((int)$demo) {
         $pdo->exec("INSERT IGNORE INTO app_meta (k, v) VALUES ('demo_data', '1')");

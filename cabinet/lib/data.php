@@ -187,6 +187,8 @@ function users_role_filter_sql(string $role): string
             return '(EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.teacher_id = u.id) OR EXISTS(SELECT 1 FROM schedule_items s WHERE s.teacher_id = u.id))';
         case 'listener':
             return 'EXISTS(SELECT 1 FROM applications a WHERE a.user_id = u.id)';
+        case 'org_rep':
+            return 'EXISTS(SELECT 1 FROM org_reps o WHERE o.user_id = u.id)';
         case 'multi':
             return '((SELECT COUNT(*) FROM user_roles r WHERE r.user_id = u.id)
                 + EXISTS(SELECT 1 FROM courses c WHERE c.manager_id = u.id)
@@ -199,7 +201,7 @@ function users_role_filter_sql(string $role): string
 
 function users_filter_roles(): array
 {
-    return ['admin', 'supervisor', 'printer', 'manager', 'teacher', 'listener', 'multi'];
+    return ['admin', 'supervisor', 'printer', 'manager', 'teacher', 'listener', 'org_rep', 'multi'];
 }
 
 function users_role_counts(PDO $pdo): array
@@ -217,7 +219,8 @@ function list_users(PDO $pdo, string $role = ''): array
         (SELECT GROUP_CONCAT(r.role ORDER BY FIELD(r.role, \'admin\', \'supervisor\', \'printer\')) FROM user_roles r WHERE r.user_id = u.id) AS system_roles,
         (SELECT COUNT(*) FROM courses c WHERE c.manager_id = u.id) AS managed_count,
         (SELECT COUNT(*) FROM (SELECT ct.course_id, ct.teacher_id FROM course_teachers ct UNION SELECT s.course_id, s.teacher_id FROM schedule_items s) t WHERE t.teacher_id = u.id) AS teaching_count,
-        (SELECT COUNT(*) FROM applications a WHERE a.user_id = u.id) AS apps_count
+        (SELECT COUNT(*) FROM applications a WHERE a.user_id = u.id) AS apps_count,
+        (SELECT COUNT(*) FROM org_reps o WHERE o.user_id = u.id) AS org_reps
         FROM users u WHERE ' . users_role_filter_sql($role) . '
         ORDER BY (SELECT COUNT(*) FROM user_roles r WHERE r.user_id = u.id) DESC, managed_count DESC, teaching_count DESC, u.full_name';
     $rows = $pdo->query($sql)->fetchAll();

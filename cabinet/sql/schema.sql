@@ -31,6 +31,71 @@ CREATE TABLE IF NOT EXISTS dict_items (
   UNIQUE KEY uq_dict_value (dict, value)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS edu_orgs (
+  id VARCHAR(40) PRIMARY KEY,
+  ext_id INT NULL,
+  name VARCHAR(500) NOT NULL,
+  district VARCHAR(255) NOT NULL DEFAULT '',
+  sg_province VARCHAR(255) NOT NULL DEFAULT '',
+  city VARCHAR(255) NOT NULL DEFAULT '',
+  org_type VARCHAR(64) NOT NULL DEFAULT '',
+  source VARCHAR(16) NOT NULL DEFAULT 'manual',
+  active TINYINT NOT NULL DEFAULT 1,
+  updated_at DATETIME NULL,
+  inn VARCHAR(12) NOT NULL DEFAULT '',
+  ogrn VARCHAR(15) NOT NULL DEFAULT '',
+  kpp VARCHAR(9) NOT NULL DEFAULT '',
+  full_name VARCHAR(1000) NOT NULL DEFAULT '',
+  sg_status VARCHAR(40) NOT NULL DEFAULT '',
+  old_names TEXT NULL,
+  seen_at DATETIME NULL,
+  missing_since DATE NULL,
+  details_at DATETIME NULL,
+  address VARCHAR(500) NOT NULL DEFAULT '',
+  UNIQUE KEY uq_edu_orgs_ext (ext_id),
+  KEY idx_edu_orgs_inn (inn),
+  KEY idx_edu_orgs_district (district),
+  KEY idx_edu_orgs_name (name(100))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS org_reps (
+  user_id VARCHAR(40) NOT NULL,
+  org_id VARCHAR(40) NOT NULL,
+  position VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL,
+  created_by VARCHAR(40) NULL,
+  PRIMARY KEY (user_id, org_id),
+  KEY idx_org_reps_org (org_id),
+  CONSTRAINT fk_org_reps_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_org_reps_org FOREIGN KEY (org_id) REFERENCES edu_orgs(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS org_access_requests (
+  id VARCHAR(40) PRIMARY KEY,
+  org_id VARCHAR(40) NOT NULL,
+  full_name VARCHAR(255) NOT NULL,
+  position VARCHAR(255) NOT NULL DEFAULT '',
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(32) NULL,
+  district VARCHAR(255) NOT NULL DEFAULT '',
+  comment VARCHAR(1000) NULL,
+  password_hash VARCHAR(255) NULL,
+  existing_user_id VARCHAR(40) NULL,
+  email_token VARCHAR(64) NOT NULL,
+  email_verified_at DATETIME NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  decision_note VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL,
+  ip VARCHAR(45) NULL,
+  decided_at DATETIME NULL,
+  decided_by VARCHAR(40) NULL,
+  user_id VARCHAR(40) NULL,
+  KEY idx_oar_status (status),
+  KEY idx_oar_email (email),
+  UNIQUE KEY uq_oar_token (email_token),
+  CONSTRAINT fk_oar_org FOREIGN KEY (org_id) REFERENCES edu_orgs(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS rector_deputies (
   id VARCHAR(40) PRIMARY KEY,
   full_name VARCHAR(255) NOT NULL,

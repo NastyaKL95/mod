@@ -54,6 +54,8 @@ function mail_events(): array
         'scan_rejected' => ['Скан не принят', 'слушателю, когда загруженный скан вернули на доработку'],
         'document_ready' => ['Документ готов', 'слушателю, когда удостоверение или диплом напечатаны'],
         'course_reminder' => ['Напоминание о начале курса', 'зачисленным слушателям за несколько дней до начала'],
+        'org_access_new' => ['Заявка на доступ от организации', 'администраторам, когда ответственный от ОО подтвердил почту в заявке'],
+        'org_access_decision' => ['Решение по доступу для организации', 'заявителю, когда ИРО выдал доступ или отклонил заявку'],
     ];
 }
 
@@ -92,7 +94,7 @@ function mail_send(PDO $pdo, string $event, array $to, string $subject, string $
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return 'skipped';
         }
-        if ($event !== 'password_reset' && $event !== 'test') {
+        if (!in_array($event, ['password_reset', 'test', 'org_access_confirm'], true)) {
             if (!(mail_settings($pdo)['events'][$event] ?? true)) {
                 return 'skipped';
             }
@@ -311,6 +313,14 @@ function mail_compose_event(string $event, array $a, array $extra = []): ?array
     $listenersUrl = site_url('/?page=course&id=' . urlencode((string)$a['course_id']) . '&tab=listeners');
     $course = notify_course_line($a);
     $helloListener = "Здравствуйте, {$a['full_name']}!\n\n";
+    if ($event === 'org_access_new' || $event === 'org_access_decision') {
+        $req = ['org_name' => 'МОУ СОШ № 1', 'org_inn' => '7536000000', 'org_district' => 'Чита (город)', 'full_name' => $a['full_name'],
+            'position' => 'Заместитель директора по УВР', 'email' => $a['email'], 'phone' => '+7 (914) 000-00-00', 'comment' => ''];
+        $msg = $event === 'org_access_new'
+            ? org_access_mail_new($req, site_url('/?page=org-requests')) + ['to_name' => (string)$a['manager_name'], 'to_email' => (string)$a['manager_email']]
+            : org_access_mail_approved($req, true, '', site_url('/?page=login')) + ['to_name' => $a['full_name'], 'to_email' => $a['email']];
+        return $msg;
+    }
     if ($event === 'application_new') {
         return [
             'subject' => 'Новая заявка: ' . $a['full_name'],

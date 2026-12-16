@@ -232,6 +232,10 @@ function audit_action_labels(): array
         'auth.password_reset' => 'Восстановление пароля',
         'mail.settings' => 'Настройки писем',
         'mail.test' => 'Тестовое письмо',
+        'org.access' => 'Доступ ответственных от ОО',
+        'org.request' => 'Заявка на доступ от ОО',
+        'org.view' => 'Просмотр обучения сотрудников ОО',
+        'org.export' => 'Выгрузка обучения сотрудников ОО',
     ];
 }
 
