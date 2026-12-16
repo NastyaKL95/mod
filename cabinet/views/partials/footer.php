@@ -32,3 +32,4 @@
   </div>
 </footer>
 <script src="<?= h(url_for('/assets/js/masks.js')) ?>" defer></script>
+<script src="<?= h(url_for('/assets/js/dict_msel.js')) ?>" defer></script>

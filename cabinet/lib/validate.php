@@ -191,7 +191,10 @@ function normalize_doc_number(string $v, int $max = 64): ?string
  * Собирает и проверяет заявление. При ошибке — flash и redirect на $back.
  * @return array<string,mixed>
  */
-function statement_from_post(PDO $pdo, string $back, string $oldDistrict = ''): array
+/**
+ * @param list<string> $oldPositions прежние должности заявления (для сохранения значений, убранных из справочника)
+ */
+function statement_from_post(PDO $pdo, string $back, string $oldDistrict = '', array $oldPositions = []): array
 {
     $fioPart = static function (string $v, string $label) use ($back): string {
         $v = clean_text($v, 80);
@@ -251,12 +254,23 @@ function statement_from_post(PDO $pdo, string $back, string $oldDistrict = ''): 
         fail_input('Стаж укажите числом лет (от 0 до 70)', $back);
     }
     $district = dict_require($pdo, 'districts', (string)post('district'), $oldDistrict, $back);
+    $rawPositions = $_POST['position'] ?? [];
+    if (!is_array($rawPositions)) {
+        $rawPositions = ($rawPositions !== null && $rawPositions !== '') ? [(string)$rawPositions] : [];
+    }
+    $cleanPositions = [];
+    foreach ($rawPositions as $p) {
+        $p = clean_text((string)$p, 120);
+        if ($p !== '' && !in_array($p, $cleanPositions, true)) {
+            $cleanPositions[] = $p;
+        }
+    }
+    $positions = dict_require_many($pdo, 'positions', $cleanPositions, $oldPositions, $back);
     $fields = [
         'edu_institution' => ['Учебное заведение', 255],
         'diploma_lastname' => ['Фамилия в дипломе', 80],
         'qualification' => ['Квалификация', 255],
         'workplace' => ['Место работы', 255],
-        'position' => ['Должность', 120],
         'subjects' => ['Преподаваемые предметы', 255],
         'degree_title' => ['Ученая степень / звание', 120],
     ];
@@ -270,6 +284,8 @@ function statement_from_post(PDO $pdo, string $back, string $oldDistrict = ''): 
         'diploma_number' => $number,
         'diploma_date' => $diplomaDate,
         'district' => $district,
+        'positions' => $positions,
+        'position' => implode(', ', $positions),
         'experience_position' => $expPos,
         'pedagogical_experience' => $expPed,
         'phone' => $phone,
