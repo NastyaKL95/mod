@@ -24,6 +24,21 @@ if ($page === 'schedule-plan') {
     }
     $filters = schedule_plan_filters_from_request();
     $courses = schedule_plan_courses($pdo, $year, $filters);
+    $viewMode = (string)($_GET['view'] ?? 'list');
+    if (!in_array($viewMode, ['list', 'calendar'], true)) {
+        $viewMode = 'list';
+    }
+    $calMode = (string)($_GET['cal'] ?? 'year');
+    if (!in_array($calMode, ['year', 'month'], true)) {
+        $calMode = 'year';
+    }
+    $calDate = (string)($_GET['date'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $calDate)) {
+        $calDate = schedule_plan_calendar_year($year, $courses) . date('-m-d');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $calDate)) {
+            $calDate = date('Y-m-d');
+        }
+    }
     $planVars = [
         'title' => 'План-график курсов на ' . $year . ' год',
         'subtitle' => 'Сроки, формы и категории слушателей по курсам учебного года',
@@ -34,6 +49,9 @@ if ($page === 'schedule-plan') {
         'courses' => $courses,
         'summary' => schedule_plan_summary($courses),
         'pdf' => pdf_available(),
+        'viewMode' => $viewMode,
+        'calMode' => $calMode,
+        'calDate' => $calDate,
         'view' => 'schedule_plan',
         'active' => '/?page=schedule-plan',
     ];

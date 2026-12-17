@@ -97,6 +97,71 @@ function schedule_plan_filters_from_request(): array
     ];
 }
 
+/** Календарный год для шкалы план-графика (из учебного года или дат курсов). */
+function schedule_plan_calendar_year(string $academicYear, array $courses): int
+{
+    if (preg_match('/(20\d{2})/', $academicYear, $m)) {
+        return (int)$m[1];
+    }
+    foreach ($courses as $c) {
+        if (!empty($c['start_date']) && preg_match('/^(20\d{2})/', (string)$c['start_date'], $m)) {
+            return (int)$m[1];
+        }
+    }
+    return (int)date('Y');
+}
+
+/**
+ * Позиция курса на годовой шкале: left и width в процентах (1 января — 0%, 31 декабря — 100%).
+ * Курсы без дат пропускаются (null).
+ *
+ * @return array{left:float,width:float,start:string,end:string}|null
+ */
+function schedule_plan_bar(array $c, int $calYear): ?array
+{
+    $start = (string)($c['start_date'] ?? '');
+    $end = (string)($c['end_date'] ?? '');
+    if ($start === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+        return null;
+    }
+    if ($end === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $end) || $end < $start) {
+        $end = $start;
+    }
+    $yearStart = strtotime($calYear . '-01-01');
+    $yearEnd = strtotime($calYear . '-12-31');
+    $days = (int)(($yearEnd - $yearStart) / 86400) + 1;
+    $s = max($yearStart, strtotime($start));
+    $e = min($yearEnd, strtotime($end));
+    if ($e < $yearStart || $s > $yearEnd) {
+        return null;
+    }
+    $left = (($s - $yearStart) / 86400) / $days * 100;
+    $width = max(0.8, (($e - $s) / 86400 + 1) / $days * 100);
+    if ($left + $width > 100) {
+        $width = 100 - $left;
+    }
+    return [
+        'left' => round($left, 2),
+        'width' => round($width, 2),
+        'start' => date('Y-m-d', $s),
+        'end' => date('Y-m-d', $e),
+    ];
+}
+
+/** Курсы по дате начала для месячного календаря. */
+function schedule_plan_by_start_date(array $courses): array
+{
+    $out = [];
+    foreach ($courses as $c) {
+        $d = (string)($c['start_date'] ?? '');
+        if ($d === '') {
+            continue;
+        }
+        $out[$d][] = $c;
+    }
+    return $out;
+}
+
 /** Варианты фильтров по уже выбранному году (без учёта остальных фильтров). */
 function schedule_plan_filter_options(PDO $pdo, string $year): array
 {

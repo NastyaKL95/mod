@@ -53,6 +53,7 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
           ['/?page=schedule-check', 'Контроль', 'Расписание', '◷', 'sky', $scheduleIssues . ' к проверке'],
           ['/?page=reports', 'Документы', 'Приказы и ведомости', '▦', 'sand', 'DOCX по курсу'],
           ['/?page=print', 'Выдача', 'Печать удостоверений', '⎙', 'rose', $printWaiting . ' в очереди'],
+          ['/actions/manager_guide.php', 'Справка', 'Инструкция руководителю', '☰', 'violet', 'Word · кабинет и Moodle'],
       ];
       foreach ($actions as [$href, $eyebrow, $label, $icon, $tone, $foot]): ?>
         <a class="action-card accent-<?= $tone ?>" href="<?= h(url_for($href)) ?>">
