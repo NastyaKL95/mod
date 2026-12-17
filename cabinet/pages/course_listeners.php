@@ -39,6 +39,7 @@
             <label class="check" style="margin:0"><input type="checkbox" name="mark_completed" value="1"> завершивших — в «Завершил»</label>
             <button class="btn btn-ghost btn-sm" type="submit">Забрать итоги из Moodle</button>
           </form>
+          <a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/manager_guide.php')) ?>">Инструкция Word</a>
         </div>
       </div>
     <?php else: ?>

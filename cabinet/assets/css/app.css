@@ -585,6 +585,25 @@ a.cal-event:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
 .cal-cell.today .cal-cell-num { background: var(--brand); color: #fff; }
 .cal-cell .cal-event { padding: .2rem .4rem; font-size: .76rem; border-left-width: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-more { font-size: .76rem; color: var(--brand-ink); font-weight: 600; padding-left: .3rem; }
+/* ---------- plan-schedule year timeline ---------- */
+.plan-year-wrap { overflow-x: auto; min-width: 0; }
+.plan-year-head, .plan-year-row { display: grid; grid-template-columns: minmax(180px, 240px) minmax(640px, 1fr); gap: 0; border-bottom: 1px solid var(--line-soft); }
+.plan-year-head { position: sticky; top: 0; background: var(--panel, #fff); z-index: 2; }
+.plan-year-label { padding: .65rem .9rem; border-right: 1px solid var(--line-soft); }
+.plan-year-head .plan-year-label { font-weight: 700; color: var(--muted); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+.plan-year-scale { display: grid; grid-template-columns: repeat(12, 1fr); align-items: stretch; }
+.plan-year-month { padding: .55rem .2rem; text-align: center; font-size: .78rem; font-weight: 700; color: var(--muted); border-left: 1px dashed var(--line-soft); }
+.plan-year-month:first-child { border-left: 0; }
+.plan-year-track { position: relative; min-height: 52px; background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 12 - 1px), var(--line-soft) calc(100% / 12 - 1px), var(--line-soft) calc(100% / 12)); }
+.plan-bar { position: absolute; top: 10px; height: 32px; display: flex; align-items: center; padding: 0 .55rem; border-radius: 8px; border-left-width: 4px; overflow: hidden; white-space: nowrap; text-decoration: none; }
+.plan-bar-text { font-size: .78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.plan-bar.open { box-shadow: inset 0 0 0 1px rgba(58, 159, 125, .35); }
+.plan-year-row:hover { background: var(--surface-2); }
+@media (max-width: 800px) {
+  .plan-year-head, .plan-year-row { grid-template-columns: 140px minmax(520px, 1fr); }
+  .plan-year-label { padding: .5rem .6rem; font-size: .9rem; }
+}
+
 .conflict-panel { border-color: #ffccd2; background: linear-gradient(180deg, #fff, #fff7f8); }
 .conflict-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
 .conflict-list li { padding: .6rem .8rem; border-radius: 12px; background: #fff; border: 1px solid #ffd9de; }

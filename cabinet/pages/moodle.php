@@ -45,6 +45,8 @@ return [
     ],
 ];</pre>
       <?php endif; ?>
+      <p style="margin:.9rem 0 0"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/actions/manager_guide.php')) ?>">Скачать инструкцию для руководителя (Word)</a>
+        <span class="hint" style="display:block;margin-top:.35rem">Заявки, зачисление, расписание, документы и работа со связкой Moodle.</span></p>
     </div>
 
     <div class="panel panel-pad">
