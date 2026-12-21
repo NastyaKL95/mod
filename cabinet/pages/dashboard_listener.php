@@ -48,6 +48,9 @@ $docs = array_values(array_filter($apps, static function ($a) { return !empty($a
         <div>
           <div class="eyebrow">Курс <?= h($a['course_code']) ?> · <?= (int)$a['hours'] ?> ч.</div>
           <div class="t-strong" style="font-size:1.12rem;margin-top:.2rem"><?= h($a['course_title']) ?></div>
+          <?php if (!empty($a['sessions']) && count($a['sessions']) > 1): ?>
+            <div class="hint" style="margin-top:.35rem">Обучение сессиями: <?= h(course_sessions_period_text($a['sessions'])) ?></div>
+          <?php endif; ?>
         </div>
         <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><?= app_status_badge($a['status']) ?>
           <?php if ((int)($a['moodle_course_id'] ?? 0) > 0 && moodle_app_wants_access((string)$a['status']) && moodle_configured()): ?>

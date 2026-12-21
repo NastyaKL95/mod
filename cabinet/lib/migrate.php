@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '17';
+const SCHEMA_VERSION = '18';
 
 function apply_schema(PDO $pdo): void
 {
@@ -43,6 +43,7 @@ function apply_schema(PDO $pdo): void
         ],
         'schedule_items' => [
             'room' => 'VARCHAR(100) NULL',
+            'course_session_id' => 'VARCHAR(40) NULL',
         ],
         'users' => [
             'notify_email' => 'TINYINT NOT NULL DEFAULT 1',
@@ -84,6 +85,8 @@ function apply_schema(PDO $pdo): void
         ORDER BY a.created_at DESC LIMIT 1) WHERE u.district IS NULL OR u.district = ''");
     seed_dicts($pdo);
     edu_orgs_seed_sample($pdo);
+    require_once __DIR__ . '/sessions.php';
+    sessions_backfill($pdo);
     $demo = $pdo->query("SELECT COUNT(*) FROM users WHERE email = 'admin@iro.demo'")->fetchColumn();
     if ((int)$demo) {
         $pdo->exec("INSERT IGNORE INTO app_meta (k, v) VALUES ('demo_data', '1')");

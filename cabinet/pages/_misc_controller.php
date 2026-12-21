@@ -242,6 +242,11 @@ switch ($page) {
         $filters = course_filters_from_request(['q', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to']);
         $filterOptions = course_filter_options($available);
         $available = course_filter_apply($available, $filters);
+        $byCourse = sessions_for_courses($pdo, array_column($available, 'id'));
+        foreach ($available as &$courseRow) {
+            $courseRow['sessions'] = $byCourse[$courseRow['id']] ?? [];
+        }
+        unset($courseRow);
         render('apply', [
             'filters' => $filters,
             'filterOptions' => $filterOptions,
@@ -257,7 +262,7 @@ switch ($page) {
 
     case 'application':
         $id = $_GET['id'] ?? '';
-        $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, c.hours
+        $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, p.kind AS program_kind, c.hours
             FROM applications a JOIN courses c ON c.id=a.course_id JOIN programs p ON p.id=c.program_id WHERE a.id=?');
         $stmt->execute([$id]);
         $app = $stmt->fetch();
@@ -286,6 +291,7 @@ switch ($page) {
             $snilsDupes = snils_duplicates($pdo, (string)$statement['snils'], (string)$app['id'], (string)$app['user_id']);
         }
         $files = application_files($pdo, $app['id']);
+        $appSessions = (($app['program_kind'] ?? '') === 'ПП') ? list_course_sessions($pdo, (string)$app['course_id']) : [];
         render('application', [
             'user' => $user,
             'title' => 'Заявка на курс',
@@ -302,6 +308,7 @@ switch ($page) {
                 : [['/?page=course&id=' . urlencode($app['course_id']) . '&tab=listeners', 'Курс ' . $app['course_code']], [null, 'Заявка']],
             'view' => 'application',
             'app' => $app,
+            'appSessions' => $appSessions,
             'statement' => $statement,
             'files' => $files,
             'steps' => listener_steps($app, $files),

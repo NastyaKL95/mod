@@ -78,7 +78,13 @@ function schedule_plan_courses(PDO $pdo, string $year, array $filters = []): arr
         ORDER BY c.start_date IS NULL, c.start_date, p.department, c.code';
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+    $byCourse = sessions_for_courses($pdo, array_column($rows, 'id'));
+    foreach ($rows as &$row) {
+        $row['sessions'] = $byCourse[$row['id']] ?? [];
+    }
+    unset($row);
+    return $rows;
 }
 
 function schedule_plan_filters_from_request(): array
@@ -148,11 +154,25 @@ function schedule_plan_bar(array $c, int $calYear): ?array
     ];
 }
 
-/** Курсы по дате начала для месячного календаря. */
+/** Курсы по дате начала для месячного календаря. У переподготовки — дата начала каждой сессии. */
 function schedule_plan_by_start_date(array $courses): array
 {
     $out = [];
     foreach ($courses as $c) {
+        $sessions = $c['sessions'] ?? [];
+        if (($c['program_kind'] ?? '') === 'ПП' && count($sessions) > 1) {
+            foreach ($sessions as $session) {
+                $d = (string)($session['start_date'] ?? '');
+                if ($d === '') {
+                    continue;
+                }
+                $item = $c;
+                $item['session_label'] = course_session_label($session);
+                $item['session_start'] = $d;
+                $out[$d][] = $item;
+            }
+            continue;
+        }
         $d = (string)($c['start_date'] ?? '');
         if ($d === '') {
             continue;
@@ -269,6 +289,10 @@ function schedule_plan_xlsx(array $courses, string $year): string
                 $period .= ' — ' . format_date($c['end_date']);
             }
         }
+        $sessionText = course_sessions_period_text($c['sessions'] ?? []);
+        if ($sessionText !== '' && count($c['sessions'] ?? []) > 1) {
+            $period = ($period !== '' ? $period . '; ' : '') . $sessionText;
+        }
         $rows[] = [
             $m ? $months[$m] : 'Без даты',
             (string)$c['code'],
@@ -336,6 +360,10 @@ th{background:#eef0f8;font-size:9pt} td{font-size:9pt}
                 }
             } elseif (!empty($c['estimated_period'])) {
                 $period = (string)$c['estimated_period'];
+            }
+            $sessionText = course_sessions_period_text($c['sessions'] ?? []);
+            if ($sessionText !== '' && count($c['sessions'] ?? []) > 1) {
+                $period .= ($period !== '' ? "\n" : '') . $sessionText;
             }
             $html .= '<tr><td class="code">' . $esc($c['code']) . '</td><td>' . $esc($c['program_kind']) . '</td>'
                 . '<td>' . $esc(schedule_plan_title($c)) . '</td><td>' . (int)$c['hours'] . '</td>'

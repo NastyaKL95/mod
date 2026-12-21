@@ -84,6 +84,7 @@ require_once __DIR__ . '/numbering.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/frdo.php';
 require_once __DIR__ . '/moodle.php';
+require_once __DIR__ . '/sessions.php';
 
 try {
     $pdo = db_connect($config['db']);

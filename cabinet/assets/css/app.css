@@ -598,6 +598,7 @@ a.cal-event:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
 .plan-bar { position: absolute; top: 10px; height: 32px; display: flex; align-items: center; padding: 0 .55rem; border-radius: 8px; border-left-width: 4px; overflow: hidden; white-space: nowrap; text-decoration: none; }
 .plan-bar-text { font-size: .78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .plan-bar.open { box-shadow: inset 0 0 0 1px rgba(58, 159, 125, .35); }
+.plan-bar-session { height: 24px; }
 .plan-year-row:hover { background: var(--surface-2); }
 @media (max-width: 800px) {
   .plan-year-head, .plan-year-row { grid-template-columns: 140px minmax(520px, 1fr); }

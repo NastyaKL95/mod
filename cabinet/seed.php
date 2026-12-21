@@ -21,6 +21,7 @@ require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/helpers.php';
 require_once __DIR__ . '/lib/migrate.php';
 require_once __DIR__ . '/lib/seed.php';
+require_once __DIR__ . '/lib/sessions.php';
 
 const SEED_BULK_DEFAULT = 1500;
 

@@ -18,12 +18,18 @@ if (!$canEdit && $tab !== 'schedule') {
     $tab = 'schedule';
 }
 
+$showSessions = $canEdit && course_shows_sessions($pdo, $course);
+if ($tab === 'sessions' && !$showSessions) {
+    $tab = 'course';
+}
+
 $vars = [
     'user' => $user,
     'title' => $course['program_title'],
     'subtitle' => 'Курс ' . $course['code'] . ($course['utp_name'] ? ' · УТП: ' . $course['utp_name'] : ' · УТП не выбран'),
     'active' => '/?page=courses',
     'canEdit' => $canEdit,
+    'showSessions' => $showSessions,
     'crumbs' => $canEdit
         ? [['/?page=courses', 'Курсы'], [null, 'Курс ' . $course['code']]]
         : [['/', 'Мои курсы'], [null, 'Курс ' . $course['code']]],
@@ -32,6 +38,32 @@ $vars = [
 ];
 
 switch ($tab) {
+    case 'sessions':
+        $sessions = list_course_sessions($pdo, $id);
+        $counts = $pdo->prepare('SELECT course_session_id, COUNT(*) AS n FROM schedule_items WHERE course_id = ? AND course_session_id IS NOT NULL GROUP BY course_session_id');
+        $counts->execute([$id]);
+        $lessonMap = [];
+        foreach ($counts->fetchAll() as $row) {
+            $lessonMap[$row['course_session_id']] = (int)$row['n'];
+        }
+        foreach ($sessions as &$sessionRow) {
+            $sessionRow['lessons'] = $lessonMap[$sessionRow['id']] ?? 0;
+        }
+        unset($sessionRow);
+        $editId = (string)($_GET['session'] ?? '');
+        $editSession = null;
+        foreach ($sessions as $sessionRow) {
+            if ($sessionRow['id'] === $editId) {
+                $editSession = $sessionRow;
+                break;
+            }
+        }
+        $vars['view'] = 'course_sessions';
+        $vars['sessions'] = $sessions;
+        $vars['editSession'] = $editSession;
+        $vars['nextNumber'] = course_session_next_number($pdo, $id);
+        render('course_sessions', $vars);
+        break;
     case 'groups':
         $vars['view'] = 'course_groups';
         $vars['groups'] = list_groups($pdo, $id);
@@ -57,6 +89,7 @@ switch ($tab) {
         $vars['rooms'] = $pdo->query("SELECT DISTINCT room FROM schedule_items WHERE room IS NOT NULL AND room <> '' ORDER BY room")->fetchAll(PDO::FETCH_COLUMN);
         $vars['utpStructure'] = !empty($course['utp_id']) ? utp_structure($pdo, $course['utp_id']) : null;
         $vars['teachers'] = staff_users($pdo);
+        $vars['sessions'] = list_course_sessions($pdo, $id);
         render('course_schedule', $vars);
         break;
     case 'reports':

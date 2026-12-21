@@ -27,7 +27,7 @@ $current = (string)($filterStatus ?? '');
           <div class="field"><label>Код курса</label><input name="code" required maxlength="32" pattern="[0-9A-Za-zА-Яа-яЁё\-]{2,32}" placeholder="003200" title="2–32 символа: буквы, цифры, дефис"></div>
           <div></div>
           <?php $selectedProgram = null; $selectedUtp = null; require __DIR__ . '/../views/partials/program_utp_select.php'; ?>
-          <div class="field"><label>Дата начала</label><input type="date" name="start_date"></div>
+          <div class="field"><label>Дата начала</label><input type="date" name="start_date"><span class="hint">Для переподготовки это сроки первой сессии. Остальные сессии добавляются в карточке курса.</span></div>
           <div class="field"><label>Дата окончания</label><input type="date" name="end_date"></div>
           <div class="field"><label>Учебный год</label><input name="academic_year" value="<?= h(date('Y')) ?>" maxlength="9" pattern="\d{4}([/\-]\d{2,4})?" placeholder="2026" title="2026 или 2026/27"></div>
           <?php if (can_oversee($user)): ?>

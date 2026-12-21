@@ -255,7 +255,7 @@ function list_managers(PDO $pdo): array
 
 function get_course(PDO $pdo, string $id): ?array
 {
-    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, u.full_name AS manager_name, ut.title AS utp_name
+    $stmt = $pdo->prepare('SELECT c.*, p.title AS program_title, p.kind AS program_kind, u.full_name AS manager_name, ut.title AS utp_name
         FROM courses c JOIN programs p ON p.id=c.program_id
         LEFT JOIN users u ON u.id=c.manager_id
         LEFT JOIN utps ut ON ut.id=c.utp_id WHERE c.id=?');
@@ -284,10 +284,11 @@ function list_applications(PDO $pdo, string $courseId): array
 
 function list_schedule(PDO $pdo, string $courseId): array
 {
-    $stmt = $pdo->prepare('SELECT s.*, u.full_name AS teacher_name, g.name AS group_name
+    $stmt = $pdo->prepare('SELECT s.*, u.full_name AS teacher_name, g.name AS group_name, cs.number AS session_number, cs.title AS session_title
         FROM schedule_items s
         LEFT JOIN users u ON u.id=s.teacher_id
         LEFT JOIN course_groups g ON g.id=s.group_id
+        LEFT JOIN course_sessions cs ON cs.id=s.course_session_id
         WHERE s.course_id=? ORDER BY s.session_date, s.start_time');
     $stmt->execute([$courseId]);
     return $stmt->fetchAll();
@@ -374,6 +375,17 @@ function open_courses(PDO $pdo): array
         FROM courses c JOIN programs p ON p.id = c.program_id LEFT JOIN users u ON u.id = c.manager_id
         WHERE c.status = 'комплектование' AND c.applications_closed = 0
         ORDER BY c.start_date IS NULL, c.start_date, c.code")->fetchAll();
+}
+
+function open_courses_with_sessions(PDO $pdo): array
+{
+    $courses = open_courses($pdo);
+    $byCourse = sessions_for_courses($pdo, array_column($courses, 'id'));
+    foreach ($courses as &$course) {
+        $course['sessions'] = $byCourse[$course['id']] ?? [];
+    }
+    unset($course);
+    return $courses;
 }
 
 function user_applications(PDO $pdo, string $userId): array

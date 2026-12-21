@@ -48,6 +48,16 @@
           <div class="field"><label>Группа</label>
             <select name="group_id"><option value="">—</option><?php foreach ($groups as $g): ?><option value="<?= h($g['id']) ?>"><?= h($g['name']) ?></option><?php endforeach; ?></select>
           </div>
+          <?php if (course_is_pp($course) && !empty($sessions)): ?>
+          <div class="field"><label>Сессия</label>
+            <select name="course_session_id" <?= count($sessions) > 1 ? 'required' : '' ?>>
+              <?php if (count($sessions) > 1): ?><option value="">— выберите сессию —</option><?php endif; ?>
+              <?php foreach ($sessions as $ses): ?>
+                <option value="<?= h($ses['id']) ?>"><?= h(course_session_label($ses)) ?><?= !empty($ses['start_date']) ? ' · ' . h(format_date($ses['start_date'])) . ' — ' . h(format_date($ses['end_date'] ?: $ses['start_date'])) : '' ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <?php endif; ?>
           <div class="field"><label>Дата</label><input type="date" name="session_date" required></div>
           <div class="field"><label>Время начала</label><input type="time" name="start_time" value="09:00" required pattern="\d{2}:\d{2}" title="ЧЧ:ММ"></div>
           <div class="field"><label>Часы</label><input type="number" step="0.5" name="hours" value="2" min="0.5" max="12"></div>
@@ -65,12 +75,14 @@
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Дата</th><th>Время</th><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><th>Аудитория</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
+      <?php $showSessionCol = course_is_pp($course); ?>
+      <thead><tr><th>Дата</th><th>Время</th><?php if ($showSessionCol): ?><th>Сессия</th><?php endif; ?><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><th>Аудитория</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($items as $item): ?>
         <tr>
           <td style="white-space:nowrap" class="t-strong"><?= h(format_date($item['session_date'])) ?></td>
           <td><?= h($item['start_time']) ?></td>
+          <?php if ($showSessionCol): ?><td><?= !empty($item['session_number']) ? h((string)$item['session_number'] . (!empty($item['session_title']) ? ' · ' . $item['session_title'] : '')) : '—' ?></td><?php endif; ?>
           <td><?= h($item['topic']) ?></td>
           <td><span class="badge"><?= h($item['session_type']) ?></span></td>
           <td><?= h($item['group_name'] ?? '—') ?></td>
@@ -88,7 +100,7 @@
           <?php endif; ?>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$items): ?><tr><td colspan="9" class="empty">Занятий пока нет.</td></tr><?php endif; ?>
+      <?php if (!$items): ?><tr><td colspan="<?= ($canEdit ?? false) ? ($showSessionCol ? 10 : 9) : ($showSessionCol ? 9 : 8) ?>" class="empty">Занятий пока нет.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>

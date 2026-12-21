@@ -86,7 +86,7 @@ function seed_demo(PDO $pdo): void
 
     $programId = new_id('prg_');
     $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department,qualification) VALUES (?,?,?,?,?,?,?,?)')
-        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование» (2 сессия)', 'Дошкольное образование', 'ПП', 128, 'Кафедра общего образования', 'Воспитатель']);
+        ->execute([$programId, 'ПП-ДО', 'ПП «Дошкольное образование»', 'Дошкольное образование', 'ПП', 128, 'Кафедра общего образования', 'Воспитатель']);
 
     $programPk = new_id('prg_');
     $pdo->prepare('INSERT INTO programs (id,code,title,short_title,kind,hours,department) VALUES (?,?,?,?,?,72,?)')
@@ -397,6 +397,8 @@ function seed_run(PDO $pdo, int $bulk = 0): array
         ->execute([new_id('dep_'), 'Кузьмина Елена Анатольевна', 'проректор по учебной работе', '2026-10-12', '2026-10-25', 'ежегодный отпуск', '112-к', '2026-10-09']);
     $stats = $bulk > 0 ? seed_bulk($pdo, $bulk) : [];
     dict_add_missing_used($pdo);
+    require_once __DIR__ . '/sessions.php';
+    sessions_backfill($pdo);
     $pdo->prepare('REPLACE INTO app_meta (k, v) VALUES (?, ?)')->execute(['demo_data', '1']);
     return $stats;
 }

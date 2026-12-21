@@ -33,8 +33,17 @@ if ($code === null || $code === '') {
     flash_set('danger', 'Проверьте код курса');
     redirect($back);
 }
-$start = normalize_date((string)(post('start_date') ?? ''));
-$end = normalize_date((string)(post('end_date') ?? ''));
+$kindStmt = $pdo->prepare('SELECT kind FROM programs WHERE id = ?');
+$kindStmt->execute([$programId]);
+$programKind = (string)$kindStmt->fetchColumn();
+$isPp = $programKind === 'ПП';
+if ($isPp) {
+    $start = (string)($course['start_date'] ?? '');
+    $end = (string)($course['end_date'] ?? '');
+} else {
+    $start = normalize_date((string)(post('start_date') ?? ''));
+    $end = normalize_date((string)(post('end_date') ?? ''));
+}
 $enrollDate = normalize_date((string)(post('enroll_order_date') ?? ''));
 $endOrderDate = normalize_date((string)(post('end_order_date') ?? ''));
 $expelDate = normalize_date((string)(post('expel_order_date') ?? ''));
@@ -51,7 +60,7 @@ if ($year === null || $year === '') {
     flash_set('danger', 'Учебный год: укажите год вида 2026 или 2026/27');
     redirect($back);
 }
-$hours = (int)post('hours', '0');
+$hours = $isPp ? (int)$course['hours'] : (int)post('hours', '0');
 if ($hours < 0 || $hours > 5000) {
     flash_set('danger', 'Объём курса в часах выглядит неверно');
     redirect($back);
@@ -91,6 +100,15 @@ $pdo->prepare('UPDATE courses SET
     $empty(post('notes')), $moodleCourseId, $id,
 ]);
 $after = get_course($pdo, $id);
+if ($after) {
+    if (course_is_pp($after)) {
+        course_ensure_default_session($pdo, $after);
+        course_sync_dates_from_sessions($pdo, $id);
+        $after = get_course($pdo, $id) ?: $after;
+    } else {
+        course_sync_single_session_from_course($pdo, $after);
+    }
+}
 $named = static function (array $c) use ($pdo): array {
     $c['manager_name'] = audit_user_name($pdo, $c['manager_id'] ?? null);
     $c['applications_closed'] = !empty($c['applications_closed']) ? 'да' : 'нет';

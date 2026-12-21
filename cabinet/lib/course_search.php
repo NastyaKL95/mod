@@ -174,5 +174,11 @@ function public_courses(PDO $pdo): array
            OR (c.status = 'планирование' AND (c.start_date IS NULL OR c.start_date >= ?))
         ORDER BY c.start_date IS NULL, c.start_date, c.code");
     $stmt->execute([date('Y-m-d')]);
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+    $byCourse = sessions_for_courses($pdo, array_column($rows, 'id'));
+    foreach ($rows as &$row) {
+        $row['sessions'] = $byCourse[$row['id']] ?? [];
+    }
+    unset($row);
+    return $rows;
 }

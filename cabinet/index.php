@@ -12,7 +12,7 @@ if (isset($_GET['course']) && in_array($page, ['login', 'register', 'open-course
 }
 
 if ($page === 'home' && !$user) {
-    render_auth('landing', ['title' => 'Кабинет комплектования', 'openCourses' => open_courses($pdo)]);
+    render_auth('landing', ['title' => 'Кабинет комплектования', 'openCourses' => open_courses_with_sessions($pdo)]);
     exit;
 }
 

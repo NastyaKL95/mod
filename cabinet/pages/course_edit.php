@@ -21,10 +21,16 @@
       </div>
     </section>
     <section class="form-block">
-      <div class="form-block-head"><h3>Сроки и место</h3><p>Даты попадают в расписание, отчёты и статистику по дате окончания.</p></div>
+      <div class="form-block-head"><h3>Сроки и место</h3><p><?= course_is_pp($course) ? 'У переподготовки сроки считаются по сессиям: от начала первой до окончания последней.' : 'Даты попадают в расписание, отчёты и статистику по дате окончания.' ?></p></div>
       <div class="grid-2">
+      <?php if (course_is_pp($course)): ?>
+      <div class="field"><label>Дата начала</label><input type="date" value="<?= h($course['start_date'] ?? '') ?>" disabled>
+        <span class="hint">Задаётся на вкладке <a class="link" href="<?= h(url_for('/?page=course&id=' . urlencode($course['id']) . '&tab=sessions')) ?>">«Сессии»</a></span></div>
+      <div class="field"><label>Дата окончания</label><input type="date" value="<?= h($course['end_date'] ?? '') ?>" disabled></div>
+      <?php else: ?>
       <div class="field"><label>Дата начала</label><input type="date" name="start_date" value="<?= h($course['start_date'] ?? '') ?>"></div>
       <div class="field"><label>Дата окончания</label><input type="date" name="end_date" value="<?= h($course['end_date'] ?? '') ?>"></div>
+      <?php endif; ?>
       <div class="field"><label>Ориентировочные сроки</label><input name="estimated_period" value="<?= h($course['estimated_period'] ?? '') ?>"></div>
       <div class="field"><label>Место проведения</label><input name="location" value="<?= h($course['location'] ?? '') ?>" list="dict-locations" placeholder="выберите или введите"><?= dict_datalist($pdo, 'locations', 'dict-locations') ?></div>
       </div>
@@ -37,7 +43,14 @@
       <div class="field" style="grid-column:1/-1"><label>Категория слушателей</label><input name="listener_category" value="<?= h($course['listener_category'] ?? '') ?>" list="dict-categories" placeholder="выберите или введите"><?= dict_datalist($pdo, 'listener_categories', 'dict-categories') ?></div>
       <div class="field"><label>Количество групп</label><input type="number" name="groups_planned" value="<?= (int)$course['groups_planned'] ?>"></div>
       <div class="field"><label>Планируемое число слушателей</label><input type="number" name="listeners_planned" value="<?= (int)$course['listeners_planned'] ?>"></div>
-      <div class="field"><label>Объём, ч.</label><input type="number" name="hours" value="<?= (int)$course['hours'] ?>"></div>
+      <div class="field"><label>Объём, ч.</label>
+        <?php if (course_is_pp($course)): ?>
+        <input type="number" value="<?= (int)$course['hours'] ?>" disabled>
+        <span class="hint">Сумма часов сессий</span>
+        <?php else: ?>
+        <input type="number" name="hours" value="<?= (int)$course['hours'] ?>">
+        <?php endif; ?>
+      </div>
       </div>
     </section>
     <section class="form-block">

@@ -10,6 +10,7 @@ require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/helpers.php';
 require_once __DIR__ . '/lib/migrate.php';
 require_once __DIR__ . '/lib/seed.php';
+require_once __DIR__ . '/lib/sessions.php';
 
 session_name('iro_install');
 session_start();
