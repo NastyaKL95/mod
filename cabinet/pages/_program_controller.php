@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-if (!can_manage($user)) redirect('/');
+if (!can_oversee($user)) redirect('/');
 
 $program = get_program($pdo, (string)($_GET['id'] ?? ''));
 if (!$program) {

@@ -22,8 +22,8 @@ $hours = (int)post('hours', '0');
 $status = (string)(post('status') ?? 'планируется');
 $notes = trim((string)(post('notes') ?? ''));
 
-if ($start === null || $end === null) {
-    flash_set('danger', 'Проверьте даты сессии');
+if ($start === null || $end === null || $start === '' || $end === '') {
+    flash_set('danger', 'Укажите даты начала и окончания сессии');
     redirect($back);
 }
 if ($start !== '' && $end !== '' && $start > $end) {

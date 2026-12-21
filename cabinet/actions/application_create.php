@@ -4,10 +4,10 @@ require __DIR__ . '/../lib/bootstrap.php';
 $user = require_login($pdo);
 if (request_method() !== 'POST') redirect('/');
 $courseId = post('course_id') ?? '';
-$course = $pdo->prepare('SELECT applications_closed, manager_id FROM courses WHERE id=?');
+$course = $pdo->prepare('SELECT status, start_date, end_date, applications_closed, manager_id FROM courses WHERE id=?');
 $course->execute([$courseId]);
 $course = $course->fetch();
-if (!$course || (int)$course['applications_closed']) {
+if (!$course || !course_accepts_applications($course)) {
     flash_set('danger', 'Приём заявок на этот курс закрыт');
     redirect('/?page=apply');
 }

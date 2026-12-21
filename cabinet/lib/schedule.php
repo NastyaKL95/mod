@@ -27,12 +27,14 @@ function normalize_room(?string $room): string
 /** Занятия всех курсов за период с курсом и преподавателем. */
 function schedule_between(PDO $pdo, string $from, string $to): array
 {
-    $stmt = $pdo->prepare('SELECT s.*, c.code AS course_code, c.manager_id, p.title AS program_title, u.full_name AS teacher_name, g.name AS group_name
+    $stmt = $pdo->prepare('SELECT s.*, c.code AS course_code, c.manager_id, p.title AS program_title, u.full_name AS teacher_name, g.name AS group_name,
+            cs.number AS session_number, cs.title AS session_title
         FROM schedule_items s
         JOIN courses c ON c.id = s.course_id
         JOIN programs p ON p.id = c.program_id
         LEFT JOIN users u ON u.id = s.teacher_id
         LEFT JOIN course_groups g ON g.id = s.group_id
+        LEFT JOIN course_sessions cs ON cs.id = s.course_session_id
         WHERE s.session_date BETWEEN ? AND ?
         ORDER BY s.session_date, s.start_time, c.code');
     $stmt->execute([$from, $to]);

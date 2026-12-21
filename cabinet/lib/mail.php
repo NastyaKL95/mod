@@ -257,7 +257,13 @@ function notify_app_context(PDO $pdo, string $appId): ?array
         FROM applications a JOIN users u ON u.id = a.user_id JOIN courses c ON c.id = a.course_id
         JOIN programs p ON p.id = c.program_id LEFT JOIN users m ON m.id = c.manager_id WHERE a.id = ?');
     $stmt->execute([$appId]);
-    return $stmt->fetch() ?: null;
+    $row = $stmt->fetch() ?: null;
+    if ($row) {
+        $sessions = list_course_sessions($pdo, (string)$row['course_id']);
+        $active = array_values(array_filter($sessions, static function ($s) { return ($s['status'] ?? '') !== 'отменена'; }));
+        $row['sessions_period'] = count($active) > 1 ? course_sessions_period_text($active) : '';
+    }
+    return $row;
 }
 
 function notify_listener_to(array $a): array
@@ -267,7 +273,11 @@ function notify_listener_to(array $a): array
 
 function notify_course_line(array $a): string
 {
-    $dates = $a['start_date'] ? ' (' . format_date($a['start_date']) . ' — ' . format_date($a['end_date']) . ')' : '';
+    if (!empty($a['sessions_period'])) {
+        $dates = ' (' . $a['sessions_period'] . ')';
+    } else {
+        $dates = $a['start_date'] ? ' (' . format_date($a['start_date']) . ' — ' . format_date($a['end_date']) . ')' : '';
+    }
     return '«' . $a['course_title'] . '», курс ' . $a['course_code'] . $dates;
 }
 
@@ -293,6 +303,7 @@ function mail_preview_sample(): array
         'session_label' => '2 сессия · итоговая',
         'session_count' => 2,
         'session_start' => $start,
+        'sessions_period' => '1 сессия ' . format_date($start) . ' — ' . format_date(date('Y-m-d', strtotime($start . ' +5 days'))) . '; 2 сессия ' . format_date(date('Y-m-d', strtotime($start . ' +10 days'))) . ' — ' . format_date($end),
         'manager_id' => 'usr_mgr',
         'manager_email' => 'manager@iro.demo',
         'manager_name' => 'Петров Иван Сергеевич',

@@ -374,6 +374,7 @@ function open_courses(PDO $pdo): array
             p.title AS program_title, p.kind AS program_kind, p.department, p.annotation, u.full_name AS manager_name
         FROM courses c JOIN programs p ON p.id = c.program_id LEFT JOIN users u ON u.id = c.manager_id
         WHERE c.status = 'комплектование' AND c.applications_closed = 0
+          AND (c.end_date IS NULL OR c.end_date >= CURDATE())
         ORDER BY c.start_date IS NULL, c.start_date, c.code")->fetchAll();
 }
 

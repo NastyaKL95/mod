@@ -721,6 +721,12 @@ select:disabled { background-color: var(--bg); color: var(--muted); cursor: not-
 .oc-facts div { display: grid; grid-template-columns: 92px 1fr; gap: .5rem; }
 .oc-facts dt { color: var(--muted); }
 .oc-facts dd { margin: 0; color: var(--ink); }
+.oc-sessions { display: grid; gap: .2rem; margin-top: .35rem; color: var(--muted); font-size: .86rem; }
+.oc-sessions span { white-space: nowrap; }
+.schedule-table { width: 100%; }
+.schedule-table th, .schedule-table td { padding-left: .55rem; padding-right: .55rem; }
+.schedule-table .schedule-actions { text-align: right; white-space: nowrap; width: 6.6rem; }
+.schedule-table .schedule-actions .btn { padding: .28rem .5rem; }
 .oc-actions { margin-top: auto; padding-top: .5rem; display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
 .is-wanted { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .18), var(--shadow-xs); }
 

@@ -47,7 +47,7 @@ if ($user['ws'] === 'learn') {
             ['/?page=courses', 'Курсы', ['courses', 'planning', 'course', 'course-new'], 'courses'],
             ['/?page=course-check', 'Заявки', ['course-check', 'application'], 'inbox', (int)$nv_pendingStmt->fetchColumn()],
             ['/?page=calendar', 'Расписание', ['calendar', 'schedule-check', 'my-schedule'], 'calendar'],
-            ['/?page=programs', 'Программы', ['programs', 'program', 'program-new'], 'program'],
+            ...(can_oversee($user) ? [['/?page=programs', 'Программы', ['programs', 'program', 'program-new'], 'program']] : []),
         ],
         'Документы и отчёты' => [
             ['/?page=reports', 'Отчёты и статистика', ['reports', 'stats', 'state-task'], 'chart'],

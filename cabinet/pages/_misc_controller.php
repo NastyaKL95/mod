@@ -231,7 +231,7 @@ switch ($page) {
     case 'apply':
         $available = array_values(array_filter(
             list_courses($pdo),
-            static function ($c) { return in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true); }));
+            static function ($c) { return course_accepts_applications($c); }));
         $wanted = (string)($_GET['course'] ?? '');
         usort($available, static function ($a, $b) use ($wanted) { return ($b['id'] === $wanted) <=> ($a['id'] === $wanted); });
         $mine = user_applications($pdo, $user['id']);

@@ -51,8 +51,8 @@ $edit = $editSession ?? null;
       <div class="grid-2">
         <div class="field"><label>Номер</label><input type="number" name="number" min="1" max="99" value="<?= h((string)($edit['number'] ?? $nextNumber ?? 1)) ?>" required></div>
         <div class="field"><label>Название</label><input name="title" maxlength="255" value="<?= h($edit['title'] ?? '') ?>" placeholder="например, установочная"></div>
-        <div class="field"><label>Дата начала</label><input type="date" name="start_date" value="<?= h($edit['start_date'] ?? '') ?>"></div>
-        <div class="field"><label>Дата окончания</label><input type="date" name="end_date" value="<?= h($edit['end_date'] ?? '') ?>"></div>
+        <div class="field"><label>Дата начала</label><input type="date" name="start_date" value="<?= h($edit['start_date'] ?? '') ?>" required></div>
+        <div class="field"><label>Дата окончания</label><input type="date" name="end_date" value="<?= h($edit['end_date'] ?? '') ?>" required></div>
         <div class="field"><label>Часы</label><input type="number" name="hours" min="0" max="5000" value="<?= (int)($edit['hours'] ?? 0) ?>"></div>
         <div class="field"><label>Статус</label>
           <select name="status">

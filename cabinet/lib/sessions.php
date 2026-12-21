@@ -395,11 +395,22 @@ function courses_attach_sessions(PDO $pdo, array $courses): array
     return $courses;
 }
 
+/** Заявку можно подать, пока курс в комплектовании, приём открыт и последняя сессия ещё не закончилась. */
+function course_accepts_applications(array $course, ?string $today = null): bool
+{
+    $today = $today ?: date('Y-m-d');
+    if (($course['status'] ?? '') !== 'комплектование' || !empty($course['applications_closed'])) {
+        return false;
+    }
+    $end = (string)($course['end_date'] ?? '');
+    return $end === '' || $end >= $today;
+}
+
 /**
  * Статусы сессий и курса по датам.
- * Отменённый курс не трогаем. Курс становится текущим, когда началась первая сессия,
- * и завершённым, когда последняя сессия закончилась и курс уже был текущим.
- * В перерыве между сессиями статус остаётся «текущий», а в списке видна фаза перерыва.
+ * Отменённый курс не трогаем. Курс становится текущим, когда началась первая сессия.
+ * Когда последняя сессия закончилась, курс в планировании, комплектовании или текущий становится завершённым,
+ * приём заявок закрывается. В перерыве между сессиями статус остаётся «текущий», а в списке видна фаза перерыва.
  */
 function courses_sync_lifecycle(PDO $pdo): void
 {
@@ -435,11 +446,14 @@ function courses_sync_lifecycle(PDO $pdo): void
         $next = $status;
         if (($phase === 'running' || $phase === 'break') && in_array($status, ['планирование', 'комплектование'], true)) {
             $next = 'текущий';
-        } elseif ($phase === 'after' && $status === 'текущий') {
+        } elseif ($phase === 'after' && in_array($status, ['планирование', 'комплектование', 'текущий'], true)) {
             $next = 'завершен';
         }
         if ($next !== $status) {
             $updCourse->execute([$next, $course['id'], $next]);
+            if ($next === 'завершен') {
+                $pdo->prepare('UPDATE courses SET applications_closed = 1 WHERE id = ?')->execute([$course['id']]);
+            }
         }
     }
 }

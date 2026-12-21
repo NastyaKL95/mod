@@ -143,14 +143,14 @@
   <?php endif; ?>
 
   <div class="table-wrap">
-    <table class="table">
+    <table class="table schedule-table">
       <thead><tr><th>Дата</th><th>Время</th><?php if ($showSessionCol): ?><th>Сессия</th><?php endif; ?><th>Тема</th><th>Вид</th><th>Группа</th><th>Часы</th><th>Преподаватель</th><th>Аудитория</th><?php if (($canEdit ?? false)): ?><th></th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($items as $item): ?>
         <tr>
           <td style="white-space:nowrap" class="t-strong"><?= h(format_date($item['session_date'])) ?></td>
           <td><?= h($item['start_time']) ?></td>
-          <?php if ($showSessionCol): ?><td><?= !empty($item['session_number']) ? h((string)$item['session_number'] . (!empty($item['session_title']) ? ' · ' . $item['session_title'] : '')) : '—' ?></td><?php endif; ?>
+          <?php if ($showSessionCol): ?><td style="white-space:nowrap" title="<?= !empty($item['session_number']) ? h(course_session_label(['number' => $item['session_number'], 'title' => $item['session_title'] ?? ''])) : '' ?>"><?= !empty($item['session_number']) ? h((string)$item['session_number'] . ' сессия') : '—' ?></td><?php endif; ?>
           <td><?= h($item['topic']) ?></td>
           <td><span class="badge"><?= h($item['session_type']) ?></span></td>
           <td><?= h($item['group_name'] ?? '—') ?></td>
@@ -158,9 +158,9 @@
           <td><?= h($item['teacher_name'] ?: '—') ?></td>
           <td><?= h(trim((string)($item['room'] ?? '')) ?: '—') ?><?php if (isset($conflicts[$item['id']])): ?><div><span class="badge danger" title="<?= h(implode('; ', $conflicts[$item['id']])) ?>">накладка</span></div><div class="muted" style="font-size:.8rem;max-width:260px"><?= h(implode('; ', $conflicts[$item['id']])) ?></div><?php endif; ?></td>
           <?php if (($canEdit ?? false)): ?>
-          <td style="text-align:right;white-space:nowrap;min-width:140px">
+          <td class="schedule-actions">
             <a class="btn btn-ghost btn-sm" href="<?= h(url_for($scheduleBack . '&lesson=' . urlencode($item['id']))) ?>">Изменить</a>
-            <form method="post" action="<?= h(url_for('/actions/schedule_delete.php')) ?>" style="display:inline" onsubmit="return confirm('Удалить занятие?')">
+            <form method="post" action="<?= h(url_for('/actions/schedule_delete.php')) ?>" style="display:block;margin-top:.25rem" onsubmit="return confirm('Удалить занятие?')">
               <input type="hidden" name="id" value="<?= h($item['id']) ?>">
               <input type="hidden" name="course_id" value="<?= h($course['id']) ?>">
               <input type="hidden" name="back_session" value="<?= h($filterSession) ?>">

@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
 
+$remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+if (php_sapi_name() !== 'cli' && !in_array($remote, ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Установка и обновление схемы открываются только с компьютера, где установлен сайт.\n";
+    exit;
+}
+
 $config = require __DIR__ . '/config/config.php';
 if (is_file(__DIR__ . "/config/config.local.php")) {
     $config = array_replace_recursive($config, require __DIR__ . "/config/config.local.php");

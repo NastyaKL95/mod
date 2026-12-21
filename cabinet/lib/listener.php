@@ -160,7 +160,7 @@ function issue_place(): string
 /** Может ли пользователь видеть заявку (слушатель — свою, сотрудники — по доступу к курсу). */
 function user_can_view_application(PDO $pdo, array $user, array $app): bool
 {
-    if (is_own_application($user, $app) || has_role($user, 'printer')) {
+    if (is_own_application($user, $app)) {
         return true;
     }
     $course = get_course($pdo, (string)$app['course_id']);

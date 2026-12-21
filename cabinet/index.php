@@ -168,7 +168,7 @@ switch ($page) {
         require __DIR__ . '/pages/_dashboard_controller.php';
         break;
     case 'programs':
-        if (!can_manage($user)) redirect('/');
+        if (!can_oversee($user)) redirect('/');
         render('programs', [
             'user' => $user,
             'title' => 'Образовательные программы',
@@ -179,7 +179,7 @@ switch ($page) {
         ]);
         break;
     case 'courses':
-        if (!can_manage($user) && !has_role($user, 'printer')) redirect('/');
+        if (!can_manage($user)) redirect('/');
         $status = $_GET['status'] ?? null;
         $titles = [
             'текущий' => 'Текущие курсы',

@@ -175,7 +175,7 @@ $card = static function (string $title, int $fact, int $plan, ?float $pct, int $
         <tr>
           <td><a class="link" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>"><?= h($c['code']) ?></a> <span class="badge"><?= h($c['program_kind']) ?></span><div class="hint"><?= h($c['program_title']) ?>, <?= (int)$c['hours'] ?> ч</div></td>
           <td style="white-space:nowrap"><?= h(format_date($c['end_date'])) ?></td>
-          <td><span class="badge <?= ['done' => 'ok', 'running' => 'info', 'ahead' => ''][$c['stage']] ?>"><?= h(state_task_stage_labels()[$c['stage']]) ?></span></td>
+          <td><span class="badge <?= ['done' => 'ok', 'running' => 'info', 'break' => 'warn', 'ahead' => ''][$c['stage']] ?? '' ?>"><?= h(state_task_stage_labels()[$c['stage']] ?? $c['stage']) ?></span></td>
           <td class="num"><?= (int)$c['listeners_planned'] ?: '—' ?></td>
           <td class="num"><?= (int)$c['applied'] ?: '—' ?></td>
           <td class="num"><b><?= (int)$c['trained'] ?></b><?= (int)$c['expelled'] ? '<div class="hint">отчисл. ' . (int)$c['expelled'] . '</div>' : '' ?></td>

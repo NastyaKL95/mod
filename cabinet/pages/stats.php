@@ -129,7 +129,7 @@ $maxOf = static function (array $rows, string $key): float {
   <div class="grid-2" style="align-items:start">
     <div class="panel panel-pad">
       <h3 style="margin:0 0 .3rem">Курсы по месяцам начала</h3>
-      <p class="hint" style="margin:0 0 .8rem">Все курсы, которые начинаются в периоде, по статусу; цифра над столбцом — число курсов.</p>
+      <p class="hint" style="margin:0 0 .8rem">Курсы, у которых в этом месяце начинается курс или отдельная сессия. Цифра над столбцом — число курсов.</p>
       <?php if ($stats['by_start_month']): $max = $maxOf($stats['by_start_month'], 'courses'); ?>
       <div class="month-bars month-stack">
         <?php foreach ($stats['by_start_month'] as $r): ?>
