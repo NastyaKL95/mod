@@ -53,7 +53,7 @@ function mail_events(): array
         'application_rejected' => ['Заявка отклонена', 'слушателю, когда заявку отклонили'],
         'scan_rejected' => ['Скан не принят', 'слушателю, когда загруженный скан вернули на доработку'],
         'document_ready' => ['Документ готов', 'слушателю, когда удостоверение или диплом напечатаны'],
-        'course_reminder' => ['Напоминание о начале курса', 'зачисленным слушателям за несколько дней до начала'],
+        'course_reminder' => ['Напоминание о начале курса', 'зачисленным слушателям за несколько дней до начала курса и каждой следующей сессии'],
         'org_access_new' => ['Заявка на доступ от организации', 'администраторам, когда ответственный от ОО подтвердил почту в заявке'],
         'org_access_decision' => ['Решение по доступу для организации', 'заявителю, когда ИРО выдал доступ или отклонил заявку'],
     ];
@@ -289,7 +289,10 @@ function mail_preview_sample(): array
         'end_date' => $end,
         'location' => 'г. Чита, ул. Бабушкина, 108',
         'format' => 'очная',
-        'program_kind' => 'ПК',
+        'program_kind' => 'ПП',
+        'session_label' => '2 сессия · итоговая',
+        'session_count' => 2,
+        'session_start' => $start,
         'manager_id' => 'usr_mgr',
         'manager_email' => 'manager@iro.demo',
         'manager_name' => 'Петров Иван Сергеевич',
@@ -373,12 +376,16 @@ function mail_compose_event(string $event, array $a, array $extra = []): ?array
         ];
     }
     if ($event === 'course_reminder') {
-        $days = isset($a['start_date']) ? (int)floor((strtotime((string)$a['start_date']) - strtotime(date('Y-m-d'))) / 86400) : 5;
+        $start = (string)($a['session_start'] ?? $a['start_date'] ?? '');
+        $days = $start !== '' ? (int)floor((strtotime($start) - strtotime(date('Y-m-d'))) / 86400) : 5;
         $when = $days <= 0 ? 'сегодня' : ($days === 1 ? 'завтра' : 'через ' . $days . ' ' . plural_ru($days, 'день', 'дня', 'дней'));
-        $text = $helloListener . "Напоминаем: курс {$course} начинается {$when}, " . format_date($a['start_date']) . '.'
+        $multi = (int)($a['session_count'] ?? 0) > 1 && !empty($a['session_label']);
+        $what = $multi ? ((string)$a['session_label'] . ' курса ' . $course) : ('курс ' . $course);
+        $text = $helloListener . 'Напоминаем: ' . $what . ' начинается ' . $when . ', ' . format_date($start) . '.'
             . (!empty($a['location']) ? "\n\nМесто проведения: {$a['location']}." : '')
             . "\n\nРасписание и документы — в кабинете.\n\n{$appUrl}";
-        return ['subject' => 'Курс начинается ' . $when, 'text' => $text, 'button' => ['Открыть кабинет', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
+        $subject = ($multi ? (string)$a['session_label'] . ' начинается ' : 'Курс начинается ') . $when;
+        return ['subject' => $subject, 'text' => $text, 'button' => ['Открыть кабинет', $appUrl], 'to_name' => $a['full_name'], 'to_email' => $a['email']];
     }
     return null;
 }
@@ -455,12 +462,49 @@ function mail_reminders_run(PDO $pdo, bool $force = false): int
         if (!$settings['events']['course_reminder']) {
             return 0;
         }
-        $stmt = $pdo->prepare("SELECT a.id FROM applications a JOIN courses c ON c.id = a.course_id
+        $stmt = $pdo->prepare("SELECT a.id AS app_id, s.id AS session_id, s.number, s.title, s.start_date,
+                (SELECT COUNT(*) FROM course_sessions x WHERE x.course_id = c.id AND x.status <> 'отменена') AS session_count
+            FROM applications a
+            JOIN courses c ON c.id = a.course_id
+            JOIN course_sessions s ON s.course_id = c.id
             WHERE a.status IN ('accepted','enrolled') AND c.status NOT IN ('отменен','завершен')
-              AND c.start_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)");
+              AND s.status <> 'отменена'
+              AND s.start_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)");
         $stmt->execute([$settings['remind_days']]);
         $sent = 0;
-        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $appId) {
+        $seen = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $appId = (string)$row['app_id'];
+            $a = notify_app_context($pdo, $appId);
+            if (!$a) {
+                continue;
+            }
+            $a['session_start'] = $row['start_date'];
+            $a['session_label'] = course_session_label($row);
+            $a['session_count'] = (int)$row['session_count'];
+            $msg = mail_compose_event('course_reminder', $a);
+            if (!$msg) {
+                continue;
+            }
+            $seen[$appId] = true;
+            $status = mail_send($pdo, 'course_reminder', notify_listener_to($a), $msg['subject'], $msg['text'],
+                ['key' => 'course_reminder:' . $appId . ':' . $row['session_id'] . ':' . $row['start_date'], 'button' => $msg['button']]);
+            if ($status === 'failed') {
+                break;
+            }
+            if (in_array($status, ['sent', 'logged'], true)) {
+                $sent++;
+            }
+        }
+        $fallback = $pdo->prepare("SELECT a.id FROM applications a JOIN courses c ON c.id = a.course_id
+            WHERE a.status IN ('accepted','enrolled') AND c.status NOT IN ('отменен','завершен')
+              AND c.start_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)
+              AND NOT EXISTS (SELECT 1 FROM course_sessions s WHERE s.course_id = c.id)");
+        $fallback->execute([$settings['remind_days']]);
+        foreach ($fallback->fetchAll(PDO::FETCH_COLUMN) as $appId) {
+            if (isset($seen[(string)$appId])) {
+                continue;
+            }
             $a = notify_app_context($pdo, (string)$appId);
             if (!$a) {
                 continue;

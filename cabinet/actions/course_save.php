@@ -83,12 +83,22 @@ if ($moodleCourseId !== null && $moodleCourseId !== (int)($course['moodle_course
     }
 }
 
+$scheduleCheck = (string)post('schedule_check');
+if (!in_array($scheduleCheck, ['не проверено', 'проверено', 'есть замечания'], true)) {
+    $scheduleCheck = (string)$course['schedule_check'];
+}
+$scheduleReason = trim((string)post('schedule_check_reason'));
+if ($scheduleCheck === 'есть замечания' && $scheduleReason === '') {
+    flash_set('danger', 'Укажите причину замечания к расписанию');
+    redirect($back);
+}
+
 $pdo->prepare('UPDATE courses SET
   code=?, program_id=?, utp_id=?, utp_title=?, manager_id=?, academic_year=?, estimated_period=?,
   start_date=?, end_date=?, funding_type=?, format=?, listener_category=?, groups_planned=?,
   listeners_planned=?, location=?, hours=?, enroll_order_number=?, enroll_order_date=?,
   end_order_number=?, end_order_date=?, expel_order_number=?, expel_order_date=?,
-  status=?, schedule_check=?, applications_closed=?, notes=?, moodle_course_id=?
+  status=?, schedule_check=?, schedule_check_reason=?, applications_closed=?, notes=?, moodle_course_id=?
   WHERE id=?')->execute([
     $code, $programId, $utpId !== '' ? $utpId : null, $utpTitle, $empty($managerId),
     $year, $empty(post('estimated_period')), $empty($start),
@@ -96,7 +106,9 @@ $pdo->prepare('UPDATE courses SET
     (int)post('groups_planned', '0'), (int)post('listeners_planned', '0'), $empty(post('location')),
     $hours, $empty(post('enroll_order_number')), $empty($enrollDate),
     $empty(post('end_order_number')), $empty($endOrderDate), $empty(post('expel_order_number')),
-    $empty($expelDate), post('status'), post('schedule_check'), post_bool('applications_closed'),
+    $empty($expelDate), post('status'), $scheduleCheck,
+    $scheduleCheck === 'есть замечания' ? mb_substr($scheduleReason, 0, 500) : null,
+    post_bool('applications_closed'),
     $empty(post('notes')), $moodleCourseId, $id,
 ]);
 $after = get_course($pdo, $id);

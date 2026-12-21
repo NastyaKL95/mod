@@ -114,7 +114,7 @@ function list_courses(PDO $pdo, ?string $status = null, ?string $managerId = nul
         . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
         . ' ORDER BY c.start_date DESC, c.code');
     $stmt->execute($params);
-    return $stmt->fetchAll();
+    return courses_attach_sessions($pdo, $stmt->fetchAll());
 }
 
 /** Курсы, которые видит пользователь: управляющий и администратор — все, руководитель — свои. */

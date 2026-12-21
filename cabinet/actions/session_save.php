@@ -34,8 +34,8 @@ if ($hours < 0 || $hours > 5000) {
     flash_set('danger', 'Объём сессии в часах выглядит неверно');
     redirect($back);
 }
-if (!in_array($status, course_session_statuses(), true)) {
-    $status = 'планируется';
+if ($status !== 'отменена') {
+    $status = course_session_status_from_dates($start !== '' ? $start : null, $end !== '' ? $end : null);
 }
 if ($title === '') {
     $title = $number > 0 ? $number . ' сессия' : '';
@@ -64,6 +64,20 @@ if ($dup->fetch()) {
     flash_set('danger', 'Сессия с номером ' . $number . ' уже есть');
     redirect($back);
 }
+if ($status !== 'отменена') {
+    $overlap = course_session_overlap($pdo, $courseId, $id, $start !== '' ? $start : null, $end !== '' ? $end : null);
+    if ($overlap) {
+        flash_set('danger', 'Сроки пересекаются с ' . course_session_label($overlap) . ' (' . format_date($overlap['start_date']) . ' — ' . format_date($overlap['end_date']) . ')');
+        redirect($back);
+    }
+}
+if ($id !== '' && $start !== '' && $end !== '') {
+    $outside = course_session_lessons_outside($pdo, $id, $start, $end);
+    if ($outside > 0) {
+        flash_set('danger', 'В новых сроках не помещаются занятия этой сессии: ' . $outside . '. Сначала перенесите занятия в расписании.');
+        redirect($back);
+    }
+}
 
 if ($id !== '') {
     $pdo->prepare('UPDATE course_sessions SET number=?, title=?, start_date=?, end_date=?, hours=?, status=?, notes=? WHERE id=? AND course_id=?')
@@ -81,5 +95,10 @@ if ($id !== '') {
 
 if (course_is_pp($course)) {
     course_sync_dates_from_sessions($pdo, $courseId);
+}
+$fresh = get_course($pdo, $courseId) ?: $course;
+$hoursWarn = course_sessions_hours_warning($pdo, $fresh, list_course_sessions($pdo, $courseId));
+if ($hoursWarn !== '') {
+    flash_set('warn', 'Сессия сохранена. ' . $hoursWarn);
 }
 redirect($back);

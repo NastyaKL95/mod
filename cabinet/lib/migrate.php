@@ -5,7 +5,7 @@ require_once __DIR__ . '/dicts.php';
 require_once __DIR__ . '/signers.php';
 require_once __DIR__ . '/edu_orgs.php';
 
-const SCHEMA_VERSION = '18';
+const SCHEMA_VERSION = '19';
 
 function apply_schema(PDO $pdo): void
 {
@@ -26,6 +26,7 @@ function apply_schema(PDO $pdo): void
         'courses' => [
             'utp_id' => 'VARCHAR(40) NULL',
             'moodle_course_id' => 'INT NULL',
+            'schedule_check_reason' => 'VARCHAR(500) NULL',
         ],
         'course_groups' => [
             'moodle_group_id' => 'INT NULL',

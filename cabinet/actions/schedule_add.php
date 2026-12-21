@@ -44,6 +44,11 @@ if ($courseSessionId !== '') {
         $courseSessionId = '';
     }
 }
+$dateError = course_session_date_error($sessionRow, $date);
+if ($dateError !== '') {
+    flash_set('danger', $dateError);
+    redirect('/?page=course&id=' . urlencode($courseId) . '&tab=schedule');
+}
 $itemId = new_id('sch_');
 $room = trim((string)post('room'));
 $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_type,subgroup,session_date,hours,start_time,teacher_id,room,course_session_id)
@@ -53,19 +58,12 @@ $pdo->prepare('INSERT INTO schedule_items (id,course_id,group_id,topic,session_t
     $hours, $time, post('teacher_id') ?: null, $room !== '' ? mb_substr($room, 0, 100) : null,
     $courseSessionId !== '' ? $courseSessionId : null,
 ]);
-$sessionWarn = '';
-if ($sessionRow && !empty($sessionRow['start_date']) && ($date < $sessionRow['start_date'] || (!empty($sessionRow['end_date']) && $date > $sessionRow['end_date']))) {
-    $sessionWarn = 'Дата занятия вне сроков ' . course_session_label($sessionRow) . ' (' . format_date($sessionRow['start_date']) . ' — ' . format_date($sessionRow['end_date'] ?: $sessionRow['start_date']) . ').';
-}
 audit($pdo, $user, 'course.schedule', 'Курс ' . course_code_of($pdo, $courseId) . ': добавлено занятие ' . format_date($date) . ' ' . $time . ', «' . post('topic') . '»' . ($room !== '' ? ', ауд. ' . $room : ''), $courseId);
 
 $conflicts = schedule_conflicts(schedule_between($pdo, $date, $date));
 $warns = [];
 if (!empty($conflicts[$itemId])) {
     $warns[] = 'есть накладка: ' . implode('; ', $conflicts[$itemId]) . '. Проверьте время, преподавателя или аудиторию';
-}
-if ($sessionWarn !== '') {
-    $warns[] = $sessionWarn;
 }
 if ($warns) {
     flash_set('warn', 'Занятие добавлено, но ' . implode(' ', $warns));

@@ -104,6 +104,9 @@ try {
 
 csrf_guard();
 
+if (php_sapi_name() !== 'cli') {
+    courses_sync_lifecycle($pdo);
+}
 if (php_sapi_name() !== 'cli' && request_method() === 'GET') {
     mail_reminders_run($pdo);
 }

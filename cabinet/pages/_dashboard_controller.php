@@ -65,7 +65,7 @@ if ($user['ws'] === 'print') {
 
 $courses = courses_for($pdo, $user);
 $staffing = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'комплектование'; }));
-$current = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'текущий'; }));
+$current = array_values(array_filter($courses, static function ($c) { return ($c['phase'] ?? '') === 'running'; }));
 $planning = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'планирование'; }));
 $completed = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'завершен'; }));
 

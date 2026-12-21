@@ -237,3 +237,226 @@ function sessions_for_courses(PDO $pdo, array $courseIds): array
     }
     return $out;
 }
+
+/** Статус сессии по её датам. Отменённую сессию не трогаем. */
+function course_session_status_from_dates(?string $start, ?string $end, ?string $today = null): string
+{
+    $today = $today ?: date('Y-m-d');
+    if ($start && $today < $start) {
+        return 'планируется';
+    }
+    if ($end && $today > $end) {
+        return 'завершена';
+    }
+    if ($start && (!$end || $today <= $end)) {
+        return 'идёт';
+    }
+    if (!$start && $end && $today > $end) {
+        return 'завершена';
+    }
+    return 'планируется';
+}
+
+/**
+ * Ход курса по датам сессий: before, running, break, after или unknown.
+ * @param array<int, array> $sessions
+ */
+function course_phase_from_sessions(array $sessions, ?string $today = null): string
+{
+    $today = $today ?: date('Y-m-d');
+    $dated = [];
+    foreach ($sessions as $s) {
+        if (($s['status'] ?? '') === 'отменена' || empty($s['start_date'])) {
+            continue;
+        }
+        $dated[] = $s;
+    }
+    if (!$dated) {
+        return 'unknown';
+    }
+    $running = false;
+    $future = false;
+    $past = false;
+    foreach ($dated as $s) {
+        $start = (string)$s['start_date'];
+        $end = (string)(($s['end_date'] ?? '') ?: $start);
+        if ($today >= $start && $today <= $end) {
+            $running = true;
+        } elseif ($today < $start) {
+            $future = true;
+        } else {
+            $past = true;
+        }
+    }
+    if ($running) {
+        return 'running';
+    }
+    if ($past && $future) {
+        return 'break';
+    }
+    if ($future) {
+        return 'before';
+    }
+    return 'after';
+}
+
+function course_phase_label(string $phase): string
+{
+    return [
+        'running' => 'идёт сессия',
+        'break' => 'перерыв между сессиями',
+        'before' => 'сессии ещё не начались',
+        'after' => 'сессии завершены',
+    ][$phase] ?? '';
+}
+
+/** Сессия, чьи сроки пересекаются с указанными. */
+function course_session_overlap(PDO $pdo, string $courseId, string $excludeId, ?string $start, ?string $end): ?array
+{
+    if (!$start || !$end) {
+        return null;
+    }
+    $stmt = $pdo->prepare("SELECT * FROM course_sessions
+        WHERE course_id = ? AND id <> ? AND status <> 'отменена'
+          AND start_date IS NOT NULL AND end_date IS NOT NULL
+          AND start_date <= ? AND end_date >= ?
+        ORDER BY number LIMIT 1");
+    $stmt->execute([$courseId, $excludeId, $end, $start]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function course_sessions_hours_sum(array $sessions): int
+{
+    $sum = 0;
+    foreach ($sessions as $s) {
+        if (($s['status'] ?? '') !== 'отменена') {
+            $sum += (int)($s['hours'] ?? 0);
+        }
+    }
+    return $sum;
+}
+
+/** Предупреждение, если часы сессий не совпали с УТП. Пустая строка — совпало или УТП нет. */
+function course_sessions_hours_warning(PDO $pdo, array $course, array $sessions): string
+{
+    if (empty($course['utp_id'])) {
+        return '';
+    }
+    $utp = utp_structure($pdo, (string)$course['utp_id']);
+    $expected = (int)round((float)($utp['totals']['total'] ?? 0));
+    if ($expected <= 0) {
+        return '';
+    }
+    $sum = course_sessions_hours_sum($sessions);
+    if ($sum === $expected) {
+        return '';
+    }
+    return 'Сумма часов сессий — ' . $sum . ' ч., по УТП — ' . $expected . ' ч.';
+}
+
+function course_session_lessons_outside(PDO $pdo, string $sessionId, ?string $start, ?string $end): int
+{
+    if (!$start || !$end) {
+        return 0;
+    }
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM schedule_items WHERE course_session_id = ? AND (session_date < ? OR session_date > ?)');
+    $stmt->execute([$sessionId, $start, $end]);
+    return (int)$stmt->fetchColumn();
+}
+
+function course_session_date_error(?array $session, string $date): string
+{
+    if (!$session || $date === '') {
+        return '';
+    }
+    if (($session['status'] ?? '') === 'отменена') {
+        return 'Сессия отменена, занятие к ней добавить нельзя';
+    }
+    $start = (string)($session['start_date'] ?? '');
+    $end = (string)(($session['end_date'] ?? '') ?: $start);
+    if ($start !== '' && ($date < $start || ($end !== '' && $date > $end))) {
+        return 'Дата занятия вне сроков ' . course_session_label($session)
+            . ' (' . format_date($start) . ' — ' . format_date($end ?: $start) . ')';
+    }
+    return '';
+}
+
+/** Подставляет сессии и фазу в список курсов. */
+function courses_attach_sessions(PDO $pdo, array $courses): array
+{
+    $byCourse = sessions_for_courses($pdo, array_column($courses, 'id'));
+    foreach ($courses as &$course) {
+        $course['sessions'] = $byCourse[$course['id']] ?? [];
+        $course['phase'] = course_phase_from_sessions($course['sessions']);
+        $course['sessions_count'] = count($course['sessions']);
+    }
+    unset($course);
+    return $courses;
+}
+
+/**
+ * Статусы сессий и курса по датам.
+ * Отменённый курс не трогаем. Курс становится текущим, когда началась первая сессия,
+ * и завершённым, когда последняя сессия закончилась и курс уже был текущим.
+ * В перерыве между сессиями статус остаётся «текущий», а в списке видна фаза перерыва.
+ */
+function courses_sync_lifecycle(PDO $pdo): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    try {
+        $pdo->query('SELECT 1 FROM course_sessions LIMIT 1');
+    } catch (Throwable $e) {
+        return;
+    }
+    $today = date('Y-m-d');
+    $sessions = $pdo->query('SELECT id, start_date, end_date, status FROM course_sessions')->fetchAll();
+    $updSession = $pdo->prepare('UPDATE course_sessions SET status = ? WHERE id = ? AND status <> ?');
+    foreach ($sessions as $s) {
+        if (($s['status'] ?? '') === 'отменена') {
+            continue;
+        }
+        $status = course_session_status_from_dates($s['start_date'] ?: null, $s['end_date'] ?: null, $today);
+        if ($status !== $s['status']) {
+            $updSession->execute([$status, $s['id'], $status]);
+        }
+    }
+
+    $courses = $pdo->query("SELECT c.id, c.status FROM courses c WHERE c.status <> 'отменен'")->fetchAll();
+    $byCourse = sessions_for_courses($pdo, array_column($courses, 'id'));
+    $updCourse = $pdo->prepare('UPDATE courses SET status = ? WHERE id = ? AND status <> ?');
+    foreach ($courses as $course) {
+        $phase = course_phase_from_sessions($byCourse[$course['id']] ?? [], $today);
+        $status = (string)$course['status'];
+        $next = $status;
+        if (($phase === 'running' || $phase === 'break') && in_array($status, ['планирование', 'комплектование'], true)) {
+            $next = 'текущий';
+        } elseif ($phase === 'after' && $status === 'текущий') {
+            $next = 'завершен';
+        }
+        if ($next !== $status) {
+            $updCourse->execute([$next, $course['id'], $next]);
+        }
+    }
+}
+
+/** Ближайшая дата начала сессии сегодня или позже. */
+function course_next_session_start(array $sessions, ?string $today = null): string
+{
+    $today = $today ?: date('Y-m-d');
+    $next = '';
+    foreach ($sessions as $s) {
+        $start = (string)($s['start_date'] ?? '');
+        if ($start === '' || $start < $today || ($s['status'] ?? '') === 'отменена') {
+            continue;
+        }
+        if ($next === '' || $start < $next) {
+            $next = $start;
+        }
+    }
+    return $next;
+}

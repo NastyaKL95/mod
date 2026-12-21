@@ -76,9 +76,14 @@ $current = (string)($filterStatus ?? '');
         <tr>
           <td class="t-code"><?= h($c['code']) ?></td>
           <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title'] ?: 'УТП не выбран') ?></div></td>
-          <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
+          <td><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?><?php if ((int)($c['sessions_count'] ?? 0) > 1): ?><div class="hint"><?= (int)$c['sessions_count'] ?> <?= plural_ru((int)$c['sessions_count'], 'сессия', 'сессии', 'сессий') ?>: <?= h(course_sessions_period_text($c['sessions'])) ?></div><?php endif; ?></td>
           <td><?= h($c['manager_name'] ?: '—') ?></td>
-          <td><?= course_status_badge($c['status']) ?></td>
+          <td><?= course_status_badge($c['status']) ?><?php
+            $phase = (string)($c['phase'] ?? '');
+            $phaseLabel = course_phase_label($phase);
+            $showPhase = $phaseLabel !== '' && ((int)($c['sessions_count'] ?? 0) > 1 || ($c['program_kind'] ?? '') === 'ПП')
+                && in_array($phase, ['break', 'running'], true);
+            if ($showPhase): ?><div class="hint"><?= h($phaseLabel) ?></div><?php endif; ?></td>
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Работа с курсом</a></td>
         </tr>
       <?php endforeach; ?>

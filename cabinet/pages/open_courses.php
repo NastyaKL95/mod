@@ -30,6 +30,19 @@ if ($calMode === 'week') {
 }
 $byDate = [];
 foreach ($found as $c) {
+    $sessions = $c['sessions'] ?? [];
+    if (($c['program_kind'] ?? '') === 'ПП' && count($sessions) > 1) {
+        foreach ($sessions as $session) {
+            $d = (string)($session['start_date'] ?? '');
+            if ($d === '') {
+                continue;
+            }
+            $item = $c;
+            $item['session_label'] = course_session_label($session);
+            $byDate[$d][] = $item;
+        }
+        continue;
+    }
     $d = (string)($c['start_date'] ?? '');
     if ($d === '') {
         continue;
@@ -65,7 +78,7 @@ foreach ($found as $c) {
         <a class="<?= $calMode === 'month' ? 'active' : '' ?>" href="<?= h($queryBase(['cal' => 'month'])) ?>">Месяц</a>
       </div>
     </div>
-    <p class="muted" style="margin:.8rem 0 0">Показаны даты <b>начала</b> курсов из текущего поиска. Нажмите на курс, чтобы записаться.</p>
+    <p class="muted" style="margin:.8rem 0 0">Показаны даты <b>начала</b> курсов и сессий переподготовки из текущего поиска. Нажмите на курс, чтобы записаться.</p>
   </div>
   <div class="panel" style="overflow:hidden">
     <div class="cal-wrap">
@@ -83,7 +96,7 @@ foreach ($found as $c) {
                 <?php if (!$items): ?><div class="cal-empty">—</div><?php endif; ?>
                 <?php foreach ($items as $c): $isOpen = !isset($c['is_open']) || (int)$c['is_open']; ?>
                   <a class="cal-event c<?= course_color_index((string)$c['code']) ?>" href="<?= h(url_for('/?page=register&course=' . urlencode($c['id']))) ?>" title="<?= h($c['program_title']) ?>">
-                    <div class="cal-code"><?= h($c['code']) ?><?= $isOpen ? '' : ' · скоро' ?></div>
+                    <div class="cal-code"><?= h($c['code']) ?><?= !empty($c['session_label']) ? ' · ' . h($c['session_label']) : '' ?><?= $isOpen ? '' : ' · скоро' ?></div>
                     <div class="cal-topic"><?= h($c['program_title']) ?></div>
                     <div class="cal-meta"><?= (int)$c['hours'] ?> ч.<?= $c['format'] ? ' · ' . h($c['format']) : '' ?></div>
                   </a>
@@ -118,7 +131,7 @@ foreach ($found as $c) {
             <div class="cal-cell<?= $isToday ? ' today' : '' ?>">
               <div class="cal-cell-num"><?= (int)date('j', strtotime($day)) ?></div>
               <?php foreach ($shown as $c): ?>
-                <a class="cal-event c<?= course_color_index((string)$c['code']) ?>" href="<?= h(url_for('/?page=register&course=' . urlencode($c['id']))) ?>" title="<?= h($c['program_title']) ?>"><?= h($c['code']) ?></a>
+                <a class="cal-event c<?= course_color_index((string)$c['code']) ?>" href="<?= h(url_for('/?page=register&course=' . urlencode($c['id']))) ?>" title="<?= h($c['program_title'] . (!empty($c['session_label']) ? ' · ' . $c['session_label'] : '')) ?>"><?= h($c['code']) ?><?= !empty($c['session_label']) ? ' · ' . h($c['session_label']) : '' ?></a>
               <?php endforeach; ?>
               <?php if ($more > 0): ?><div class="cal-more">ещё <?= $more ?></div><?php endif; ?>
             </div>

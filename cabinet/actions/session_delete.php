@@ -32,5 +32,11 @@ audit($pdo, $user, 'course.session', 'Курс ' . $course['code'] . ': удал
 if (course_is_pp($course)) {
     course_sync_dates_from_sessions($pdo, $courseId);
 }
+$fresh = get_course($pdo, $courseId) ?: $course;
+$hoursWarn = course_sessions_hours_warning($pdo, $fresh, list_course_sessions($pdo, $courseId));
+if ($hoursWarn !== '') {
+    flash_set('warn', 'Сессия удалена. ' . $hoursWarn);
+    redirect($back);
+}
 flash_set('ok', 'Сессия удалена');
 redirect($back);

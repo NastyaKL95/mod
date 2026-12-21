@@ -201,6 +201,7 @@ CREATE TABLE IF NOT EXISTS courses (
   expel_order_date DATE NULL,
   status ENUM('планирование','комплектование','текущий','отменен','завершен') NOT NULL DEFAULT 'комплектование',
   schedule_check VARCHAR(64) NOT NULL DEFAULT 'не проверено',
+  schedule_check_reason VARCHAR(500) NULL,
   applications_closed TINYINT NOT NULL DEFAULT 0,
   notes TEXT NULL,
   moodle_course_id INT NULL,

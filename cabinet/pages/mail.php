@@ -42,7 +42,7 @@ return [
         <?php foreach ($events as $id => [$title, $desc]): ?>
           <label class="check mail-event"><input type="checkbox" name="events[<?= h($id) ?>]" value="1" <?= $settings['events'][$id] ? 'checked' : '' ?>><span><b><?= h($title) ?></b><small><?= h($desc) ?></small></span></label>
         <?php endforeach; ?>
-        <div class="field" style="max-width:280px;margin-top:.6rem"><label for="remind-days">Напоминать о начале курса за, дней</label><input id="remind-days" type="number" min="1" max="30" name="remind_days" value="<?= (int)$settings['remind_days'] ?>"></div>
+        <div class="field" style="max-width:280px;margin-top:.6rem"><label for="remind-days">Напоминать о начале курса и каждой сессии за, дней</label><input id="remind-days" type="number" min="1" max="30" name="remind_days" value="<?= (int)$settings['remind_days'] ?>"></div>
         <p class="hint">Письма о восстановлении пароля отправляются всегда. Слушатель может отключить уведомления в своём профиле. Напоминания проверяются раз в час при открытии любой страницы кабинета; для точного времени можно добавить в планировщик OpenServer команду <span class="mono">php cli/mail_reminders.php</span>.</p>
         <div class="form-actions">
           <button class="btn btn-primary" type="submit">Сохранить</button>

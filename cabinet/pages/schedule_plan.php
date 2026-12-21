@@ -217,7 +217,7 @@ $sessionsOf = static function (array $c): string {
                        href="<?= h($courseHref($c)) ?>"
                        style="left:<?= $sBar['left'] ?>%;width:<?= $sBar['width'] ?>%;top:<?= 8 + $i * 28 ?>px"
                        title="<?= h($sTitle) ?>">
-                      <span class="plan-bar-text"><?= h(course_session_label($ses)) ?></span>
+                      <span class="plan-bar-text"><?= h((int)$ses['number'] . ' сессия') ?></span>
                     </a>
                   <?php endforeach; ?>
                 <?php elseif ($bar): ?>

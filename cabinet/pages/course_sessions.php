@@ -8,8 +8,11 @@ $edit = $editSession ?? null;
   <?php require __DIR__ . '/../views/partials/course_tabs.php'; ?>
   <div class="form-block-head" style="margin-bottom:1rem">
     <h3>Сессии курса</h3>
-    <p>Профессиональная переподготовка — один курс и одна заявка слушателя. Обучение идёт сессиями: у каждой свои сроки и часы. Даты курса считаются от первой до последней сессии. В Moodle курс один на всю переподготовку.</p>
+    <p>Профессиональная переподготовка — один курс и одна заявка слушателя. Обучение идёт сессиями: у каждой свои сроки и часы. Даты курса считаются от первой до последней сессии. В Moodle курс один на всю переподготовку. Статус сессии ставится по датам; отменить сессию можно вручную. Сроки сессий не должны пересекаться.</p>
   </div>
+  <?php $hoursWarn = course_sessions_hours_warning($pdo, $course, $sessions); if ($hoursWarn !== ''): ?>
+    <div class="note-box" style="margin-bottom:1rem"><?= h($hoursWarn) ?>. Сессию можно сохранить, часы нужно выровнять до документов.</div>
+  <?php endif; ?>
 
   <div class="table-wrap" style="margin-bottom:1.25rem">
     <table class="table">
@@ -52,7 +55,11 @@ $edit = $editSession ?? null;
         <div class="field"><label>Дата окончания</label><input type="date" name="end_date" value="<?= h($edit['end_date'] ?? '') ?>"></div>
         <div class="field"><label>Часы</label><input type="number" name="hours" min="0" max="5000" value="<?= (int)($edit['hours'] ?? 0) ?>"></div>
         <div class="field"><label>Статус</label>
-          <select name="status"><?php foreach (course_session_statuses() as $st): ?><option <?= ($edit['status'] ?? 'планируется') === $st ? 'selected' : '' ?>><?= h($st) ?></option><?php endforeach; ?></select>
+          <select name="status">
+            <option value="" <?= ($edit['status'] ?? '') !== 'отменена' ? 'selected' : '' ?>>по датам</option>
+            <option value="отменена" <?= ($edit['status'] ?? '') === 'отменена' ? 'selected' : '' ?>>отменена</option>
+          </select>
+          <span class="hint">Планируется, идёт или завершена — по датам начала и окончания.</span>
         </div>
         <div class="field" style="grid-column:1/-1"><label>Примечание</label><textarea name="notes" rows="2"><?= h($edit['notes'] ?? '') ?></textarea></div>
       </div>

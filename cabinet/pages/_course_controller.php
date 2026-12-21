@@ -81,15 +81,35 @@ switch ($tab) {
         render('course_listeners', $vars);
         break;
     case 'schedule':
+        $allItems = list_schedule($pdo, $id);
+        $sessions = list_course_sessions($pdo, $id);
+        $filterSession = (string)($_GET['session'] ?? '');
+        $sessionIds = array_column($sessions, 'id');
+        if ($filterSession !== '' && !in_array($filterSession, $sessionIds, true)) {
+            $filterSession = '';
+        }
+        $items = $filterSession === '' ? $allItems : array_values(array_filter($allItems, static function ($item) use ($filterSession) {
+            return (string)($item['course_session_id'] ?? '') === $filterSession;
+        }));
+        $editId = (string)($_GET['lesson'] ?? '');
+        $editItem = null;
+        foreach ($allItems as $item) {
+            if ($item['id'] === $editId) {
+                $editItem = $item;
+                break;
+            }
+        }
         $vars['view'] = 'course_schedule';
-        $vars['items'] = list_schedule($pdo, $id);
+        $vars['items'] = $items;
+        $vars['filterSession'] = $filterSession;
+        $vars['editItem'] = $editItem;
         $vars['groups'] = list_groups($pdo, $id);
-        $vars['totals'] = schedule_totals($vars['items']);
-        $vars['conflicts'] = course_schedule_conflicts($pdo, $vars['items']);
+        $vars['totals'] = schedule_totals($allItems);
+        $vars['conflicts'] = course_schedule_conflicts($pdo, $allItems);
         $vars['rooms'] = $pdo->query("SELECT DISTINCT room FROM schedule_items WHERE room IS NOT NULL AND room <> '' ORDER BY room")->fetchAll(PDO::FETCH_COLUMN);
         $vars['utpStructure'] = !empty($course['utp_id']) ? utp_structure($pdo, $course['utp_id']) : null;
         $vars['teachers'] = staff_users($pdo);
-        $vars['sessions'] = list_course_sessions($pdo, $id);
+        $vars['sessions'] = $sessions;
         render('course_schedule', $vars);
         break;
     case 'reports':

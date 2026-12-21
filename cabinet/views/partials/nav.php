@@ -9,6 +9,7 @@ if ($user['ws'] === 'learn') {
             ['/', 'Мои заявки', ['', 'application'], 'clipboard'],
             ['/?page=apply', 'Подать заявку', ['apply'], 'plus'],
             ['/?page=schedule-plan', 'План-график', ['schedule-plan'], 'calendar'],
+            ['/?page=my-schedule', 'Моё расписание', ['my-schedule'], 'calendar'],
         ],
     ];
 } elseif ($user['ws'] === 'org') {
