@@ -11,10 +11,11 @@
     <?php foreach ($pg['rows'] as $c): ?>
       <tr>
         <td><span class="t-code"><?= h($c['code']) ?></span> <span class="t-strong"><?= h($c['program_title']) ?></span></td>
-        <td><?= schedule_check_badge($c['schedule_check']) ?></td>
+        <td><?= schedule_check_badge($c['schedule_check']) ?><?php if (($c['schedule_check'] ?? '') === 'есть замечания' && trim((string)($c['schedule_check_reason'] ?? '')) !== ''): ?><div class="hint"><?= h($c['schedule_check_reason']) ?></div><?php endif; ?></td>
         <td>
-          <form method="post" action="<?= h(url_for('/actions/schedule_check_set.php')) ?>" style="display:flex;gap:.4rem;flex-wrap:wrap">
+          <form method="post" action="<?= h(url_for('/actions/schedule_check_set.php')) ?>" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
             <input type="hidden" name="course_id" value="<?= h($c['id']) ?>">
+            <input name="schedule_check_reason" maxlength="500" value="<?= h($c['schedule_check_reason'] ?? '') ?>" placeholder="причина замечания" style="min-width:180px">
             <button class="btn btn-primary btn-sm" name="schedule_check" value="проверено" type="submit">Проверено</button>
             <button class="btn btn-danger btn-sm" name="schedule_check" value="есть замечания" type="submit">Есть замечания</button>
           </form>

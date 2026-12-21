@@ -71,6 +71,36 @@ function course_filters_active(array $f): int
     return $n;
 }
 
+/** Курс попадает в период, если с ним пересекается хотя бы одна сессия. Перерыв между сессиями сам по себе курс в период не включает. */
+function course_period_overlaps(array $course, string $from, string $to): bool
+{
+    $ranges = [];
+    foreach ($course['sessions'] ?? [] as $session) {
+        if (($session['status'] ?? '') === 'отменена' || empty($session['start_date'])) {
+            continue;
+        }
+        $ranges[] = [(string)$session['start_date'], (string)(($session['end_date'] ?? '') ?: $session['start_date'])];
+    }
+    if (!$ranges) {
+        $start = (string)($course['start_date'] ?? '');
+        $end = (string)($course['end_date'] ?? '');
+        if ($start === '' || $end === '') {
+            return false;
+        }
+        $ranges[] = [$start, $end];
+    }
+    foreach ($ranges as [$start, $end]) {
+        if ($from !== '' && $end < $from) {
+            continue;
+        }
+        if ($to !== '' && $start > $to) {
+            continue;
+        }
+        return true;
+    }
+    return false;
+}
+
 function course_filter_apply(array $courses, array $f): array
 {
     $lower = static function ($s): string {
@@ -97,10 +127,7 @@ function course_filter_apply(array $courses, array $f): array
         if (($f['category'] ?? '') !== '' && mb_strpos($lower($c['listener_category'] ?? ''), $lower($f['category'])) === false) {
             return false;
         }
-        if (($f['from'] ?? '') !== '' && ((string)($c['end_date'] ?? '') === '' || $c['end_date'] < $f['from'])) {
-            return false;
-        }
-        if (($f['to'] ?? '') !== '' && ((string)($c['start_date'] ?? '') === '' || $c['start_date'] > $f['to'])) {
+        if ((($f['from'] ?? '') !== '' || ($f['to'] ?? '') !== '') && !course_period_overlaps($c, (string)($f['from'] ?? ''), (string)($f['to'] ?? ''))) {
             return false;
         }
         if (($f['hours'] ?? '') !== '') {
@@ -168,11 +195,18 @@ function public_courses(PDO $pdo): array
     $stmt = $pdo->prepare("SELECT c.id, c.code, c.start_date, c.end_date, c.hours, c.format, c.listener_category, c.location, c.funding_type,
             c.academic_year, c.status, c.applications_closed, c.manager_id,
             p.title AS program_title, p.short_title, p.kind AS program_kind, p.department, p.annotation, u.full_name AS manager_name,
-            (c.status = 'комплектование' AND c.applications_closed = 0) AS is_open
+            (c.status = 'комплектование' AND c.applications_closed = 0 AND (c.end_date IS NULL OR c.end_date >= ?)) AS is_open
         FROM courses c JOIN programs p ON p.id = c.program_id LEFT JOIN users u ON u.id = c.manager_id
-        WHERE (c.status = 'комплектование' AND c.applications_closed = 0)
+        WHERE (c.status = 'комплектование' AND c.applications_closed = 0 AND (c.end_date IS NULL OR c.end_date >= ?))
            OR (c.status = 'планирование' AND (c.start_date IS NULL OR c.start_date >= ?))
         ORDER BY c.start_date IS NULL, c.start_date, c.code");
-    $stmt->execute([date('Y-m-d')]);
-    return $stmt->fetchAll();
+    $today = date('Y-m-d');
+    $stmt->execute([$today, $today, $today]);
+    $rows = $stmt->fetchAll();
+    $byCourse = sessions_for_courses($pdo, array_column($rows, 'id'));
+    foreach ($rows as &$row) {
+        $row['sessions'] = $byCourse[$row['id']] ?? [];
+    }
+    unset($row);
+    return $rows;
 }

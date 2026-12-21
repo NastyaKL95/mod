@@ -4,6 +4,9 @@
     <div>
       <div class="eyebrow">Курс <?= h($app['course_code']) ?> · <?= (int)$app['hours'] ?> ч.</div>
       <h2 style="margin:.3rem 0 0;font-size:1.6rem"><?= h($app['course_title']) ?></h2>
+      <?php if (!empty($appSessions) && count($appSessions) > 1): ?>
+        <p class="hint" style="margin:.4rem 0 0">Заявка на весь курс. Сессии: <?= h(course_sessions_period_text($appSessions)) ?></p>
+      <?php endif; ?>
     </div>
     <?= app_status_badge($app['status']) ?>
   </div>

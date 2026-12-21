@@ -16,15 +16,16 @@ $today = date('Y-m-d');
 $eventHtml = static function (array $s, bool $compact) use ($conflicts, $user): string {
     $time = $s['_b'] ? minutes_label($s['_b'][0]) . '–' . minutes_label($s['_b'][1]) : (string)$s['start_time'];
     $bad = isset($conflicts[$s['id']]);
-    $title = $s['course_code'] . ' · ' . $s['topic'] . ($bad ? "\nНакладка: " . implode('; ', $conflicts[$s['id']]) : '');
+    $sessionLabel = !empty($s['session_number']) ? course_session_label(['number' => $s['session_number'], 'title' => $s['session_title'] ?? '']) : '';
+    $title = $s['course_code'] . ($sessionLabel !== '' ? ' · ' . $sessionLabel : '') . ' · ' . $s['topic'] . ($bad ? "\nНакладка: " . implode('; ', $conflicts[$s['id']]) : '');
     $href = url_for('/?page=course&id=' . urlencode($s['course_id']) . '&tab=schedule');
     $tag = can_manage($user) || (string)$s['teacher_id'] === (string)$user['id'] ? 'a' : 'div';
     $out = '<' . $tag . ($tag === 'a' ? ' href="' . h($href) . '"' : '') . ' class="cal-event c' . course_color_index((string)$s['course_code']) . ($bad ? ' conflict' : '') . '" title="' . h($title) . '">';
     if ($compact) {
-        return $out . '<span class="cal-time">' . h(substr($time, 0, 5)) . '</span> ' . h($s['course_code']) . ($bad ? ' <span class="cal-warn">!</span>' : '') . '</' . $tag . '>';
+        return $out . '<span class="cal-time">' . h(substr($time, 0, 5)) . '</span> ' . h($s['course_code']) . ($sessionLabel !== '' ? ' · ' . h($sessionLabel) : '') . ($bad ? ' <span class="cal-warn">!</span>' : '') . '</' . $tag . '>';
     }
     $out .= '<div class="cal-time">' . h($time) . ($bad ? ' <span class="cal-warn">накладка</span>' : '') . '</div>';
-    $out .= '<div class="cal-code">' . h($s['course_code']) . ($s['group_name'] ? ' · ' . h($s['group_name']) : '') . '</div>';
+    $out .= '<div class="cal-code">' . h($s['course_code']) . ($sessionLabel !== '' ? ' · ' . h($sessionLabel) : '') . ($s['group_name'] ? ' · ' . h($s['group_name']) : '') . '</div>';
     $out .= '<div class="cal-topic">' . h($s['topic']) . '</div>';
     $meta = [];
     if (!empty($s['teacher_name'])) {

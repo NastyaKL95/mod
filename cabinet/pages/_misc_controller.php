@@ -231,7 +231,7 @@ switch ($page) {
     case 'apply':
         $available = array_values(array_filter(
             list_courses($pdo),
-            static function ($c) { return in_array($c['status'], ['комплектование', 'планирование', 'текущий'], true); }));
+            static function ($c) { return course_accepts_applications($c); }));
         $wanted = (string)($_GET['course'] ?? '');
         usort($available, static function ($a, $b) use ($wanted) { return ($b['id'] === $wanted) <=> ($a['id'] === $wanted); });
         $mine = user_applications($pdo, $user['id']);
@@ -242,6 +242,11 @@ switch ($page) {
         $filters = course_filters_from_request(['q', 'kind', 'category', 'format', 'department', 'funding', 'hours', 'from', 'to']);
         $filterOptions = course_filter_options($available);
         $available = course_filter_apply($available, $filters);
+        $byCourse = sessions_for_courses($pdo, array_column($available, 'id'));
+        foreach ($available as &$courseRow) {
+            $courseRow['sessions'] = $byCourse[$courseRow['id']] ?? [];
+        }
+        unset($courseRow);
         render('apply', [
             'filters' => $filters,
             'filterOptions' => $filterOptions,
@@ -257,7 +262,7 @@ switch ($page) {
 
     case 'application':
         $id = $_GET['id'] ?? '';
-        $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, c.hours
+        $stmt = $pdo->prepare('SELECT a.*, c.code AS course_code, p.title AS course_title, p.kind AS program_kind, c.hours
             FROM applications a JOIN courses c ON c.id=a.course_id JOIN programs p ON p.id=c.program_id WHERE a.id=?');
         $stmt->execute([$id]);
         $app = $stmt->fetch();
@@ -286,6 +291,7 @@ switch ($page) {
             $snilsDupes = snils_duplicates($pdo, (string)$statement['snils'], (string)$app['id'], (string)$app['user_id']);
         }
         $files = application_files($pdo, $app['id']);
+        $appSessions = (($app['program_kind'] ?? '') === 'ПП') ? list_course_sessions($pdo, (string)$app['course_id']) : [];
         render('application', [
             'user' => $user,
             'title' => 'Заявка на курс',
@@ -302,6 +308,7 @@ switch ($page) {
                 : [['/?page=course&id=' . urlencode($app['course_id']) . '&tab=listeners', 'Курс ' . $app['course_code']], [null, 'Заявка']],
             'view' => 'application',
             'app' => $app,
+            'appSessions' => $appSessions,
             'statement' => $statement,
             'files' => $files,
             'steps' => listener_steps($app, $files),
@@ -311,9 +318,36 @@ switch ($page) {
         break;
 
     case 'my-schedule':
-        if (!can_teach($user)) redirect('/');
-        $stmt = $pdo->prepare('SELECT s.*, c.code AS course_code, p.title AS program_title
+        $learn = ($user['ws'] ?? '') === 'learn';
+        if (!$learn && !can_teach($user)) redirect('/');
+        if ($learn) {
+            $stmt = $pdo->prepare("SELECT s.*, c.code AS course_code, p.title AS program_title, p.kind AS program_kind,
+                    u.full_name AS teacher_name, cs.number AS session_number, cs.title AS session_title
+                FROM applications a
+                JOIN schedule_items s ON s.course_id = a.course_id
+                JOIN courses c ON c.id = s.course_id
+                JOIN programs p ON p.id = c.program_id
+                LEFT JOIN users u ON u.id = s.teacher_id
+                LEFT JOIN course_sessions cs ON cs.id = s.course_session_id
+                WHERE a.user_id = ? AND a.status IN ('accepted','enrolled','completed')
+                  AND (s.group_id IS NULL OR a.group_id IS NULL OR s.group_id = a.group_id)
+                ORDER BY s.session_date, s.start_time");
+            $stmt->execute([$user['id']]);
+            render('my_schedule', [
+                'user' => $user,
+                'title' => 'Моё расписание',
+                'subtitle' => 'Занятия курсов, на которые вы записаны: дата, время, аудитория и сессия',
+                'active' => '/?page=my-schedule',
+                'view' => 'my_schedule',
+                'items' => $stmt->fetchAll(),
+                'listenerSchedule' => true,
+            ]);
+            break;
+        }
+        $stmt = $pdo->prepare('SELECT s.*, c.code AS course_code, p.title AS program_title,
+                cs.number AS session_number, cs.title AS session_title
             FROM schedule_items s JOIN courses c ON c.id=s.course_id JOIN programs p ON p.id=c.program_id
+            LEFT JOIN course_sessions cs ON cs.id = s.course_session_id
             WHERE s.teacher_id=? ORDER BY s.session_date, s.start_time');
         $stmt->execute([$user['id']]);
         render('my_schedule', [

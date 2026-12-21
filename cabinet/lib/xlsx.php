@@ -232,7 +232,7 @@ function courses_full_xlsx(PDO $pdo, array $courses): string
             $date($c['end_order_date']),
             $lessons > 0 && $c['schedule_check'] !== 'проверено' ? 1 : 0,
             (string)$c['schedule_check'],
-            null,
+            ($c['schedule_check'] ?? '') === 'есть замечания' ? (string)($c['schedule_check_reason'] ?? '') : '',
             (string)($c['expel_order_number'] ?? ''),
             $date($c['expel_order_date']),
             $accepted,

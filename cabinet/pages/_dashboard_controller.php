@@ -8,7 +8,15 @@ if ($user['ws'] === 'learn') {
         'subtitle' => 'Статус заявлений и договоров по курсам',
         'active' => '/',
         'hideHead' => true, 'hideCrumbs' => true, 'view' => 'dashboard_listener',
-        'apps' => user_applications($pdo, $user['id']),
+        'apps' => (static function (PDO $pdo, string $userId): array {
+            $apps = user_applications($pdo, $userId);
+            $byCourse = sessions_for_courses($pdo, array_values(array_unique(array_column($apps, 'course_id'))));
+            foreach ($apps as &$app) {
+                $app['sessions'] = $byCourse[$app['course_id']] ?? [];
+            }
+            unset($app);
+            return $apps;
+        })($pdo, $user['id']),
         'pdf' => pdf_available(),
         'openCount' => count(open_courses($pdo)),
     ]);
@@ -57,7 +65,7 @@ if ($user['ws'] === 'print') {
 
 $courses = courses_for($pdo, $user);
 $staffing = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'комплектование'; }));
-$current = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'текущий'; }));
+$current = array_values(array_filter($courses, static function ($c) { return in_array($c['phase'] ?? '', ['running', 'break'], true) || ($c['status'] ?? '') === 'текущий'; }));
 $planning = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'планирование'; }));
 $completed = array_values(array_filter($courses, static function ($c) { return $c['status'] === 'завершен'; }));
 

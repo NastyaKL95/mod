@@ -43,6 +43,7 @@ function placeholder_reference(): array
             'utp_title' => 'Название выбранного УТП',
             'start_date' => 'Дата начала, дд.мм.гггг',
             'end_date' => 'Дата окончания, дд.мм.гггг',
+            'sessions_period' => 'Сессии переподготовки: «1 сессия: …; 2 сессия: …». Пусто, если сессия одна',
             'year' => 'Учебный год курса',
             'hours' => 'Объём программы, ч.',
             'hours_done' => 'Часов в расписании',
@@ -107,7 +108,7 @@ function placeholder_reference(): array
                 'n' => '№', 'date' => 'Дата (только в первой строке дня)', 'date_full' => 'Дата в каждой строке',
                 'time' => 'Время «09:00 - 12:10»', 'start' => 'Начало', 'hours' => 'Часы', 'topic' => 'Тема',
                 'type' => 'Вид занятия', 'teacher' => 'Преподаватель (Фамилия И.О.)', 'teacher_full' => 'Преподаватель (ФИО)',
-                'subgroup' => 'Подгруппа', 'group' => 'Группа',
+                'subgroup' => 'Подгруппа', 'group' => 'Группа', 'session' => 'Сессия курса',
             ]],
             't' => ['Преподаватели (аудиторная нагрузка): строка на преподавателя', [
                 'n' => '№', 'fio' => 'ФИО', 'degree' => 'Учёная степень', 'hours' => 'Часов всего',
@@ -405,6 +406,11 @@ function course_template_vars(PDO $pdo, array $course): array
         'utp_title' => (string)(($course['utp_name'] ?? '') ?: ($course['utp_title'] ?? '')),
         'start_date' => format_date($course['start_date'] ?? null),
         'end_date' => format_date($course['end_date'] ?? null),
+        'sessions_period' => (static function () use ($pdo, $course): string {
+            $sessions = list_course_sessions($pdo, (string)$course['id']);
+            $active = array_values(array_filter($sessions, static function ($s) { return ($s['status'] ?? '') !== 'отменена'; }));
+            return count($active) > 1 ? course_sessions_period_text($active) : '';
+        })(),
         'year' => (string)(($course['academic_year'] ?? '') ?: date('Y')),
         'hours' => (string)(int)($course['hours'] ?? 0),
         'hours_done' => hours_fmt($hoursDone),
@@ -529,6 +535,7 @@ function report_template_data(PDO $pdo, string $docId, array $course): array
             'teacher_full' => (string)($s['teacher_name'] ?? ''),
             'subgroup' => ($s['subgroup'] ?? '') === 'нет' ? '' : (string)($s['subgroup'] ?? ''),
             'group' => (string)($s['group_name'] ?? ''),
+            'session' => !empty($s['session_number']) ? course_session_label(['number' => $s['session_number'], 'title' => $s['session_title'] ?? '']) : '',
         ];
         $prevDate = $date;
         $teacher = (string)($s['teacher_name'] ?? '');

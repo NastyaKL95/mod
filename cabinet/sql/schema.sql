@@ -201,12 +201,27 @@ CREATE TABLE IF NOT EXISTS courses (
   expel_order_date DATE NULL,
   status ENUM('планирование','комплектование','текущий','отменен','завершен') NOT NULL DEFAULT 'комплектование',
   schedule_check VARCHAR(64) NOT NULL DEFAULT 'не проверено',
+  schedule_check_reason VARCHAR(500) NULL,
   applications_closed TINYINT NOT NULL DEFAULT 0,
   notes TEXT NULL,
   moodle_course_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_courses_program FOREIGN KEY (program_id) REFERENCES programs(id),
   CONSTRAINT fk_courses_manager FOREIGN KEY (manager_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS course_sessions (
+  id VARCHAR(40) PRIMARY KEY,
+  course_id VARCHAR(40) NOT NULL,
+  number INT NOT NULL DEFAULT 1,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  start_date DATE NULL,
+  end_date DATE NULL,
+  hours INT NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'планируется',
+  notes TEXT NULL,
+  UNIQUE KEY uq_session_course_number (course_id, number),
+  CONSTRAINT fk_sessions_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS course_groups (
@@ -271,6 +286,7 @@ CREATE TABLE IF NOT EXISTS schedule_items (
   start_time VARCHAR(16) NOT NULL,
   teacher_id VARCHAR(40) NULL,
   room VARCHAR(100) NULL,
+  course_session_id VARCHAR(40) NULL,
   CONSTRAINT fk_sch_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

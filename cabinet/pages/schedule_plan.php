@@ -54,6 +54,13 @@ $periodOf = static function (array $c): string {
     }
     return (string)($c['estimated_period'] ?? '—');
 };
+$sessionsOf = static function (array $c): string {
+    $sessions = $c['sessions'] ?? [];
+    if (count($sessions) < 2) {
+        return '';
+    }
+    return course_sessions_period_text($sessions);
+};
 ?>
 <div class="space-y" style="margin-top:.5rem">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-end">
@@ -127,9 +134,22 @@ $periodOf = static function (array $c): string {
     $byDate = schedule_plan_by_start_date($courses);
     $bars = [];
     foreach ($courses as $c) {
+        $sessionBars = [];
+        $sessions = $c['sessions'] ?? [];
+        if (($c['program_kind'] ?? '') === 'ПП' && count($sessions) > 1) {
+            foreach ($sessions as $session) {
+                $bar = schedule_plan_bar([
+                    'start_date' => $session['start_date'] ?? '',
+                    'end_date' => $session['end_date'] ?? '',
+                ], $calYear);
+                if ($bar) {
+                    $sessionBars[] = ['session' => $session, 'bar' => $bar];
+                }
+            }
+        }
         $bar = schedule_plan_bar($c, $calYear);
-        if ($bar) {
-            $bars[] = ['course' => $c, 'bar' => $bar];
+        if ($bar || $sessionBars) {
+            $bars[] = ['course' => $c, 'bar' => $bar, 'sessionBars' => $sessionBars];
         }
     }
     ?>
@@ -174,22 +194,40 @@ $periodOf = static function (array $c): string {
           <?php foreach ($bars as $row):
               $c = $row['course'];
               $bar = $row['bar'];
+              $sessionBars = $row['sessionBars'] ?? [];
               $isOpen = ($c['status'] === 'комплектование' && !(int)$c['applications_closed']);
               $title = $c['code'] . ' · ' . schedule_plan_title($c) . "\n" . $periodOf($c) . ' · ' . schedule_plan_status_label($c);
+              $trackH = $sessionBars ? (16 + count($sessionBars) * 28) : 52;
               ?>
             <div class="plan-year-row">
               <div class="plan-year-label">
                 <a class="t-strong" href="<?= h($courseHref($c)) ?>"><?= h($c['code']) ?></a>
                 <div class="hint"><?= h(schedule_plan_title($c)) ?></div>
                 <div class="hint"><?= h($c['program_kind']) ?> · <?= h(schedule_plan_status_label($c)) ?></div>
+                <?php if ($sessionsOf($c) !== ''): ?><div class="hint"><?= h($sessionsOf($c)) ?></div><?php endif; ?>
               </div>
-              <div class="plan-year-track">
+              <div class="plan-year-track" style="min-height:<?= (int)$trackH ?>px">
+                <?php if ($sessionBars): ?>
+                  <?php foreach ($sessionBars as $i => $sb):
+                      $sBar = $sb['bar'];
+                      $ses = $sb['session'];
+                      $sTitle = $c['code'] . ' · ' . course_session_label($ses) . "\n" . format_date($ses['start_date'] ?? null) . ' — ' . format_date($ses['end_date'] ?? ($ses['start_date'] ?? null));
+                      ?>
+                    <a class="plan-bar plan-bar-session cal-event c<?= course_color_index((string)$c['code']) ?><?= $isOpen ? ' open' : '' ?>"
+                       href="<?= h($courseHref($c)) ?>"
+                       style="left:<?= $sBar['left'] ?>%;width:<?= $sBar['width'] ?>%;top:<?= 8 + $i * 28 ?>px"
+                       title="<?= h($sTitle) ?>">
+                      <span class="plan-bar-text"><?= h((int)$ses['number'] . ' сессия') ?></span>
+                    </a>
+                  <?php endforeach; ?>
+                <?php elseif ($bar): ?>
                 <a class="plan-bar cal-event c<?= course_color_index((string)$c['code']) ?><?= $isOpen ? ' open' : '' ?>"
                    href="<?= h($courseHref($c)) ?>"
                    style="left:<?= $bar['left'] ?>%;width:<?= $bar['width'] ?>%"
                    title="<?= h($title) ?>">
                   <span class="plan-bar-text"><?= h($c['code']) ?> · <?= (int)$c['hours'] ?> ч.</span>
                 </a>
+                <?php endif; ?>
               </div>
             </div>
           <?php endforeach; ?>
@@ -225,7 +263,7 @@ $periodOf = static function (array $c): string {
                 <?php foreach ($shown as $c):
                     $isOpen = ($c['status'] === 'комплектование' && !(int)$c['applications_closed']);
                     ?>
-                  <a class="cal-event c<?= course_color_index((string)$c['code']) ?>" href="<?= h($courseHref($c)) ?>" title="<?= h(schedule_plan_title($c) . ' · ' . schedule_plan_status_label($c)) ?>"><?= h($c['code']) ?><?= $isOpen ? '' : '' ?></a>
+                  <a class="cal-event c<?= course_color_index((string)$c['code']) ?>" href="<?= h($courseHref($c)) ?>" title="<?= h(schedule_plan_title($c) . (!empty($c['session_label']) ? ' · ' . $c['session_label'] : '') . ' · ' . schedule_plan_status_label($c)) ?>"><?= h($c['code']) ?><?= !empty($c['session_label']) ? ' · ' . h($c['session_label']) : '' ?></a>
                 <?php endforeach; ?>
                 <?php if ($more > 0): ?><div class="cal-more">ещё <?= $more ?></div><?php endif; ?>
               </div>
@@ -253,7 +291,7 @@ $periodOf = static function (array $c): string {
                 <span class="t-strong"><?= h(schedule_plan_title($c)) ?></span>
                 <div class="hint"><?= h($c['department']) ?><?= $c['location'] ? ' · ' . h($c['location']) : '' ?></div>
               </td>
-              <td class="nowrap"><?= h($periodOf($c)) ?></td>
+              <td class="nowrap"><?= h($periodOf($c)) ?><?php if ($sessionsOf($c) !== ''): ?><div class="hint"><?= h($sessionsOf($c)) ?></div><?php endif; ?></td>
               <td><?= (int)$c['hours'] ?></td>
               <td><?= h($c['format']) ?></td>
               <td><?= h($c['listener_category'] ?: '—') ?></td>

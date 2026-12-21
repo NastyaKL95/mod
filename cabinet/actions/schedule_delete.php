@@ -13,4 +13,5 @@ $pdo->prepare('DELETE FROM schedule_items WHERE id=? AND course_id=?')->execute(
 if ($item) {
     audit($pdo, $user, 'course.schedule', 'Курс ' . course_code_of($pdo, $courseId) . ': удалено занятие ' . format_date((string)$item['session_date']) . ' ' . $item['start_time'] . ', «' . $item['topic'] . '»', $courseId);
 }
-redirect('/?page=course&id=' . urlencode($courseId) . '&tab=schedule');
+$backSession = trim((string)(post('back_session') ?? ''));
+redirect('/?page=course&id=' . urlencode($courseId) . '&tab=schedule' . ($backSession !== '' ? '&session=' . urlencode($backSession) : ''));

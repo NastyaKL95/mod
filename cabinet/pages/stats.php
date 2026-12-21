@@ -129,7 +129,7 @@ $maxOf = static function (array $rows, string $key): float {
   <div class="grid-2" style="align-items:start">
     <div class="panel panel-pad">
       <h3 style="margin:0 0 .3rem">Курсы по месяцам начала</h3>
-      <p class="hint" style="margin:0 0 .8rem">Все курсы, которые начинаются в периоде, по статусу; цифра над столбцом — число курсов.</p>
+      <p class="hint" style="margin:0 0 .8rem">Курсы, у которых в этом месяце начинается курс или отдельная сессия. Цифра над столбцом — число курсов.</p>
       <?php if ($stats['by_start_month']): $max = $maxOf($stats['by_start_month'], 'courses'); ?>
       <div class="month-bars month-stack">
         <?php foreach ($stats['by_start_month'] as $r): ?>
@@ -155,7 +155,7 @@ $maxOf = static function (array $rows, string $key): float {
         <?php foreach ($stats['upcoming'] as $c): $fill = (int)$c['capacity'] > 0 ? (int)$c['listeners'] / (int)$c['capacity'] : 0; ?>
           <tr>
             <td><a class="t-code" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>"><?= h($c['code']) ?></a> <?= h($c['program_title']) ?><div class="hint"><?= h($c['status']) ?> · <?= h($c['funding_type'] ?: 'финансирование не указано') ?></div></td>
-            <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?><div class="hint">до <?= h(format_date($c['end_date'])) ?></div></td>
+            <td style="white-space:nowrap"><?= h(format_date($c['next_start'] ?: $c['start_date'])) ?><?php if (!empty($c['next_session']) && (int)$c['next_session'] > 1): ?><div class="hint"><?= (int)$c['next_session'] ?> сессия</div><?php elseif (!empty($c['start_date']) && ($c['next_start'] ?? '') !== '' && $c['next_start'] !== $c['start_date']): ?><div class="hint">начало курса <?= h(format_date($c['start_date'])) ?></div><?php endif; ?><div class="hint">до <?= h(format_date($c['end_date'])) ?></div></td>
             <td><span class="badge <?= stats_form_group((string)$c['format']) === 'distant' ? 'info' : '' ?>"><?= h(stats_form_groups()[stats_form_group((string)$c['format'])]) ?></span></td>
             <td class="num"><b><?= (int)$c['listeners'] ?></b><?php if ((int)$c['capacity'] > 0): ?> / <?= (int)$c['capacity'] ?><?= $bar($fill * 100, 100, $fill >= 1 ? 'rose' : 'sage') ?><?php endif; ?></td>
           </tr>

@@ -14,7 +14,7 @@ $shownCourses = $cardsLimit ? array_slice($openCourses, 0, $cardsLimit) : $openC
     <h3><?= h($c['program_title']) ?></h3>
     <?php if (trim((string)$c['annotation']) !== ''): ?><p class="oc-annot"><?= h(mb_strimwidth(trim((string)$c['annotation']), 0, 220, '…')) ?></p><?php endif; ?>
     <dl class="oc-facts">
-      <div><dt>Даты</dt><dd><?= $c['start_date'] ? h(format_date($c['start_date'])) . ' — ' . h(format_date($c['end_date'])) : 'уточняются' ?></dd></div>
+      <div><dt>Даты</dt><dd><?= $c['start_date'] ? h(format_date($c['start_date'])) . ' — ' . h(format_date($c['end_date'])) : 'уточняются' ?><?php if (!empty($c['sessions']) && count($c['sessions']) > 1): ?><div class="oc-sessions"><?php foreach ($c['sessions'] as $session): if (($session['status'] ?? '') === 'отменена') continue; ?><span><?= h(course_session_label($session)) ?><?php if (!empty($session['start_date'])): ?> · <?= h(format_date($session['start_date'])) ?><?php if (!empty($session['end_date']) && $session['end_date'] !== $session['start_date']): ?> — <?= h(format_date($session['end_date'])) ?><?php endif; ?><?php endif; ?></span><?php endforeach; ?></div><?php endif; ?></dd></div>
       <div><dt>Объём</dt><dd><?= (int)$c['hours'] ?> ч.</dd></div>
       <?php if ($c['format']): ?><div><dt>Форма</dt><dd><?= h($c['format']) ?></dd></div><?php endif; ?>
       <?php if ($c['listener_category']): ?><div><dt>Для кого</dt><dd><?= h($c['listener_category']) ?></dd></div><?php endif; ?>

@@ -491,11 +491,30 @@ function stats_collect(PDO $pdo, array $f, ?string $scopeManagerId): array
 function stats_by_start_month(PDO $pdo, array $f, ?string $managerId): array
 {
     [$where, $args] = stats_course_where($f, $managerId);
-    array_unshift($where, 'c.start_date BETWEEN ? AND ?');
+    array_unshift($where, 'starts.start_date BETWEEN ? AND ?');
     array_unshift($args, $f['from'], $f['to']);
-    $stmt = $pdo->prepare("SELECT DATE_FORMAT(c.start_date, '%Y-%m') AS m, c.status, COUNT(*) AS n,
-        SUM((SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.status IN ('accepted','enrolled','completed'))) AS listeners
-        FROM courses c JOIN programs p ON p.id = c.program_id WHERE " . implode(' AND ', $where) . ' GROUP BY m, c.status ORDER BY m');
+    $stmt = $pdo->prepare("SELECT DATE_FORMAT(starts.start_date, '%Y-%m') AS m, c.status, COUNT(DISTINCT c.id) AS n,
+        SUM(CASE WHEN starts.start_date = (
+                SELECT MIN(s2.start_date) FROM course_sessions s2
+                WHERE s2.course_id = c.id AND s2.status <> 'отменена' AND s2.start_date IS NOT NULL
+            ) OR NOT EXISTS (
+                SELECT 1 FROM course_sessions s3
+                WHERE s3.course_id = c.id AND s3.status <> 'отменена' AND s3.start_date IS NOT NULL
+            ) THEN (SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.status IN ('accepted','enrolled','completed')) ELSE 0 END) AS listeners
+        FROM courses c
+        JOIN programs p ON p.id = c.program_id
+        JOIN (
+            SELECT course_id, start_date FROM course_sessions
+            WHERE status <> 'отменена' AND start_date IS NOT NULL
+            UNION
+            SELECT c2.id, c2.start_date FROM courses c2
+            WHERE c2.start_date IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM course_sessions sx
+                WHERE sx.course_id = c2.id AND sx.status <> 'отменена' AND sx.start_date IS NOT NULL
+              )
+        ) starts ON starts.course_id = c.id
+        WHERE " . implode(' AND ', $where) . ' GROUP BY m, c.status ORDER BY m');
     $stmt->execute($args);
     $months = [];
     foreach ($stmt->fetchAll() as $r) {
@@ -509,14 +528,24 @@ function stats_by_start_month(PDO $pdo, array $f, ?string $managerId): array
     return array_values($months);
 }
 
-/** Ближайшие курсы (начало сегодня и позже) с числом записавшихся. */
+/** Ближайшие курсы: начало курса или следующей сессии сегодня и позже. */
 function stats_upcoming(PDO $pdo, array $f, ?string $managerId, int $limit = 12): array
 {
     [$where, $args] = stats_course_where($f, $managerId);
-    $where[] = 'c.start_date >= CURDATE()';
-    $stmt = $pdo->prepare("SELECT c.id, c.code, c.start_date, c.end_date, c.status, c.format, c.funding_type, c.listeners_planned AS capacity, p.title AS program_title,
-        (SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.status IN ('pending','accepted','enrolled')) AS listeners
-        FROM courses c JOIN programs p ON p.id = c.program_id WHERE " . implode(' AND ', $where) . ' ORDER BY c.start_date, c.code LIMIT ' . $limit);
+    $where[] = "c.status NOT IN ('отменен','завершен')";
+    $where[] = "(EXISTS (
+            SELECT 1 FROM course_sessions s
+            WHERE s.course_id = c.id AND s.status <> 'отменена' AND s.start_date >= CURDATE()
+        ) OR (
+            NOT EXISTS (SELECT 1 FROM course_sessions s WHERE s.course_id = c.id AND s.start_date IS NOT NULL)
+            AND c.start_date >= CURDATE()
+        ))";
+    $stmt = $pdo->prepare("SELECT c.id, c.code, c.start_date, c.end_date, c.status, c.format, c.funding_type, c.listeners_planned AS capacity, p.title AS program_title, p.kind AS program_kind,
+        (SELECT COUNT(*) FROM applications a WHERE a.course_id = c.id AND a.status IN ('pending','accepted','enrolled')) AS listeners,
+        (SELECT MIN(s.start_date) FROM course_sessions s WHERE s.course_id = c.id AND s.status <> 'отменена' AND s.start_date >= CURDATE()) AS next_start,
+        (SELECT s.number FROM course_sessions s WHERE s.course_id = c.id AND s.status <> 'отменена' AND s.start_date >= CURDATE() ORDER BY s.start_date, s.number LIMIT 1) AS next_session
+        FROM courses c JOIN programs p ON p.id = c.program_id WHERE " . implode(' AND ', $where) . '
+        ORDER BY COALESCE(next_start, c.start_date), c.code LIMIT ' . $limit);
     $stmt->execute($args);
     return $stmt->fetchAll();
 }
@@ -625,7 +654,7 @@ function stats_xlsx(array $s, array $f): string
     }
     $upcoming = [['Код', 'Программа', 'Начало', 'Окончание', 'Форма', 'Финансирование', 'Статус', 'Записалось', 'План слушателей']];
     foreach ($s['upcoming'] as $c) {
-        $upcoming[] = [$c['code'], $c['program_title'], format_date($c['start_date']), format_date($c['end_date']), $c['format'], $c['funding_type'], $c['status'], (int)$c['listeners'], (int)$c['capacity']];
+        $upcoming[] = [$c['code'], $c['program_title'], format_date($c['next_start'] ?: $c['start_date']), format_date($c['end_date']), $c['format'], $c['funding_type'], $c['status'], (int)$c['listeners'], (int)$c['capacity']];
     }
     $months = [['Месяц окончания', 'Курсов', 'Обучено']];
     foreach ($s['by_month'] as $r) {

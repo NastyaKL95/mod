@@ -99,6 +99,7 @@ function state_task_collect(PDO $pdo, int $year, string $kind = '', ?string $tod
         WHERE " . implode(' AND ', $where) . ' ORDER BY c.end_date, c.code');
     $stmt->execute($args);
     $courses = $stmt->fetchAll();
+    $sessionsByCourse = sessions_for_courses($pdo, array_column($courses, 'id'));
 
     $planAll = state_task_plan($pdo, $year);
     $kinds = $kind !== '' && isset($planAll[$kind]) ? [$kind] : array_keys(state_task_kinds());
@@ -136,11 +137,22 @@ function state_task_collect(PDO $pdo, int $year, string $kind = '', ?string $tod
     foreach ($courses as &$c) {
         $m = (int)substr((string)$c['end_date'], 5, 2);
         $q = (int)ceil($m / 3);
-        $done = $c['status'] === 'завершен' || (string)$c['end_date'] < $today;
+        $phase = course_phase_from_sessions($sessionsByCourse[$c['id']] ?? [], $today);
+        $done = $c['status'] === 'завершен' || $phase === 'after' || ($phase === 'unknown' && (string)$c['end_date'] < $today);
         $trained = (int)$c['trained'];
         $hours = (int)$c['hours'];
         $c['done'] = $done;
-        $c['stage'] = $done ? 'done' : ((string)$c['start_date'] !== '' && (string)$c['start_date'] <= $today ? 'running' : 'ahead');
+        if ($done) {
+            $c['stage'] = 'done';
+        } elseif ($phase === 'running') {
+            $c['stage'] = 'running';
+        } elseif ($phase === 'break') {
+            $c['stage'] = 'break';
+        } elseif ($phase === 'before') {
+            $c['stage'] = 'ahead';
+        } else {
+            $c['stage'] = (string)$c['start_date'] !== '' && (string)$c['start_date'] <= $today ? 'running' : 'ahead';
+        }
         $c['expected'] = $done ? $trained : ($trained > 0 ? $trained : (int)$c['listeners_planned']);
         $c['person_hours'] = $c['expected'] * $hours;
         $dept = trim((string)$c['department']) ?: 'не указана';
@@ -226,7 +238,7 @@ function state_task_collect(PDO $pdo, int $year, string $kind = '', ?string $tod
 
 function state_task_stage_labels(): array
 {
-    return ['done' => 'завершён', 'running' => 'идёт', 'ahead' => 'впереди'];
+    return ['done' => 'завершён', 'running' => 'идёт', 'break' => 'перерыв', 'ahead' => 'впереди'];
 }
 
 function state_task_xlsx(array $s): string

@@ -9,6 +9,16 @@ $tabs = [
     'schedule' => 'Расписание',
     'reports' => 'Отчеты',
 ];
+if (!empty($showSessions)) {
+    $tabs = [
+        'course' => 'Курс',
+        'sessions' => 'Сессии',
+        'groups' => 'Группы',
+        'listeners' => 'Слушатели',
+        'schedule' => 'Расписание',
+        'reports' => 'Отчеты',
+    ];
+}
 if (!($canEdit ?? can_manage($user))) {
     $tabs = ['schedule' => 'Расписание'];
 }

@@ -121,8 +121,8 @@ $attention = (int)($pendingApps + $unverified + $scheduleIssues);
           <td class="t-code"><?= h($c['code']) ?></td>
           <td><div class="t-strong"><?= h($c['program_title']) ?></div><div class="muted" style="font-size:.88rem"><?= h($c['utp_title']) ?></div></td>
           <?php if (can_oversee($user)): ?><td><?= $c['manager_name'] ? h(short_name($c['manager_name'])) : '<span class="badge warn">не назначен</span>' ?></td><?php endif; ?>
-          <td><?= course_status_badge($c['status']) ?></td>
-          <td style="white-space:nowrap"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?></td>
+          <td><?= course_status_badge($c['status']) ?><?php $phaseLabel = course_phase_label((string)($c['phase'] ?? '')); if (($c['phase'] ?? '') === 'break'): ?><div class="hint"><?= h($phaseLabel) ?></div><?php endif; ?></td>
+          <td><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?><?php if ((int)($c['sessions_count'] ?? 0) > 1): ?><div class="hint"><?= (int)$c['sessions_count'] ?> сессии</div><?php endif; ?></td>
           <td style="text-align:right"><a class="btn btn-ghost btn-sm" href="<?= h(url_for('/?page=course&id=' . urlencode($c['id']))) ?>">Открыть</a></td>
         </tr>
       <?php endforeach; ?>

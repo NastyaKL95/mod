@@ -7,6 +7,7 @@
     <div style="display:flex;justify-content:space-between;gap:1rem"><span class="t-code" style="font-family:var(--font-display);font-weight:700;color:var(--brand-ink)"><?= h($c['code']) ?></span><?= course_status_badge($c['status']) ?></div>
     <h3 style="margin:0"><?= h($c['program_title']) ?></h3>
     <div class="muted"><?= h(format_date($c['start_date'])) ?> — <?= h(format_date($c['end_date'])) ?> · <?= (int)$c['hours'] ?> ч.<?= $c['location'] ? ' · ' . h($c['location']) : '' ?></div>
+    <?php if (!empty($c['sessions']) && count($c['sessions']) > 1): ?><div class="hint">Сессии: <?= h(course_sessions_period_text($c['sessions'])) ?></div><?php endif; ?>
     <div style="margin-top:auto">
     <?php if (in_array($c['id'], $mineIds, true)): ?>
       <span class="badge ok">Заявка уже подана</span>
